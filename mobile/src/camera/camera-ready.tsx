@@ -2,6 +2,7 @@ import { usePowerState, BatteryState } from 'expo-battery';
 import { Paths } from 'expo-file-system';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
 import { Images, RefreshCw, Timer, User, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -163,6 +164,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
 
   return (
     <ThemedView style={[styles.fill, dimmed && styles.black]}>
+      {dimmed && <StatusBar hidden />}
       {/* A screen reader must not reach what lies behind the open settings. */}
       <SafeAreaView style={styles.fill} importantForAccessibility={panel && !active ? 'no-hide-descendants' : 'auto'}>
         <View style={[layout.top, styles.top]}>

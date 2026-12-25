@@ -1,6 +1,4 @@
-import { useId } from 'react';
-import { StyleSheet } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { StyleSheet, View } from 'react-native';
 
 import { OnVideo } from '@/constants/theme';
 
@@ -9,17 +7,15 @@ import { OnVideo } from '@/constants/theme';
  * give the words that much room above them.
  */
 export function Shade() {
-  const id = useId();
-  return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={OnVideo.frame} stopOpacity="0" />
-          <Stop offset="0.33" stopColor={OnVideo.frame} stopOpacity="0.7" />
-          <Stop offset="1" stopColor={OnVideo.frame} stopOpacity="0.85" />
-        </LinearGradient>
-      </Defs>
-      <Rect width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
-  );
+  return <View pointerEvents="none" style={styles.shade} />;
 }
+
+const part = (opacity: number) =>
+  OnVideo.frame + Math.round(opacity * 255).toString(16).padStart(2, '0');
+
+const styles = StyleSheet.create({
+  shade: {
+    ...StyleSheet.absoluteFill,
+    backgroundImage: `linear-gradient(to bottom, ${part(0)} 0%, ${part(0.7)} 33%, ${part(0.85)} 100%)`,
+  },
+});

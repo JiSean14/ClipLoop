@@ -1,6 +1,7 @@
 import { useEvent } from 'expo';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCw, SquareCheck, Trash2, X } from 'lucide-react-native';
 import { useState } from 'react';
@@ -81,6 +82,7 @@ export function ClipPlayer({ clip, place, previous, next, onDeleted }: Props) {
 
   return (
     <View style={styles.screen}>
+      <StatusBar style="light" />
       <SafeAreaView style={styles.fill}>
         <View style={styles.top}>
           <Round label="Close" icon={X} onPress={() => router.back()} />

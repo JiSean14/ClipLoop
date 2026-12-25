@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { X } from 'lucide-react-native';
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useEffect } from 'react';
@@ -42,6 +43,7 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
 
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+      <StatusBar style="light" />
       <Animated.View entering={FadeIn.duration(150)} style={[StyleSheet.absoluteFill, styles.scrim]}>
         {/* A screen reader has the button with the cross. */}
         <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={StyleSheet.absoluteFill} />

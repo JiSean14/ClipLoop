@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -13,6 +14,7 @@ type Props = { title: string; text?: string; turn?: Turn; children: ReactNode };
 export function Question({ title, text, turn = 0, children }: Props) {
   return (
     <View style={styles.cover} accessibilityViewIsModal onStartShouldSetResponder={() => true}>
+      <StatusBar style="light" />
       <Upright turn={turn} style={styles.middle}>
         <ThemedView style={styles.card}>
           <ScrollView contentContainerStyle={styles.content}>

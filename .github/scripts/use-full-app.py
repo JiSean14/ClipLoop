@@ -83,6 +83,13 @@ def tap(pattern, seconds=30, at=None, last=False):
     time.sleep(1.5)
 
 
+def leave_reel():
+    """From a reel that is not saved, back to where its edit began."""
+    tap('^Back$')
+    tap('(?i)^Discard$')
+    time.sleep(1)
+
+
 def main():
     show('Record setup')
     tap('^Session settings$')
@@ -96,10 +103,14 @@ def main():
     tap('^Close settings$', last=True)
     time.sleep(2)
     tap('Start session')
-    time.sleep(20)
+    time.sleep(12)
     show('Recording')
-    time.sleep(65)
-    show('Between clips')
+    # Looking at the screen takes long here, so this waits for the third clip by the clock.
+    time.sleep(100)
+    if any('Brighten' in words for words, *_ in nodes()):
+        show('Dimmed')
+        tap('Brighten')
+    wait('3 of [0-9]+ saved|clip 4 of', 240)
     if any('Brighten' in words for words, *_ in nodes()):
         tap('Brighten')
     tap('^Stop$')
@@ -114,6 +125,16 @@ def main():
     tap('^Close$')
     tap('^Suggested edit$')
     show('Suggested edit')
+    tap('^Make suggested edit$')
+    wait('^Make reel$', 180)
+    time.sleep(2)
+    show('Suggested edit made')
+    tap('^Make reel$')
+    wait('^Your reel$', 600)
+    time.sleep(2)
+    show('Suggested reel')
+    leave_reel()
+    tap('^Suggested edit$')
     tap('^Back$')
 
     tap('^Select all$')
@@ -137,6 +158,24 @@ def main():
     tap('^Save to Gallery$')
     wait('^Saved to Gallery$', 60)
     show('Saved')
+
+    # Every main screen once more in the dark, then with the largest text.
+    for name, on, off in (
+        ('dark', ('cmd', 'uimode', 'night', 'yes'), ('cmd', 'uimode', 'night', 'no')),
+        ('largest text', ('settings', 'put', 'system', 'font_scale', '2.0'), ('settings', 'put', 'system', 'font_scale', '1.0')),
+    ):
+        adb('shell', *on)
+        adb('shell', 'am', 'force-stop', APP)
+        adb('shell', 'monkey', '-p', APP, '-c', 'android.intent.category.LAUNCHER', '1')
+        wait('^Sessions$', 60)
+        time.sleep(3)
+        show(f'Record setup, {name}')
+        tap('^Sessions$')
+        time.sleep(2)
+        show(f'Sessions, {name}')
+        tap('^Account$')
+        show(f'Account, {name}')
+        adb('shell', *off)
     print('\nThe whole way through worked.')
 
 

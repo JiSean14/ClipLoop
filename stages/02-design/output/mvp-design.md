@@ -122,12 +122,13 @@ Both ways end in the same editor. "Suggested edit" sits directly on Session clip
 - "Suggested edit": "Choose one or more sessions. We pick the clear, lively moments and put them in order." Length: 15, 30 (default) or 60 sec. Button "Make suggested edit".
 - "Compile": "Choose, order and trim the clips yourself."
 
-**5b. Editor.** Preview on top, "Rotate reel" below it, then the reel's length and clip count, a strip of clips in order, and controls for the chosen clip.
+**5b. Editor.** The chosen clip plays on top, with "Preview 0:30" and "Rotate reel" below it, then a strip of clips in order, and controls for the chosen clip.
 
 - Shape: the reel is 16:9 or 9:16, whichever most of its clips are. On a tie, the first clip decides. Nothing is ever cropped: a clip of the other shape is shown whole, with black around it.
 - **Rotate reel** turns every clip a quarter turn, so a 16:9 reel becomes 9:16 and back. "Rotate", beside "Remove", turns only the chosen clip. Neither changes the clips in the session.
 - Trim: two handles over the clip, with "Using 3.3 of 15 sec". The shortest piece is 1 second. The clip saved in the session never changes.
 - Order: drag in the strip, or use "Earlier" and "Later". "Remove" takes a clip out of the reel only. The plus tile adds clips from any session, grouped by session. "Undo" steps back.
+- **Preview** plays the whole reel from start to finish, with sound, before it is made. It shows "Clip 2 of 9" and the time, with a slider to skip to any point, play and pause, and buttons for the previous and next clip. It stops at the end. Closing it returns to the editor with the clip just seen already chosen. "Make reel" is there too.
 - Main button: "Make reel". Leaving asks "Discard this edit?" with "Discard" and "Keep editing".
 
 **5c. Finished reel.** Player, "Save to Photos" or "Save to Gallery", "Share" and "Edit". Straight cuts, original sound, no watermark. Compile and Suggested edit are free for everyone and use no minutes.
@@ -283,6 +284,7 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 48. Tapping "Rotate" once turns the clip a quarter turn in the preview, its thumbnail, a reel and the file saved to the gallery, at full length and with sound.
 49. "New" creates a session with the typed name. It stays in the list with no clips, also after the app is reopened.
 50. "Record into this session" adds the new clips to that session and does not create another one.
+51. "Preview" in the editor plays every clip of a suggested or compiled reel once, in order, with the trims and turns made so far, and lasts as long as the length shown.
 
 ## For 03-architecture
 

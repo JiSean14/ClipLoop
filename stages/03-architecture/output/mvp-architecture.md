@@ -243,7 +243,8 @@ The database and server code go in a new `supabase/` folder at the top of the re
 | Before piece | What | Cost |
 |---|---|---|
 | 1 | Expo account, and the app ID, which is hard to change once in a store | Free plan |
-| 1, on iPhone | Apple Developer membership: without a Mac, there is no other practical way to put test builds on an iPhone. Android can start first | 99 USD a year |
+| 1, on iPhone | A friend's Mac, if it runs macOS Tahoe 26.6 or later for [Xcode 27](https://developer.apple.com/support/xcode/). Its specs are not known yet. Free installs last 7 days and cannot use Apple sign-in, purchases or TestFlight. Android goes first | Free |
+| 7, or 1 if the Mac cannot be used | Apple Developer membership, for Apple sign-in, purchases, outside testers and iPhone builds without a Mac | 99 USD a year |
 | 6 | Supabase account, a web domain, Resend account, a support email address | Free for testing, plus the domain |
 | 10 | Google Play account, RevenueCat account, store tax and bank forms | 25 USD once |
 | 11 | AdMob account | Free |

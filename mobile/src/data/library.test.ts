@@ -100,3 +100,14 @@ test('a session emptied by deleting its clips stays, also after moving others', 
   await library.moveClips(db, ['a1'], 's1');
   expect(await library.sessionById(db, 's2')).toMatchObject({ clips: 0 });
 });
+
+test('missed clips survive a crash, and one that arrives after all is no longer missed', async () => {
+  const db = await twoSessions();
+  await library.startRun(db, { runId: 'r3', sessionId: 's3', clipsExpected: 12, now: 60_000 });
+  await library.addClip(db, 'r3', clip('c1', 61_000));
+  await library.countMissed(db, 'r3', 2);
+  await library.endCrashedRuns(db);
+  expect(await library.unseenEnd(db, 's3')).toMatchObject({ end_reason: 'crash', clips_missed: 2 });
+  await library.addClip(db, 'r3', clip('c2', 62_000));
+  expect(await library.unseenEnd(db, 's3')).toMatchObject({ clips_saved: 2, clips_missed: 1 });
+});

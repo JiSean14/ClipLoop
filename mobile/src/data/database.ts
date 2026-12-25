@@ -84,6 +84,9 @@ export const MIGRATIONS: readonly string[] = [
   `
   -- Clips the camera failed to record, so the person can be told.
   ALTER TABLE runs ADD COLUMN clips_missed INTEGER NOT NULL DEFAULT 0;
+
+  -- A named session stays, also without clips.
+  UPDATE sessions SET made_by_user = 1 WHERE name IS NOT NULL;
   `,
 ];
 

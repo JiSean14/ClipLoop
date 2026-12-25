@@ -40,5 +40,5 @@ export async function beginRun(
 }
 
 /** If this fails, the next opening ends the run, as after a crash. */
-export const finishRun = (db: Database, { runId }: Run, reason: string, clipsMissed: number) =>
-  endRun(db, runId, reason, Date.now(), clipsMissed).catch(() => {});
+export const finishRun = (db: Database, { runId }: Run, reason: string) =>
+  endRun(db, runId, reason, Date.now()).catch(() => {});

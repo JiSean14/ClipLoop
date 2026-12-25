@@ -79,6 +79,12 @@ export const startRun = (db: Database, { runId, sessionId, clipsExpected, now }:
     );
   });
 
+/** Written as it happens, so closing the app does not lose it. */
+export const countMissed = (db: Database, runId: string, clips: number) =>
+  write(db, async () => {
+    await db.runAsync('UPDATE runs SET clips_missed = ? WHERE id = ?', [clips, runId]);
+  });
+
 /**
  * The clip and the seconds it used are written together, so neither can be there without the other.
  * A clip that arrives after its empty session was removed gets a session again, so it is never lost.
@@ -99,7 +105,9 @@ export const addClip = (db: Database, runId: string, clip: NewClip) =>
     }
     await insertClip(db, clip, sessionId, run ? runId : null);
     await db.runAsync(
-      'UPDATE runs SET clips_saved = clips_saved + 1, seconds_recorded = seconds_recorded + ? WHERE id = ?',
+      // After the end only a clip that was counted as missed can still arrive.
+      `UPDATE runs SET clips_saved = clips_saved + 1, seconds_recorded = seconds_recorded + ?,
+         clips_missed = max(0, clips_missed - (state = 'ended')) WHERE id = ?`,
       [Math.round(clip.lengthMs / 1000), runId],
     );
   });
@@ -137,12 +145,11 @@ const deleteEmptySessions = (db: Database) =>
        AND NOT EXISTS (SELECT 1 FROM runs WHERE session_id = sessions.id AND state = 'recording')`,
   );
 
-export const endRun = (db: Database, runId: string, reason: string, now: number, clipsMissed = 0) =>
+export const endRun = (db: Database, runId: string, reason: string, now: number) =>
   write(db, async () => {
-    await db.runAsync("UPDATE runs SET state = 'ended', end_reason = ?, ended_at = ?, clips_missed = ? WHERE id = ?", [
+    await db.runAsync("UPDATE runs SET state = 'ended', end_reason = ?, ended_at = ? WHERE id = ?", [
       reason,
       now,
-      clipsMissed,
       runId,
     ]);
     await deleteEmptySessions(db);

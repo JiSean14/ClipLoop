@@ -12,7 +12,7 @@ import SessionRoute from '@/app/sessions/[id]/index';
 import MoveClips from '@/app/move';
 import type { Database } from '@/data/database';
 import { openForUse } from '@/data/database';
-import { allSessions, clipsOf, createSession, endRun, importClip, startRun } from '@/data/library';
+import { allSessions, clipsOf, countMissed, createSession, endRun, importClip, startRun } from '@/data/library';
 import { SessionsScreen } from '@/library/sessions-screen';
 import { testDatabase } from '../../test-support/database';
 
@@ -174,7 +174,8 @@ test('a full phone gets no half copy in its gallery', async () => {
 
 test('clips the camera missed are told on the session', async () => {
   await startRun(mockDb, { runId: 'r', sessionId: 'yoga', clipsExpected: 12, now: 1 });
-  await endRun(mockDb, 'r', 'complete', 2, 11);
+  await endRun(mockDb, 'r', 'complete', 2);
+  await countMissed(mockDb, 'r', 11);
   await open('/sessions/yoga');
   expect(screen.getByText('11 clips could not be recorded. Another app may have used the camera.')).toBeTruthy();
   await press('Close this message');

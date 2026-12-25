@@ -13,6 +13,8 @@ import {
 
 export const SPARE_BYTES = 500_000_000;
 const TICK_MS = 250;
+/** The camera needs up to this long to start. Later than this, a clip without a picture is missed. */
+const USUAL_START_MS = 2_000;
 export const SAMPLE_EVERY_MS = 60_000;
 /** How long a clip may take to start, or to end after its time, before we give up on it. */
 export const PATIENCE_MS = 10_000;
@@ -34,6 +36,8 @@ export type Phone = {
   record(clip: number, maxSeconds: number): Promise<Recording>;
   /** Called once the file is closed. Rejects if the clip does not play. */
   saveClip(clip: number, cutShort: boolean): Promise<ClipInfo & { bytes: number }>;
+  /** How many clips are missing so far, kept in case the app closes. */
+  countMissed?(clips: number): void;
   log(line: string): void;
 };
 
@@ -82,6 +86,8 @@ type Active = {
   startedAt?: number;
   recording?: Recording;
   stopping: boolean;
+  /** Stopped before the camera had a fair chance to show a picture. */
+  calledOff: boolean;
   stuck: boolean;
 };
 
@@ -175,12 +181,13 @@ export class SessionRunner {
       this.end('full');
       return;
     }
-    const active: Active = { clip, askedAt: this.phone.now(), stopping: false, stuck: false };
+    const active: Active = { clip, askedAt: this.phone.now(), stopping: false, calledOff: false, stuck: false };
     const previousIsOpen = this.openClips.size > 0;
     this.active = active;
     this.snapshot = { ...this.snapshot, cameraFree: !previousIsOpen };
     const work = this.recordClip(active, plannedAt, previousIsOpen).finally(() => {
       this.openClips.delete(work);
+      if (this.openClips.size === 0) this.snapshot = { ...this.snapshot, cameraFree: true };
       if (this.active === active) this.active = null;
       this.send({ type: 'clipEnded', clip });
     });
@@ -208,11 +215,9 @@ export class SessionRunner {
       if (active.stuck) this.stuck -= 1; // Late, but it was saved after all.
       this.lengths.push(info.seconds);
       this.bytes += info.bytes;
-      this.snapshot = {
-        ...this.snapshot,
-        savedClips: this.snapshot.savedClips + 1,
-        missed: this.snapshot.missed.filter((clip) => clip !== active.clip),
-      };
+      this.snapshot = { ...this.snapshot, savedClips: this.snapshot.savedClips + 1 };
+      const { missed } = this.snapshot;
+      if (missed.includes(active.clip)) this.setMissed(missed.filter((clip) => clip !== active.clip));
       this.log(
         `${name}: ${info.seconds.toFixed(1)} s, ${reason}, started ${(delay / 1000).toFixed(1)} s late, ` +
           describeClip(info),
@@ -224,16 +229,21 @@ export class SessionRunner {
     }
   }
 
-  private miss({ clip, stopping, startedAt }: Active) {
+  private miss({ clip, calledOff }: Active) {
     const { missed } = this.snapshot;
-    // Pause or Stop before the first picture: nothing was lost that the person waited for.
-    if (missed.includes(clip) || (stopping && startedAt === undefined)) return;
-    this.snapshot = { ...this.snapshot, missed: [...missed, clip] };
+    if (!calledOff && !missed.includes(clip)) this.setMissed([...missed, clip]);
+  }
+
+  private setMissed(missed: readonly number[]) {
+    this.snapshot = { ...this.snapshot, missed };
+    this.phone.countMissed?.(missed.length);
   }
 
   private stopClip() {
     if (!this.active || this.active.stopping) return;
     this.active.stopping = true;
+    this.active.calledOff =
+      this.active.startedAt === undefined && this.phone.now() - this.active.askedAt < USUAL_START_MS;
     if (this.active.recording) this.askToStop(this.active.recording);
   }
 

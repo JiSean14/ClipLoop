@@ -244,3 +244,30 @@ test('Stop before the first picture misses nothing', async () => {
   await jest.advanceTimersByTimeAsync(1_000);
   expect(runner.getSnapshot()).toMatchObject({ missed: [], done: true });
 });
+
+test('a clip that waited long for a picture is missed, also when a call pauses it', async () => {
+  const { phone, camera, state } = pretendPhone();
+  const counted: number[] = [];
+  phone.countMissed = (clips) => counted.push(clips);
+  camera.answers = false;
+  const runner = new SessionRunner(phone, hour, QUALITIES[0]);
+  await jest.advanceTimersByTimeAsync(18_000);
+  state.reading = { ...cool, call: 'active' };
+  await jest.advanceTimersByTimeAsync(MINUTE);
+  expect(runner.getSnapshot()).toMatchObject({ missed: [1], session: { phase: { kind: 'paused' } } });
+  expect(counted).toEqual([1]);
+});
+
+test('a clip that closes late is saved, and the camera is told to be free again', async () => {
+  const { phone, record } = pretendPhone();
+  let close = (_: { reason: string }) => {};
+  record.mockResolvedValueOnce({
+    started: Promise.resolve(), finished: new Promise((resolve) => { close = resolve; }), stop: async () => {},
+  });
+  const runner = new SessionRunner(phone, hour, QUALITIES[0]);
+  await jest.advanceTimersByTimeAsync(6 * MINUTE);
+  expect(runner.getSnapshot()).toMatchObject({ missed: [1, 2], cameraFree: false });
+  close({ reason: 'late' });
+  await jest.advanceTimersByTimeAsync(1_000);
+  expect(runner.getSnapshot()).toMatchObject({ missed: [2], savedClips: 1, cameraFree: true });
+});

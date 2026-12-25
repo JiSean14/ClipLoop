@@ -155,7 +155,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
           : 'No clips were saved this time.',
       );
     }
-    await finishRun(db, active, reason, missed.length);
+    await finishRun(db, active, reason);
     onDone(savedClips > 0 ? active.sessionId : null);
   };
 

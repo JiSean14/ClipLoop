@@ -22,7 +22,7 @@ import {
   type SessionSummary,
 } from '@/data/library';
 import { useLibrary } from '@/data/use-library';
-import { count, timeOfDay } from '@/format';
+import { count, exactTime } from '@/format';
 import { useHour24 } from '@/hooks/use-hour24';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -118,7 +118,7 @@ function EditSession({ session, clips }: { session: SessionSummary; clips: Clip[
                 return (
                   <Pressable
                     accessibilityRole="radio"
-                    accessibilityLabel={`Clip from ${timeOfDay(item.startedAt, hour24)}`}
+                    accessibilityLabel={`Clip from ${exactTime(item.startedAt, hour24)}`}
                     accessibilityState={{ checked: chosen }}
                     onPress={() => void attempt(() => chooseCover(db, id, item.id))}
                     style={[
@@ -140,7 +140,14 @@ function EditSession({ session, clips }: { session: SessionSummary; clips: Clip[
               look="second"
               icon={ArrowRightLeft}
               label="Move all clips to another session"
-              onPress={() => router.push({ pathname: '/move', params: { ids: ids.join(',') } })}
+              onPress={() =>
+                void attempt(async () => {
+                  // Before moving: an emptied session only stays when it has a name.
+                  await renameSession(db, id, name);
+                  typed.current = null;
+                  router.push({ pathname: '/move', params: { ids: ids.join(',') } });
+                })
+              }
             />
           </>
         )}

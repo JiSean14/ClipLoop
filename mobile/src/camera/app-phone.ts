@@ -3,7 +3,7 @@ import type { CameraVideoOutput } from 'react-native-vision-camera';
 
 import { describeFile, newRunFile, stillOf, videoFile } from '@/data/clip-files';
 import type { Database } from '@/data/database';
-import { addClip } from '@/data/library';
+import { addClip, countMissed } from '@/data/library';
 import VideoTools from '@/modules/video-tools';
 import { record } from '@/recording/camera-recording';
 import { pathOf } from '@/recording/file-path';
@@ -33,6 +33,7 @@ export function appPhone(output: CameraVideoOutput, db: Database, runId: string)
       stillOf({ ...saved, turns: 0 }).catch(() => {});
       return { ...info, bytes: saved.bytes };
     },
+    countMissed: (clips) => void countMissed(db, runId, clips).catch(() => {}),
     log: () => {},
   };
 }

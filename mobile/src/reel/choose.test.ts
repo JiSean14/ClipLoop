@@ -123,3 +123,12 @@ test('a plain room, where every picture looks soft, is not called blurry', () =>
   const soft = twelve.map((one, index) => measured(one, () => ({ sharp: 0.2 + 0.002 * index })));
   expect(choose(soft, 30)).toMatchObject({ weak: 0, allWeak: false });
 });
+
+test('blurry clips are found even when most of them are, but not in a plain room of another session', () => {
+  const most = twelve.map((one, index) => measured(one, () => ({ sharp: index < 7 ? 0.1 : 0.45 })));
+  expect(choose(most, 30).weak).toBe(7);
+  const mixed = twelve.map((one, index) =>
+    index < 4 ? measured({ ...one, sessionId: 'plain' }, () => ({ sharp: 0.24 })) : measured(one),
+  );
+  expect(choose(mixed, 30).weak).toBe(0);
+});

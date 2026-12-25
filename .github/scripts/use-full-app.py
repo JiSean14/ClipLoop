@@ -97,6 +97,7 @@ def main():
     time.sleep(1)
     show('Settings')
     tap('^One clip every, ', at=0.05, last=True)
+    tap('^Session, ', at=0.05) # An hour of these does not fit on the virtual phone.
     if any(words == '1080p' for words, *_ in nodes()):
         tap('^1080p$', last=True)
     show('Settings changed')
@@ -104,7 +105,9 @@ def main():
     tap('^Close settings$', last=True)
     time.sleep(2)
     tap('Start session')
-    time.sleep(12)
+    if any('Not enough space' in words for words, *_ in nodes()):
+        fail('no space for the session')
+    time.sleep(8)
     show('Recording')
     # Looking at the screen takes long here, so this waits for the third clip by the clock.
     time.sleep(100)

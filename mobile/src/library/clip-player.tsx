@@ -2,7 +2,7 @@ import { useEvent } from 'expo';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { ChevronLeft, ChevronRight, Download, Pause, Play, RotateCw, Trash2, X } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCw, SquareCheck, Trash2, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -12,7 +12,7 @@ import { IconButton } from '@/components/icon-button';
 import { ThemedText } from '@/components/themed-text';
 import { Upright } from '@/components/upright';
 import { DIMMED, OnVideo, Spacing } from '@/constants/theme';
-import { removeClips, saveToGallery } from '@/data/clip-actions';
+import { removeClips } from '@/data/clip-actions';
 import { extraTurn, videoFile } from '@/data/clip-files';
 import { turnClips, type Clip } from '@/data/library';
 import { clock, timeOfDay } from '@/format';
@@ -61,12 +61,9 @@ export function ClipPlayer({ clip, place, previous, next, onDeleted }: Props) {
     setBusy(false);
     if (message) Alert.alert(message);
   };
-  const save = () =>
-    attempt(async () => {
-      const { saved, refused } = await saveToGallery(db, [clip]);
-      if (refused) return 'Allow photo access to save your clips.';
-      return saved.length > 0 ? 'Clip saved.' : 'The clip could not be saved. Check that your phone has space.';
-    });
+  /** Back to its session, with this clip ticked. */
+  const select = () =>
+    router.dismissTo({ pathname: '/sessions/[id]', params: { id: clip.sessionId, pick: clip.id } });
   const askToDelete = () =>
     Alert.alert('Delete this clip?', "This can't be undone.", [
       { text: 'Cancel', style: 'cancel' },
@@ -95,7 +92,7 @@ export function ClipPlayer({ clip, place, previous, next, onDeleted }: Props) {
               {`${clock(clip.lengthMs)} · ${place}`}
             </ThemedText>
           </View>
-          <Round label="Save to the phone" icon={Download} disabled={busy} onPress={() => void save()} />
+          <Round label="Select" icon={SquareCheck} onPress={select} />
         </View>
         <GestureDetector gesture={swipe}>
           <View style={styles.fill}>
@@ -110,8 +107,8 @@ export function ClipPlayer({ clip, place, previous, next, onDeleted }: Props) {
                     player={player}
                     nativeControls={false}
                     contentFit="contain"
-                    // The faster kind cannot be turned.
-                    surfaceType={clip.turns === 0 ? 'surfaceView' : 'textureView'}
+                    // The other kind cannot be turned, and changing kind while playing is not allowed.
+                    surfaceType="textureView"
                     style={styles.fill}
                   />
                 </Upright>

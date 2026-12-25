@@ -67,6 +67,7 @@ export function SetupView(props: Props) {
           value={setup.gapSeconds}
           words={shortTime}
           onChange={(gapSeconds) => onChange({ gapSeconds })}
+          turn={turn}
           line={OnVideo.line}
           marker={OnVideo.marker}
         />

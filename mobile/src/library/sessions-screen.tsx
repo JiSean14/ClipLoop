@@ -52,7 +52,7 @@ export function SessionsScreen() {
   return (
     <Screen
       title="Sessions"
-      left={<IconButton label="Camera" icon={Camera} onPress={() => router.navigate('/')} />}
+      left={<IconButton label="Camera" icon={Camera} onPress={() => router.dismissTo('/')} />}
       right={<IconButton label="Account" icon={User} onPress={() => router.push('/account')} />}>
       {sessions.length === 0 ? (
         <View style={styles.none}>
@@ -62,7 +62,7 @@ export function SessionsScreen() {
           <ThemedText themeColor="textSecondary" style={styles.centered}>
             Your clips will show up here.
           </ThemedText>
-          <Button icon={Video} label="Record your first session" onPress={() => router.navigate('/')} />
+          <Button icon={Video} label="Record your first session" onPress={() => router.dismissTo('/')} />
           <Button look="second" icon={Plus} label="New session" onPress={newSession} />
         </View>
       ) : (

@@ -79,15 +79,25 @@ export const startRun = (db: Database, { runId, sessionId, clipsExpected, now }:
     );
   });
 
-/** The clip and the seconds it used are written together, so neither can be there without the other. */
+/**
+ * The clip and the seconds it used are written together, so neither can be there without the other.
+ * A clip that arrives after its empty session was removed gets a session again, so it is never lost.
+ */
 export const addClip = (db: Database, runId: string, clip: NewClip) =>
   write(db, async () => {
     const run = await db.getFirstAsync<{ session_id: string | null }>(
       'SELECT session_id FROM runs WHERE id = ?',
       [runId],
     );
-    if (!run?.session_id) throw new Error('The session of this clip is gone');
-    await insertClip(db, clip, run.session_id, runId);
+    const sessionId = run?.session_id ?? runId;
+    if (!run?.session_id) {
+      await db.runAsync('INSERT OR IGNORE INTO sessions (id, created_at) VALUES (?, ?)', [
+        sessionId,
+        Math.round(clip.startedAt),
+      ]);
+      await db.runAsync('UPDATE runs SET session_id = ? WHERE id = ?', [sessionId, runId]);
+    }
+    await insertClip(db, clip, sessionId, run ? runId : null);
     await db.runAsync(
       'UPDATE runs SET clips_saved = clips_saved + 1, seconds_recorded = seconds_recorded + ? WHERE id = ?',
       [Math.round(clip.lengthMs / 1000), runId],

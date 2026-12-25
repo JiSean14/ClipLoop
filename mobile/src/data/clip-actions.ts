@@ -1,12 +1,12 @@
 import { randomUUID } from 'expo-crypto';
-import { File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import { Platform } from 'react-native';
 
 import VideoTools from '@/modules/video-tools';
 import { pathOf } from '@/recording/file-path';
-import { deleteFiles, describeFile, extraTurn, videoFile } from './clip-files';
+import { deleteFiles, describeFile, extraTurn, turnedFile, videoFile } from './clip-files';
 import type { Database } from './database';
 import { deleteClips, deleteSession, importClip, markSaved, type Clip } from './library';
 
@@ -21,9 +21,9 @@ export async function removeSession(db: Database, id: string, clips: readonly Cl
   deleteFiles(clips);
 }
 
-/** From Android 10 an app may add videos to the gallery without asking. */
+/** From Android 11 an app may add videos to the gallery without asking. */
 async function mayAddToGallery() {
-  if (Platform.OS === 'android' && Platform.Version >= 29) return true;
+  if (Platform.OS === 'android' && Platform.Version >= 30) return true;
   return (await requestPermissionsAsync(true)).granted;
 }
 
@@ -40,7 +40,7 @@ export async function saveToGallery(db: Database, clips: readonly Clip[]): Promi
       break;
     }
     saved.push(clip);
-    await markSaved(db, clip.id, Date.now());
+    await markSaved(db, clip.id, Date.now()).catch(() => {}); // Only the "Saved" mark is missing.
   }
   return { saved, failed: clips.slice(saved.length), refused: false };
 }
@@ -52,7 +52,7 @@ async function copyToGallery(clip: Clip) {
     return;
   }
   // Only the note that says which way is up changes. The picture and sound are copied as they are.
-  const turned = new File(Paths.cache, `${clip.id}-${clip.turns}.mp4`);
+  const turned = turnedFile(`${clip.id}-${clip.turns}.mp4`);
   if (turned.exists) turned.delete();
   try {
     await VideoTools.cutClip(pathOf(original), pathOf(turned), 0, clip.lengthMs + 1000, extraTurn(clip.turns));
@@ -70,12 +70,14 @@ export async function addFromPhone(db: Database, sessionId: string): Promise<num
     const fileName = `import_${randomUUID()}.mp4`;
     const file = videoFile(fileName);
     try {
-      await new File(uri).copy(file);
+      // The picker made its own copy. Moving it leaves none behind.
+      await new File(uri).move(file);
       const info = await VideoTools.readClip(pathOf(file));
       await importClip(db, sessionId, describeFile(fileName, Date.now(), info));
     } catch {
       failed += 1;
-      if (file.exists) file.delete();
+      const copy = new File(uri);
+      for (const left of [file, copy]) if (left.exists) left.delete();
     }
   }
   return failed;

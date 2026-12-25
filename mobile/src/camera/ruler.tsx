@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 
 import { TouchTarget } from '@/constants/theme';
+import type { Turn } from '@/modules/video-tools';
 
 const EDGE = 12;
 const TICKS_BETWEEN = 5;
+const ALONG: [number, number] = [-6, 6];
+const ACROSS: [number, number] = [-12, 12];
 
 type Props<T> = {
   label: string;
@@ -15,10 +18,12 @@ type Props<T> = {
   onChange: (choice: T) => void;
   line: string;
   marker: string;
+  /** Drags are measured along the phone's own sides, whichever way the ruler lies. */
+  turn: Turn;
 };
 
 /** A thin ruler with a dot at each choice. Drag or tap to move the marker. */
-export function Ruler<T>({ label, choices, value, words, onChange, line, marker }: Props<T>) {
+export function Ruler<T>({ label, choices, value, words, onChange, line, marker, turn }: Props<T>) {
   const [width, setWidth] = useState(0);
   const last = choices.length - 1;
   const at = Math.max(0, choices.indexOf(value));
@@ -30,11 +35,22 @@ export function Ruler<T>({ label, choices, value, words, onChange, line, marker 
   const follow = ({ x }: { x: number }) => {
     if (width > 0) choose(Math.round(((x - EDGE) / (width - 2 * EDGE)) * last));
   };
-  const drag = usePanGesture({ runOnJS: true, minDistance: 0, onBegin: follow, onUpdate: follow });
+  const upright = turn % 180 === 0;
+  // Only a drag along the ruler moves it, so scrolling past does not change a setting.
+  const drag = usePanGesture({
+    runOnJS: true,
+    activeOffsetX: upright ? ALONG : undefined,
+    failOffsetY: upright ? ACROSS : undefined,
+    activeOffsetY: upright ? undefined : ALONG,
+    failOffsetX: upright ? undefined : ACROSS,
+    onUpdate: follow,
+  });
+  const tap = useTapGesture({ runOnJS: true, onActivate: follow });
+  const gesture = useCompetingGestures(drag, tap);
 
   const place = (part: number) => ({ left: EDGE + (width - 2 * EDGE) * part });
   return (
-    <GestureDetector gesture={drag}>
+    <GestureDetector gesture={gesture}>
       <View
         accessible
         accessibilityRole="adjustable"

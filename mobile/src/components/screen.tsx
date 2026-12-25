@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/icon-button';
@@ -15,17 +15,26 @@ type Props = {
   /** Instead of Back. */
   left?: ReactNode;
   right?: ReactNode;
+  /** Makes the title a button. */
+  onTitle?: () => void;
 };
 
-export function Screen({ title, children, left, right }: Props) {
+export function Screen({ title, children, left, right, onTitle }: Props) {
   return (
     <ThemedView style={styles.fill}>
       <SafeAreaView style={styles.fill}>
         <View style={styles.top}>
           {left ?? <BackButton />}
-          <ThemedText type="strong" accessibilityRole="header" numberOfLines={2} style={styles.title}>
-            {title}
-          </ThemedText>
+          <Pressable
+            disabled={!onTitle}
+            onPress={onTitle}
+            accessibilityRole={onTitle ? 'button' : 'header'}
+            accessibilityHint={onTitle && 'Opens Edit session'}
+            style={styles.title}>
+            <ThemedText type="strong" numberOfLines={2} style={styles.centered}>
+              {title}
+            </ThemedText>
+          </Pressable>
           {right ?? <View style={styles.gap} />}
         </View>
         {children}
@@ -54,6 +63,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
   },
-  title: { flex: 1, textAlign: 'center' },
+  title: { flex: 1, minHeight: TouchTarget.normal, justifyContent: 'center' },
+  centered: { textAlign: 'center' },
   gap: { width: TouchTarget.normal },
 });

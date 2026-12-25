@@ -33,8 +33,14 @@ fun makePicture(source: String, target: String, extraTurn: Int) {
     val picture = Bitmap.createBitmap(frame, 0, 0, frame.width, frame.height, matrix, true)
     // Written under another name first, so a half-written picture is never shown.
     val unfinished = File("$target.part")
-    FileOutputStream(unfinished).use { picture.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-    check(unfinished.renameTo(File(target))) { "The picture could not be saved" }
+    try {
+      val written = FileOutputStream(unfinished).use {
+        picture.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it)
+      }
+      check(written && unfinished.renameTo(File(target))) { "The picture could not be saved" }
+    } finally {
+      unfinished.delete()
+    }
   } finally {
     retriever.release()
   }

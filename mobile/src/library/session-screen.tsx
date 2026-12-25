@@ -26,7 +26,13 @@ import { useSelection } from './use-selection';
 
 export const sessionTitle = ({ name, date }: SessionSummary) => name ?? longDate(date);
 
-export function SessionScreen({ id }: { id: string }) {
+type Props = {
+  id: string;
+  /** A clip to tick, chosen in the player. */
+  pick?: string;
+};
+
+export function SessionScreen({ id, pick }: Props) {
   const db = useSQLiteContext();
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
@@ -35,7 +41,7 @@ export function SessionScreen({ id }: { id: string }) {
     clips: await clipsOf(database, id),
     end: await unseenEnd(database, id),
   }));
-  const selection = useSelection(found?.clips ?? []);
+  const selection = useSelection(found?.clips ?? [], pick);
   const [adding, setAdding] = useState(false);
 
   if (!found) return <Loading />;
@@ -48,7 +54,8 @@ export function SessionScreen({ id }: { id: string }) {
     );
   }
 
-  const record = () => router.navigate({ pathname: '/', params: { into: id } });
+  const edit = () => router.push(`/sessions/${id}/edit`);
+  const record = () => router.dismissTo({ pathname: '/', params: { into: id } });
   const addVideos = async () => {
     setAdding(true);
     try {
@@ -65,9 +72,8 @@ export function SessionScreen({ id }: { id: string }) {
   return (
     <Screen
       title={sessionTitle(session)}
-      right={
-        <IconButton label="Edit session" icon={Pencil} onPress={() => router.push(`/sessions/${id}/edit`)} />
-      }>
+      onTitle={edit}
+      right={<IconButton label="Edit session" icon={Pencil} onPress={edit} />}>
       <FlatList
         data={rowsOf(clips, fontScale > 1.5)}
         keyExtractor={(row) => row[0].item.id}
@@ -111,7 +117,7 @@ export function SessionScreen({ id }: { id: string }) {
               look="second"
               icon={ArrowRightLeft}
               label="Move clips here"
-              onPress={() => router.navigate('/sessions')}
+              onPress={() => router.dismissTo('/sessions')}
             />
             <Button
               look="second"

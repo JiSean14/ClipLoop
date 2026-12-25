@@ -31,13 +31,11 @@ jest.mock('expo-media-library', () => ({
 jest.mock('@/data/clip-files', () => ({
   deleteFiles: (clips: { id: string }[]) => mockDeleted(clips.map(({ id }) => id)),
   videoFile: (name: string) => ({ uri: `file:///${name}`, exists: true }),
+  turnedFile: (name: string) => ({ uri: `file:///cache/${name}`, exists: false }),
   stillOf: async () => null,
   extraTurn: (turns: number) => turns * 90,
 }));
-jest.mock('expo-file-system', () => ({
-  Paths: { cache: 'cache' },
-  File: class { uri: string; exists = false; constructor(_: string, name: string) { this.uri = `file:///cache/${name}`; } },
-}));
+jest.mock('expo-file-system', () => ({ File: class {} }));
 jest.mock('@/modules/video-tools', () => ({
   __esModule: true,
   default: { cutClip: async (...all: unknown[]) => mockCut(...all) },

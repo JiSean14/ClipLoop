@@ -24,15 +24,16 @@ import { recentClips, type SessionSummary } from '@/data/library';
 import { saveSetup } from '@/data/setup';
 import { useLibrary } from '@/data/use-library';
 import { useTheme } from '@/hooks/use-theme';
-import { bestMatch, qualitiesFor } from '@/recording/quality';
+import { bestMatch } from '@/recording/quality';
 import { bytesNeeded, SPARE_BYTES } from '@/recording/runner';
 import { change, expected, planOf, type Setup } from '@/recording/setup';
 import { ActiveSession, type ScreenWish } from './active-session';
 import { layout } from './layout';
-import { beginRun, finishRun, type Run } from './run';
+import { beginRun, camera as cameraState, finishRun, type Run } from './run';
 import { setupNotice, summary } from './setup-notice';
 import { SetupPanel } from './setup-panel';
 import { SetupView, type CameraAccess } from './setup-view';
+import { useQualities } from './use-qualities';
 import { useTurn } from './use-turn';
 
 const LIVE: ScreenWish = { cameraOn: true, dimmed: false, recording: false };
@@ -65,25 +66,22 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const [active, setActive] = useState<Run | null>(null);
   /** What the running session wants. */
   const [{ cameraOn, dimmed, recording }, setScreen] = useState(LIVE);
-  /** Starting again while a recording is still open would crash the app. */
-  const [cameraStuck, setCameraStuck] = useState(false);
+  const [cameraStuck, setCameraStuck] = useState(cameraState.stuck);
   const starting = useRef(false);
   const inFront = useInFront();
 
   const device = useCameraDevice(side);
-  const qualities = device ? qualitiesFor(device) : [];
-  const quality = bestMatch(setup.quality, qualities);
-  const output = useVideoOutput({
-    targetResolution: quality.size,
-    enableAudio: setup.sound && microphone.hasPermission,
-  });
+  const qualities = useQualities(device);
+  const quality = active?.quality ?? bestMatch(setup.quality, qualities);
+  const sound = active?.sound ?? (setup.sound && microphone.hasPermission);
+  const output = useVideoOutput({ targetResolution: quality.size, enableAudio: sound });
 
   const plan = planOf(setup);
   const notice = setupNotice({
     bytesNeeded: bytesNeeded(plan, [quality]) - SPARE_BYTES,
     freeBytes: Paths.availableDiskSpace,
-    // Before asking, sound is still possible.
-    soundAllowed: microphone.hasPermission || microphone.canRequestPermission,
+    // Both are asked for together, so before that it is too early to say.
+    soundAllowed: microphone.hasPermission || !camera.hasPermission,
     soundOn: setup.sound,
     battery: power.batteryLevel,
     charging: power.batteryState === BatteryState.CHARGING || power.batteryState === BatteryState.FULL,
@@ -94,11 +92,14 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
     : asked || !camera.canRequestPermission
       ? 'refused'
       : 'unasked';
+  /** What stops the start comes first. */
+  const words = notice?.stopsStart ? notice.text : (message ?? notice?.text ?? null);
   const canStart = notice?.stopsStart !== true && access !== 'refused';
 
   const choose = (choice: Partial<Setup>) => {
     const next = change(setup, choice);
     setSetup(next);
+    setMessage(null);
     saveSetup(db, next).catch(() => {}); // Only the memory of the choice is lost.
   };
 
@@ -118,7 +119,14 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
     }
     starting.current = true;
     try {
-      const run = await beginRun(db, output, setup, quality, into?.id ?? null);
+      if (setup.sound && !microphone.hasPermission && microphone.canRequestPermission) {
+        // The camera changes over to sound first, so this tap only asks.
+        if (await microphone.requestPermission()) {
+          setMessage('Sound is on. Tap start when you are ready.');
+          return;
+        }
+      }
+      const run = await beginRun(db, output, setup, quality, sound, into?.id ?? null);
       setMessage(null);
       setPanel(false);
       setLight(false);
@@ -134,9 +142,9 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
     if (!active) return;
     setActive(null);
     setScreen(LIVE);
+    cameraState.stuck = !cameraFree;
     setCameraStuck(!cameraFree);
-    // A stuck camera matters more, and has its own message.
-    if (savedClips === 0 && cameraFree) setMessage('No clips were saved this time.');
+    if (savedClips === 0) setMessage('No clips were saved this time.');
     await finishRun(db, active, reason);
     onDone(savedClips > 0 ? active.sessionId : null);
   };
@@ -148,7 +156,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   });
 
   const hasLight = device?.hasTorch === true && camera.hasPermission;
-  const words = summary(expected(setup, quality.bytesPerSecond), setup.sessionMinutes === null);
+  const totals = summary(expected(setup, quality.bytesPerSecond), setup.sessionMinutes === null);
   const showCamera = camera.hasPermission && device !== undefined;
 
   return (
@@ -200,8 +208,8 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
             <SetupView
               turn={turn}
               setup={setup}
-              words={words}
-              notice={message ?? notice?.text ?? null}
+              words={totals}
+              notice={words}
               access={showCamera ? 'allowed' : access}
               light={hasLight ? light : null}
               onTurnOn={() => void turnOn()}

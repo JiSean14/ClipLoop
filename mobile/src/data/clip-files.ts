@@ -8,6 +8,15 @@ import { addClip, endCrashedRuns, type Clip, type NewClip } from './library';
 /** Every clip is one video file here, with a small still beside it. */
 const folder = new Directory(Paths.document, 'clips');
 
+/** Copies that are only needed for a moment: turned clips being saved, and videos being added. */
+const turned = new Directory(Paths.cache, 'turned');
+const picked = new Directory(Paths.cache, 'ImagePicker'); // Named by expo-image-picker.
+
+export function turnedFile(name: string) {
+  if (!turned.exists) turned.create({ intermediates: true });
+  return new File(turned, name);
+}
+
 type Named = Pick<Clip, 'id' | 'fileName' | 'turns'>;
 
 export const extraTurn = (turns: number) => ((turns % 4) * 90) as Turn;
@@ -54,20 +63,27 @@ export function deleteFiles(clips: readonly Pick<Clip, 'id' | 'fileName'>[]) {
   }
 }
 
+let tidied = false;
+
 /**
- * After a crash: lists the clips that were finished but not listed yet, ends the run,
- * and removes files that belong to nothing. A problem here never stops the app from opening.
+ * On opening: lists finished clips that are not listed yet, ends a crashed run, and removes files
+ * that belong to nothing. A problem here never stops the app from opening. It runs once, because
+ * "Try again" on the problem screen could otherwise reach a clip that is still being recorded.
  */
 export async function recover(db: Database): Promise<void> {
+  if (tidied) return;
+  tidied = true;
   try {
-    if (folder.exists) await adoptOrRemove(db);
+    if (folder.exists) await tidyClips(db);
     await endCrashedRuns(db);
+    // Left behind if the app closed half way.
+    for (const leftovers of [turned, picked]) if (leftovers.exists) leftovers.delete();
   } catch (error) {
     console.warn('Could not tidy up after the last session', error);
   }
 }
 
-async function adoptOrRemove(db: Database) {
+async function tidyClips(db: Database) {
   const listed = await db.getAllAsync<{ id: string }>('SELECT id FROM clips');
   const open = await db.getAllAsync<{ id: string }>("SELECT id FROM runs WHERE state = 'recording'");
   const known = new Set(listed.map(({ id }) => id));
@@ -78,15 +94,24 @@ async function adoptOrRemove(db: Database) {
     const id = file.name.replace(/(-\d)?\.(mp4|jpg)(\.part)?$/, '');
     if (known.has(id) && !file.name.endsWith('.part')) continue;
     const [runId, startedAt] = id.split('_');
-    if (crashed.has(runId) && file.name.endsWith('.mp4')) {
-      try {
-        const info = await VideoTools.readClip(pathOf(file));
-        await addClip(db, runId, { ...describeFile(file.name, Number(startedAt), info), cutShort: true });
-        continue;
-      } catch {
-        // It was still being written, so it does not play.
-      }
+    // An unlisted import is an unfinished copy. The original is still in the person's gallery.
+    if (runId === 'import' || !file.name.endsWith('.mp4')) {
+      file.delete();
+      continue;
     }
-    file.delete();
+    const info = await VideoTools.readClip(pathOf(file)).catch(() => null);
+    if (!info) {
+      file.delete(); // It was still being written, so it does not play.
+      continue;
+    }
+    try {
+      await addClip(db, runId, {
+        ...describeFile(file.name, Number(startedAt), info),
+        cutShort: crashed.has(runId),
+      });
+    } catch (error) {
+      // It plays, so it stays. The next opening tries again.
+      console.warn('Could not list a recovered clip', error);
+    }
   }
 }

@@ -51,6 +51,15 @@ export function ActiveSession({ runner, turn, onScreen, onFinished }: Props) {
   const running = kind === 'waiting' || kind === 'recording';
   // A paused session needs its Resume button, so the lock waits until recording goes on.
   const locked = lockOn && running;
+  const questionOpen = asking && !locked && kind !== 'finished';
+
+  // Nobody can answer a question on a dark screen.
+  useEffect(() => {
+    if (questionOpen && dimmed) runner.brighten();
+  }, [questionOpen, dimmed, runner]);
+
+  // If this screen fails, the camera must not go on by itself.
+  useEffect(() => () => runner.stop(), [runner]);
 
   const tellScreen = useEffectEvent(onScreen);
   useEffect(() => {
@@ -71,9 +80,12 @@ export function ActiveSession({ runner, turn, onScreen, onFinished }: Props) {
     return () => subscription.remove();
   }, [runner]);
 
+  const back = useEffectEvent(() => {
+    if (!locked) setAsking(!asking);
+  });
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      setAsking((open) => !open);
+      back();
       return true;
     });
     return () => subscription.remove();
@@ -136,7 +148,7 @@ export function ActiveSession({ runner, turn, onScreen, onFinished }: Props) {
       {locked && (
         <LockCover onUnlock={unlock} turn={turn} place={LOCK_PLACE[turn]} />
       )}
-      {asking && !locked && kind !== 'finished' && (
+      {questionOpen && (
         <Question title="End this session?" text={savedWords(savedClips)} turn={turn}>
           <Button
             look="strong"

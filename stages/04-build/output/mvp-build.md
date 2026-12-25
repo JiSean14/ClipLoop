@@ -181,8 +181,28 @@ Status: built on 25 December 2026. Not run on a phone yet. The screens were look
 | `expo-image-picker` | Add videos from the phone, without asking to see them all |
 | `expo-crypto` | Names for sessions and clips |
 
+**Review, 25 December 2026**
+
+`code-reviewer` found 3 high, 8 medium and 4 low findings. `security-reviewer` found that the copying rule from piece 2 passes for Android backup and Android-to-Android copying, from reading only, with 1 medium and 4 low findings. All are fixed except the two gaps below. The fixes were not reviewed again.
+
+| Found | Now |
+|---|---|
+| A good clip that could not be listed was deleted on the next opening | Only a video that does not play is deleted. Others are listed, with tests |
+| Held sideways, everything on the camera screen was upside down | Turned the other way. Check both ways on the phone |
+| A session could be silent without saying so | It says so, and starting asks for the microphone once more |
+| Allowing the microphone during a paused session could break later clips | Quality and sound are fixed from start to end |
+| Leaving and coming back forgot that the camera was stuck | It is remembered until the app closes |
+| "End this session?" could show on a dark screen | The screen brightens and stays bright |
+| Saving always failed on Android 10 | It asks for permission there |
+| "4K, 60 frames" could be offered where only 1080p reaches 60 | Each size is tried with its speed |
+| Added videos left a hidden copy behind, even after deleting | The copy is moved, and leftovers are cleared on opening |
+
+"Sound is on. Tap start when you are ready." is not in the design, so `ux-designer` should check it.
+
 **Known gaps**
 
 - An added video gets the time it was added, not the time it was filmed.
 - Tablets have not been looked at.
-- `security-reviewer` still has to check the phone-to-phone copying rule from piece 2.
+- A clip whose file could not be deleted, for example because the app closed at that moment, comes back in the list on the next opening. The other choice was to risk losing good clips.
+- The full app also contains Google ML Kit, which only the trial uses. Take it out before a store release, or decide on its data collection.
+- Android 16 can move apps to an iPhone. Whether our rule covers that is not confirmed. It needs the iPhone app's ID, so finish it when that is chosen.

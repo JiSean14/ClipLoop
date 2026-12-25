@@ -18,7 +18,8 @@ export function useLibrary<T>(key: string, read: (db: Database) => Promise<T>): 
     let current = true;
     read(db).then(
       (value) => current && setResult({ key, value }),
-      (error) => current && setFailure(() => error),
+      // Something older on the screen is better than none, above all while recording.
+      (error) => current && result?.key !== key && setFailure(() => error),
     );
     return () => {
       current = false;

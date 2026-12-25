@@ -43,7 +43,11 @@ export function SelectionBar({ chosen, onChoose }: Props) {
   const save = async () => {
     if (saving) return;
     setSaving(true);
-    const { saved, failed, refused } = await saveToGallery(db, chosen);
+    const { saved, failed, refused } = await saveToGallery(db, chosen).catch(() => ({
+      saved: [],
+      failed: chosen,
+      refused: false,
+    }));
     setSaving(false);
     onChoose(failed);
     if (refused) {

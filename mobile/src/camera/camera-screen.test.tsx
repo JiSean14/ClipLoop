@@ -8,6 +8,7 @@ import { Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { CameraScreen } from '@/camera/camera-screen';
+import { camera as cameraState } from '@/camera/run';
 import type { Database } from '@/data/database';
 import { openForUse } from '@/data/database';
 import { allSessions, clipsOf } from '@/data/library';
@@ -16,7 +17,7 @@ import { testDatabase } from '../../test-support/database';
 
 let mockDb: Database;
 const mockPhone = {
-  allowed: true, answer: true, freeBytes: 90e9, battery: 0.8, call: 'none', held: 'up', openRecordings: 0, stopWorks: true,
+  allowed: true, microphone: true, answer: true, freeBytes: 90e9, battery: 0.8, call: 'none', held: 'up', openRecordings: 0, stopWorks: true,
 };
 const mockCamera = jest.fn();
 const mockOutput = jest.fn();
@@ -49,8 +50,12 @@ jest.mock('@/modules/video-tools', () => ({
 }));
 jest.mock('react-native-vision-camera', () => {
   const { useState } = jest.requireActual<typeof import('react')>('react');
-  const usePermission = () => {
-    const [state, setState] = useState(mockPhone.allowed ? 'yes' : 'unasked');
+  const device = {
+    hasTorch: true, supportsFPS: () => true,
+    getSupportedResolutions: () => [{ width: 3840, height: 2160 }],
+  };
+  const usePermission = (allowed: boolean) => {
+    const [state, setState] = useState(allowed ? 'yes' : 'unasked');
     return {
       hasPermission: state === 'yes',
       canRequestPermission: state === 'unasked',
@@ -59,12 +64,16 @@ jest.mock('react-native-vision-camera', () => {
   };
   return {
     useOrientation: () => mockPhone.held,
-    useCameraPermission: usePermission,
-    useMicrophonePermission: usePermission,
-    useCameraDevice: () => ({
-      hasTorch: true, supportsFPS: (fps: number) => fps <= 30,
-      getSupportedResolutions: () => [{ width: 3840, height: 2160 }],
-    }),
+    useCameraPermission: () => usePermission(mockPhone.allowed),
+    useMicrophonePermission: () => usePermission(mockPhone.allowed && mockPhone.microphone),
+    useCameraDevice: () => device,
+    // Reaches 60 frames, but not at 4K.
+    VisionCamera: {
+      createVideoOutput: (options: unknown) => options,
+      resolveConstraints: async (_: unknown, [{ output }]: [{ output: { targetResolution: { width: number } } }]) => ({
+        selectedFPS: output.targetResolution.width > 1080 ? 30 : 60,
+      }),
+    },
     Camera: (props: unknown) => { mockCamera(props); return null; },
     useVideoOutput: (options: unknown) => {
       mockOutput(options);
@@ -121,8 +130,9 @@ beforeEach(async () => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   Object.assign(mockPhone, {
-    allowed: true, answer: true, freeBytes: 90e9, battery: 0.8, call: 'none', held: 'up', openRecordings: 0, stopWorks: true,
+    allowed: true, microphone: true, answer: true, freeBytes: 90e9, battery: 0.8, call: 'none', held: 'up', openRecordings: 0, stopWorks: true,
   });
+  cameraState.stuck = false;
   mockDb = testDatabase();
   await openForUse(mockDb);
 });
@@ -164,11 +174,12 @@ test('the sliders push each other, change the summary, and are remembered', asyn
   expect(mockOutput).toHaveBeenLastCalledWith(expect.objectContaining({ targetResolution: { width: 1080, height: 1920 } }));
 });
 
-test('60 frames is not offered on a camera that cannot do it', async () => {
+test('60 frames is offered only at the sizes that can do it', async () => {
   await open();
   await press('Session settings');
   expect(screen.getByRole('radio', { name: '4K' })).toBeChecked();
   expect(screen.queryByText('4K, 60 frames')).toBeNull();
+  expect(screen.getByText('1080p, 60 frames')).toBeTruthy();
 });
 
 test('a whole session records, saves each clip and opens it', async () => {
@@ -246,6 +257,9 @@ test('a clip that never closes blocks the next session', async () => {
   await press('End session');
   await wait(11_000);
   expect(screen.getByText(/camera is stuck/)).toBeTruthy();
+  // Coming back to the camera later does not forget it.
+  await screen.unmount();
+  await open();
   expect(screen.getByLabelText('Start session')).toBeDisabled();
 });
 
@@ -266,4 +280,43 @@ test('the camera is off while another screen covers it', async () => {
   expect(isOn()).toBe(true);
   await press('Account');
   expect(isOn()).toBe(false);
+});
+
+test('without the microphone it says so, and starting asks once more', async () => {
+  mockPhone.microphone = false;
+  mockPhone.answer = false;
+  await open();
+  expect(screen.getByText('Clips will have no sound.')).toBeTruthy();
+  await press('Start session');
+  expect(screen.getByText('First clip starts in')).toBeTruthy();
+  expect(mockOutput).toHaveBeenLastCalledWith(expect.objectContaining({ enableAudio: false }));
+});
+
+test('allowing the microphone on start turns sound on before recording', async () => {
+  mockPhone.microphone = false;
+  await open();
+  await press('Start session');
+  expect(screen.getByText(/Sound is on/)).toBeTruthy();
+  await press('Start session');
+  expect(mockOutput).toHaveBeenLastCalledWith(expect.objectContaining({ enableAudio: true }));
+  expect(screen.getByText('First clip starts in')).toBeTruthy();
+});
+
+test('asking to stop brightens a dark screen and keeps it bright', async () => {
+  await open();
+  await press('Start session');
+  await wait(38_000);
+  expect(screen.getByText(/Tap to brighten/)).toBeTruthy();
+  await press('Stop');
+  await wait(15_000);
+  expect(screen.queryByText(/Tap to brighten/)).toBeNull();
+});
+
+test('a screen that goes away stops the recording', async () => {
+  await open();
+  await press('Start session');
+  await wait(12_000);
+  expect(mockPhone.openRecordings).toBe(1);
+  await screen.unmount();
+  expect(mockPhone.openRecordings).toBe(0);
 });

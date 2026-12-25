@@ -58,6 +58,7 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
                 </View>
                 <ScrollView contentContainerStyle={styles.content}>
                   <Setting
+                    turn={turn}
                     label="One clip every"
                     choices={GAP_SECONDS}
                     value={setup.gapSeconds}
@@ -65,6 +66,7 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
                     onChange={(gapSeconds) => onChange({ gapSeconds })}
                   />
                   <Setting
+                    turn={turn}
                     label="Each clip lasts"
                     choices={CLIP_SECONDS}
                     value={setup.clipSeconds}
@@ -72,6 +74,7 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
                     onChange={(clipSeconds) => onChange({ clipSeconds })}
                   />
                   <Setting
+                    turn={turn}
                     label="Session"
                     choices={SESSION_MINUTES}
                     value={setup.sessionMinutes}
@@ -104,6 +107,7 @@ type SettingProps<T> = {
   value: T;
   words: (choice: T) => string;
   onChange: (choice: T) => void;
+  turn: Turn;
 };
 
 function Setting<T>(props: SettingProps<T>) {

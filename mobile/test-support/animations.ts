@@ -11,6 +11,7 @@ Object.assign(jest.requireMock<object>('react-native-reanimated'), {
   __esModule: true,
   default: { View, createAnimatedComponent: (component: unknown) => component },
   isSharedValue: () => false,
+  useComposedEventHandler: () => null,
   FadeIn: still,
   SlideInDown: still,
 });

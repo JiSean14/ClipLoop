@@ -36,5 +36,5 @@ Recorded as given, as raw input for `mvp`. The scope is decided in [01-shape](..
 
 ## Open questions
 
-- The name: other apps already use both ClipLoop and IntervalCam. The repository and `mobile/` still say ClipLoop until the user confirms.
+- The name: an Apple TV app is called ClipLoop. An iPhone app called IntervalCam is [listed by Apptopia](https://apptopia.com/ios/app/733271339/about), but whether it is still on the App Store is not confirmed. The repository and `mobile/` still say ClipLoop until the user confirms.
 - What the server stores: only the account, minutes and purchases, or the videos too.

@@ -7,7 +7,7 @@ import { useCameraPermission, useMicrophonePermission } from 'react-native-visio
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { DEFAULT_QUALITY, QUALITIES, SMOOTHNESS_TEST, type Quality } from '@/recording/quality';
+import { DEFAULT_QUALITY, QUALITIES, SHAKE_TEST, type Quality } from '@/recording/quality';
 import type { EndReason, Plan } from '@/recording/session';
 import { allTrials, createTrial, deleteAllTrials, type Trial } from '@/trial/files';
 import { bytesNeeded } from '@/trial/runner';
@@ -18,7 +18,7 @@ import { TrialSession } from '@/trial/trial-session';
 const MINUTE = 60_000;
 const HOUR: Plan = { clipMs: 15_000, gapMs: 5 * MINUTE, sessionMs: 60 * MINUTE };
 const QUICK: Plan = { clipMs: 5_000, gapMs: 30_000, sessionMs: 3 * MINUTE };
-const SMOOTHNESS: Plan = { clipMs: 10_000, gapMs: 25_000, sessionMs: 25_000 };
+const SHAKE: Plan = { clipMs: 10_000, gapMs: 25_000, sessionMs: 25_000 };
 
 /** One trial records each setup in turn, all into one report. */
 type Running = { plan: Plan; setups: readonly Quality[]; at: number; trial: Trial };
@@ -117,8 +117,8 @@ export default function TrialScreen() {
           <ThemedText>Start</ThemedText>
           <TrialButton label="Quick check, 3 minutes" onPress={() => start(QUICK, [quality])} />
           <TrialButton
-            label="4K smoothness test, 7 minutes"
-            onPress={() => start(SMOOTHNESS, SMOOTHNESS_TEST)}
+            label="Shake test, 1 minute"
+            onPress={() => start(SHAKE, SHAKE_TEST)}
           />
           <TrialButton label="One-hour trial" onPress={() => start(HOUR, [quality])} />
           {message !== '' && <ThemedText accessibilityLiveRegion="polite">{message}</ThemedText>}

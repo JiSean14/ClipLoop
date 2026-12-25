@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState, type ReactNode } from 'react';
 import { BackHandler } from 'react-native';
 
-import { SMOOTHNESS_TEST, type Quality } from '@/recording/quality';
+import { SHAKE_TEST, type Quality } from '@/recording/quality';
 import type { Trial } from './files';
 import type { Phone } from './runner';
 import { TrialSession } from './trial-session';
@@ -68,7 +68,7 @@ const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 beforeEach(async () => {
   jest.useFakeTimers();
   jest.clearAllMocks();
-  await render(<Session quality={SMOOTHNESS_TEST[0]} />);
+  await render(<Session quality={SHAKE_TEST[0]} />);
   await fireEvent.press(screen.getByText('Lock'));
 });
 afterEach(() => {
@@ -120,15 +120,12 @@ test('the back button does nothing while locked', async () => {
 });
 
 test.each([
-  ['A', 'standard', true, undefined, 3840],
-  ['B', 'off', true, undefined, 3840],
-  ['C', 'standard', false, undefined, 3840],
-  ['D', 'off', false, undefined, 3840],
-  ['E', 'standard', true, 35_000_000, 3840],
-  ['F', 'standard', true, undefined, 1920],
-])('setup %s gives the camera what its name says', async (letter, stabilisation, preview, bits, height) => {
-  const quality = SMOOTHNESS_TEST.find(({ label }) => label.startsWith(letter));
-  if (!quality) throw new Error(`No setup ${letter}`);
+  ['1', 'off', true, 3840],
+  ['2', 'standard', false, 3840],
+  ['3', 'standard', true, 1920],
+])('setup %s gives the camera what its name says', async (number, stabilisation, preview, height) => {
+  const quality = SHAKE_TEST.find(({ label }) => label.startsWith(number));
+  if (!quality) throw new Error(`No setup ${number}`);
   await screen.unmount();
   jest.clearAllMocks();
   await render(<Session quality={quality} />);
@@ -141,7 +138,6 @@ test.each([
   );
   expect(mockOutput).toHaveBeenCalledWith(
     expect.objectContaining({
-      targetBitRate: bits,
       targetResolution: expect.objectContaining({ height }),
     }),
   );

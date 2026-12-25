@@ -25,28 +25,25 @@ jest.mock('./trial-session', () => ({
 }));
 
 const end = (reason: EndReason) => act(async () => mockSession?.onDone(reason));
-const startSmoothness = async () => {
+const startShake = async () => {
   await render(<TrialScreen />);
-  await fireEvent.press(screen.getByText('4K smoothness test, 7 minutes'));
+  await fireEvent.press(screen.getByText('Shake test, 1 minute'));
 };
 
-test('the smoothness test records every setup in turn, then returns', async () => {
-  await startSmoothness();
+test('the shake test records every setup in turn, then returns', async () => {
+  await startShake();
   const seen: string[] = [];
-  for (let part = 1; part <= 18; part += 1) {
+  for (let part = 1; part <= 3; part += 1) {
     expect(mockSession?.part).toBe(part);
     seen.push(mockSession?.quality.label ?? '');
     await end('complete');
   }
-  const rounds = [seen.slice(0, 6), seen.slice(6, 12).toReversed(), seen.slice(12)];
-  expect(new Set(rounds[0]).size).toBe(6);
-  expect(rounds[1]).toEqual(rounds[0]);
-  expect(rounds[2]).toEqual(rounds[0]);
+  expect(new Set(seen).size).toBe(3);
   expect(screen.getByText('Recording trial')).toBeTruthy();
 });
 
 test.each(['stopped', 'cutShort'] as const)('%s ends the whole test', async (reason) => {
-  await startSmoothness();
+  await startShake();
   await end(reason);
   expect(screen.getByText('Recording trial')).toBeTruthy();
 });

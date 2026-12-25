@@ -40,7 +40,6 @@ export function TrialSession(props: Props) {
   useKeepAwake();
   const output = useVideoOutput({
     targetResolution: quality.size,
-    targetBitRate: quality.bitsPerSecond,
     enableAudio: true,
   });
   const constraints: Constraint[] = [

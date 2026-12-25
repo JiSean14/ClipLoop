@@ -6,15 +6,38 @@ plugins {
 group = 'expo.modules.videotools'
 version = '1.0.0'
 
+// Read by mobile/app.config.js too.
+def isTrial = System.getenv('APP_VARIANT') == 'trial'
+// Must match the version in expo-video.
+def media3 = '1.9.1'
+
 android {
   namespace "expo.modules.videotools"
   defaultConfig {
     versionCode 1
     versionName "1.0.0"
+    testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+  }
+  // The same build as the app's, so testing on a virtual phone does not build everything twice.
+  testBuildType "release"
+  sourceSets {
+    main {
+      java.srcDirs += isTrial ? 'src/trial/java' : 'src/plain/java'
+    }
   }
 }
 
 dependencies {
-  // Runs on the phone. The model is inside the app, so nothing is downloaded.
-  implementation 'com.google.mlkit:pose-detection:18.0.0-beta5'
+  implementation "androidx.media3:media3-transformer:$media3"
+  implementation "androidx.media3:media3-effect:$media3"
+  implementation "androidx.media3:media3-common:$media3"
+  implementation "androidx.media3:media3-container:$media3"
+  if (isTrial) {
+    // Runs on the phone. The model is inside the app, so nothing is downloaded.
+    implementation 'com.google.mlkit:pose-detection:18.0.0-beta5'
+  }
+
+  // On a phone: ./gradlew :video-tools:connectedReleaseAndroidTest
+  androidTestImplementation 'androidx.test:runner:1.6.2'
+  androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 }

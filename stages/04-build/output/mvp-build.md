@@ -143,7 +143,9 @@ Asked for by the user on 25 December 2026. Both come from this code, and both in
 | Clipterval trial | `com.clipterval.trial` | `mobile/src/trial-app/` | Measuring recording and trying the movement tracker |
 | Clipterval | `com.clipterval.preview`, temporary, approved by the user | `mobile/src/app/` | The app itself |
 
-`mobile/app.config.js` chooses between them from `APP_VARIANT` (`trial` or `full`). GitHub builds both on each push. They share the recording code, so a trial result holds for the full app.
+`mobile/app.config.js` chooses between them from `APP_VARIANT` (`trial` or `full`). GitHub builds both on each push. They share the recording code, so a trial result holds for the full app. Only the trial contains Google ML Kit.
+
+**The trial app of 25 December did not open.** The likely reason: the build step R8 leaves out code that seems unused, and since a recent version it also leaves out what ML Kit starts with ([a report of the same crash](https://github.com/firebase/firebase-android-sdk/issues/7367)). Test builds no longer use R8, and GitHub now opens each app on a virtual phone. **Before a store build**, R8 must go back on and be tested.
 
 **Order changed:** the user agreed on 25 December 2026 to build reels (pieces 8 and 9) before the server, sign-in and minutes (pieces 6 and 7).
 
@@ -153,7 +155,7 @@ Status: built on 25 December 2026. Not run on a phone yet. The screens were look
 
 **What works.** Record setup with settings, quality, sound, grid and light; a whole recording session, with the touch lock; saving each clip as it ends; the clips player; Sessions, All sessions, a session, editing, moving, rotating, deleting, saving to the gallery, and adding videos from the phone. After a crash, clips that were finished are found again on the next opening.
 
-**What only looks finished.** Sign in, Account, Minutes, buying and ads open, but their buttons say "Not connected in this test version". Recording has no limit. Compile and Suggested edit say they are not in this version. The user chose this on 25 December 2026.
+**What only looks finished.** Sign in, Account, Minutes, buying and ads open, but their buttons say "Not connected in this test version". Recording has no limit. The user chose this on 25 December 2026.
 
 **Where**
 
@@ -201,8 +203,49 @@ Status: built on 25 December 2026. Not run on a phone yet. The screens were look
 
 **Known gaps**
 
-- An added video gets the time it was added, not the time it was filmed.
 - Tablets have not been looked at.
 - A clip whose file could not be deleted, for example because the app closed at that moment, comes back in the list on the next opening. The other choice was to risk losing good clips.
-- The full app also contains Google ML Kit, which only the trial uses. Take it out before a store release, or decide on its data collection.
 - Android 16 can move apps to an iPhone. Whether our rule covers that is not confirmed. It needs the iPhone app's ID, so finish it when that is chosen.
+
+## Pieces 8 and 9: reels
+
+Status: built on 25 December 2026. Not run on a real phone yet. The screens were tried in a browser with sample videos, light and dark.
+
+**What works.** Compile from ticked clips. Suggested edit from one or more sessions. The editor: trim, order, rotate, remove, add, undo and preview. Making the reel with progress and Cancel, then playing, saving, sharing or going back to edit it.
+
+**Where**
+
+- `mobile/src/reel/`: `reel.ts` holds the rules of a reel, `choose.ts` picks the moments, `reel-player.ts` plays the preview, `export.ts` makes the file. The rest are screens.
+- `video-tools`: `ReelJoiner.kt` joins whole clips, `ReelMaker.kt` encodes the rest, `ClipMeasurer.kt` measures. Their tests run on a virtual phone in GitHub.
+
+**Decisions**
+
+- **Quality:** whole clips of the same kind, even all turned the same way, are copied into the reel without encoding, so nothing is lost. A trimmed reel, or one of mixed clips, is encoded once: at the size of its largest clip, with at least 1.25 times the data of its richest. If the phone cannot do that, it fails instead of quietly making a poorer reel.
+- **Preview:** two players take turns, so there is no gap between clips. A phone that cannot hold two videos open uses one, with short gaps.
+- **Where it was filmed** is left out of every reel.
+- **The reel file** is removed when its screen closes. After sharing it stays until the next reel or opening, because the other app may still be reading it.
+- **Added videos** now get the date they were filmed, when the file says it.
+
+**When a moment is too dark, blurry or shaky.** The limits come from five real clips, and copies of them made worse on purpose. They are lenient.
+
+| Measure | Clear, steady clips | Handheld, walking | Made worse | Limit |
+|---|---|---|---|---|
+| Light | 0.41 to 0.50 | 0.42 to 0.51 | 0.10 to 0.12, at a quarter of the light | 0.10 |
+| Sharpness | 0.36 to 0.49 | 0.22 to 0.27 | 0.25, blurred | 0.258 |
+| Shake | 0 to 0.01 | 0.05 to 0.07 | 0.09 to 0.11 | 0.055 |
+
+They should be checked again with real yoga clips.
+
+**New dependencies**
+
+| Package | Why |
+|---|---|
+| `expo-sharing` | The Share button |
+| `androidx.media3` transformer and effect | Makes the reel. Same version as the one inside `expo-video` |
+
+**Known gaps**
+
+- iPhone: the same functions still have to be written there.
+- Looking through many 4K clips can take minutes the first time. It is remembered after that.
+- The edit is lost if the phone closes the app while it is open. The design says reels are not kept.
+- Not in the design, for `ux-designer` to check: "Discard this reel? It is not saved or shared yet.", "Add more clips for a longer edit.", "Back to the edit".

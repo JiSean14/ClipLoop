@@ -59,7 +59,7 @@ function pretendPhone() {
       kept.push({ part, clip, from, to });
       return {
         seconds: (to - from) / 1000, width: 3840, height: 2160, rotation: 90, videoType: 'video/avc',
-        hasSound: true, framesPerSecond: 30, steadyFramesPerSecond: 30, lostPictures: 0,
+        hasSound: true, filmedAt: null, framesPerSecond: 30, steadyFramesPerSecond: 30, lostPictures: 0,
         longestGapMs: 33, unevenPictures: 0, bytes: 40e6,
       };
     },

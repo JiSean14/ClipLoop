@@ -144,7 +144,7 @@ export function SessionScreen({ id, pick }: Props) {
           <Button
             icon={Sparkles}
             label="Suggested edit"
-            onPress={() => router.push({ pathname: '/reel', params: { kind: 'suggested' } })}
+            onPress={() => router.push({ pathname: '/reel', params: { session: id } })}
             style={styles.floating}
           />
         )

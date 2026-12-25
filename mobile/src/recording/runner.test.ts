@@ -53,7 +53,7 @@ function pretendPhone() {
     record,
     saveClip: async (clip) => ({
       seconds: secondsOf.get(clip) ?? 0, width: 1920, height: 1080, rotation: 90,
-      videoType: 'video/avc', hasSound: true, bytes: 15e6,
+      videoType: 'video/avc', hasSound: true, filmedAt: null, bytes: 15e6,
       framesPerSecond: 30, longestGapMs: 33, unevenPictures: 2, steadyFramesPerSecond: 30, lostPictures: 3,
     }),
     log: (line) => lines.push(line),

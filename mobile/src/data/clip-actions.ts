@@ -45,6 +45,13 @@ export async function saveToGallery(db: Database, clips: readonly Clip[]): Promi
   return { saved, failed: clips.slice(saved.length), refused: false };
 }
 
+/** At full quality, as it was made. */
+export async function saveReel(uri: string): Promise<'saved' | 'refused'> {
+  if (!(await mayAddToGallery())) return 'refused';
+  await Asset.create(uri);
+  return 'saved';
+}
+
 async function copyToGallery(clip: Clip) {
   const original = videoFile(clip.fileName);
   if (clip.turns === 0) {
@@ -73,7 +80,7 @@ export async function addFromPhone(db: Database, sessionId: string): Promise<num
       // The picker made its own copy. Moving it leaves none behind.
       await new File(uri).move(file);
       const info = await VideoTools.readClip(pathOf(file));
-      await importClip(db, sessionId, describeFile(fileName, Date.now(), info));
+      await importClip(db, sessionId, describeFile(fileName, info.filmedAt ?? Date.now(), info));
     } catch {
       failed += 1;
       const copy = new File(uri);

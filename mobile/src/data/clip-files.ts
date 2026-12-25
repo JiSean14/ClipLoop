@@ -8,13 +8,25 @@ import { addClip, endCrashedRuns, type Clip, type NewClip } from './library';
 /** Every clip is one video file here, with a small still beside it. */
 const folder = new Directory(Paths.document, 'clips');
 
-/** Copies that are only needed for a moment: turned clips being saved, and videos being added. */
+/** Only needed for a moment: turned clips being saved, reels, and videos being added. */
 const turned = new Directory(Paths.cache, 'turned');
+const reels = new Directory(Paths.cache, 'reels');
 const picked = new Directory(Paths.cache, 'ImagePicker'); // Named by expo-image-picker.
 
 export function turnedFile(name: string) {
   if (!turned.exists) turned.create({ intermediates: true });
   return new File(turned, name);
+}
+
+/** Reels are not kept in the app, so making a new one removes the last. */
+export function newReelFile(name: string) {
+  removeReels();
+  reels.create({ intermediates: true });
+  return new File(reels, name);
+}
+
+export function removeReels() {
+  if (reels.exists) reels.delete();
 }
 
 type Named = Pick<Clip, 'id' | 'fileName' | 'turns'>;
@@ -77,7 +89,7 @@ export async function recover(db: Database): Promise<void> {
     if (folder.exists) await tidyClips(db);
     await endCrashedRuns(db);
     // Left behind if the app closed half way.
-    for (const leftovers of [turned, picked]) if (leftovers.exists) leftovers.delete();
+    for (const leftovers of [turned, picked, reels]) if (leftovers.exists) leftovers.delete();
   } catch (error) {
     console.warn('Could not tidy up after the last session', error);
   }

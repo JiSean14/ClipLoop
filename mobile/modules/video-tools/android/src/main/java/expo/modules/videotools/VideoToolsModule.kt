@@ -16,6 +16,10 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.text.ParsePosition
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.roundToInt
 
 class VideoToolsModule : Module() {
@@ -23,6 +27,11 @@ class VideoToolsModule : Module() {
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
   private var bodyFinder: BodyFinder? = null
+  private val reelMaker by lazy { ReelMaker(context) }
+
+  /** For the work that runs on the module's own thread: joining and measuring. */
+  @Volatile private var stopWork = false
+  @Volatile private var joined = 0.0
 
   override fun definition() = ModuleDefinition {
     Name("VideoTools")
@@ -47,7 +56,38 @@ class VideoToolsModule : Module() {
       makePicture(source, target, extraTurn)
     }
 
+    AsyncFunction("measureClip") { path: String ->
+      stopWork = false
+      measureClip(path) { stopWork }
+    }
+
+    AsyncFunction("joinClips") { paths: List<String>, target: String, extraTurn: Int ->
+      stopWork = false
+      joined = 0.0
+      joinClips(paths, target, extraTurn, { joined = it }, { stopWork })
+    }
+
+    AsyncFunction("makeReel") { pieces: List<Piece>, target: String, width: Int, height: Int, promise: Promise ->
+      joined = 0.0
+      reelMaker.start(pieces, target, width, height) { result ->
+        result.fold(
+          { promise.resolve(null) },
+          { promise.reject(CodedException("ERR_MAKE_REEL", it.message ?: it.toString(), it)) }
+        )
+      }
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("reelProgress") {
+      maxOf(joined, reelMaker.progress())
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("stopWork") {
+      stopWork = true
+      reelMaker.cancel()
+    }.runOnQueue(Queues.MAIN)
+
     OnDestroy {
+      stopWork = true
       bodyFinder?.close()
       bodyFinder = null
     }
@@ -95,6 +135,7 @@ class VideoToolsModule : Module() {
           "width" to number(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH),
           "height" to number(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT),
           "rotation" to number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION),
+          "filmedAt" to filmedAt(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE)),
           "videoType" to types[videoTrack],
           "framesPerSecond" to framesPerSecond(times),
           "steadyFramesPerSecond" to framesPerSecond(steady),
@@ -108,6 +149,16 @@ class VideoToolsModule : Module() {
         extractor.release()
       }
     }
+  }
+
+  /** When it was filmed, in milliseconds since 1970. Null when the file does not say. */
+  private fun filmedAt(date: String?): Double? {
+    val format = SimpleDateFormat("yyyyMMdd'T'HHmmss", Locale.ROOT).apply {
+      timeZone = TimeZone.getTimeZone("UTC")
+    }
+    val time = date?.let { format.parse(it, ParsePosition(0)) }?.time ?: return null
+    // Files without a date often say 1904 or 1970.
+    return if (time > 365L * 24 * 60 * 60 * 1000) time.toDouble() else null
   }
 
   private fun framesPerSecond(times: List<Long>): Double? =

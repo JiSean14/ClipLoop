@@ -18,6 +18,8 @@ export type ClipInfo = {
   rotation: number;
   videoType: string;
   hasSound: boolean;
+  /** Milliseconds since 1970, or null when the file does not say. */
+  filmedAt: number | null;
   framesPerSecond: number;
   /** The longest a single picture stays on screen. About 33 at 30 frames a second. */
   longestGapMs: number;
@@ -39,6 +41,23 @@ export type Body = {
   height: number;
 };
 
+export type Piece = { path: string; fromMs: number; toMs: number; turn: Turn };
+
+/** One number for each look, about ten a second. */
+export type Measurements = {
+  atMs: number[];
+  /** 0 is black. */
+  light: number[];
+  /** About 0.25 for a blur, nearer 1 for crisp edges. */
+  sharp: number[];
+  /** How far the whole picture moved since the look before, in parts of its longer side. */
+  shiftX: number[];
+  shiftY: number[];
+  /** What still changed after that. */
+  movement: number[];
+  sound: number[];
+};
+
 type VideoToolsModule = {
   readPhone(): PhoneReading;
   /** Rejects when the video cannot be read. Takes a path, not a `file://` address. */
@@ -55,6 +74,15 @@ type VideoToolsModule = {
   cutClip(source: string, target: string, fromMs: number, toMs: number, extraTurn: Turn): Promise<number>;
   /** Saves a small still from the middle of the video, turned by `extraTurn` more. */
   makePicture(source: string, target: string, extraTurn: Turn): Promise<void>;
+  measureClip(path: string): Promise<Measurements>;
+  /** Puts whole clips after each other without losing quality, all turned by `extraTurn`. False when they differ too much for that. */
+  joinClips(paths: string[], target: string, extraTurn: Turn): Promise<boolean>;
+  /** Encodes the pieces into one video, each whole on black. Never smaller than asked: it rejects instead. */
+  makeReel(pieces: Piece[], target: string, width: number, height: number): Promise<void>;
+  /** Of `joinClips` or `makeReel`, 0 to 1. */
+  reelProgress(): Promise<number>;
+  /** Ends `measureClip`, `joinClips` and `makeReel`, which then reject. */
+  stopWork(): Promise<void>;
 };
 
 export default requireNativeModule<VideoToolsModule>('VideoTools');

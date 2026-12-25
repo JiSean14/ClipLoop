@@ -10,8 +10,8 @@ export type Database = Pick<
 
 /**
  * One entry for each version. Only add to the end: phones that already ran an entry never run it
- * again. Times are milliseconds since 1970. Tables for minutes and suggested edits come with those
- * pieces.
+ * again. Times are milliseconds since 1970. Tables for minutes come with that
+ * piece.
  */
 export const MIGRATIONS: readonly string[] = [
   `
@@ -73,6 +73,13 @@ export const MIGRATIONS: readonly string[] = [
 
   -- Set once the person has seen that a crash ended the session early.
   ALTER TABLE runs ADD COLUMN end_seen INTEGER NOT NULL DEFAULT 0 CHECK (end_seen IN (0, 1));
+  `,
+  `
+  -- What Suggested edit found in a clip, so a second try is quick.
+  CREATE TABLE clip_measurements (
+    clip_id TEXT PRIMARY KEY NOT NULL REFERENCES clips (id) ON DELETE CASCADE,
+    samples TEXT NOT NULL
+  ) STRICT;
   `,
 ];
 

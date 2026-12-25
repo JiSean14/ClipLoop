@@ -73,16 +73,16 @@ export function SelectionBar({ chosen, onChoose }: Props) {
     }
   };
 
-  const move = () => router.push({ pathname: '/move', params: { ids: chosen.map(({ id }) => id).join(',') } });
+  const ids = chosen.map(({ id }) => id).join(',');
 
   return (
     <ThemedView type="backgroundElement" style={styles.bar}>
       <Action
         icon={Clapperboard}
         label={`Compile ${chosen.length}`}
-        onPress={() => router.push({ pathname: '/reel', params: { kind: 'compile' } })}
+        onPress={() => router.push({ pathname: '/reel', params: { ids } })}
       />
-      <Action icon={ArrowRightLeft} label="Move" onPress={move} />
+      <Action icon={ArrowRightLeft} label="Move" onPress={() => router.push({ pathname: '/move', params: { ids } })} />
       <Action icon={Download} label={saving ? 'Saving' : 'Save'} disabled={saving} onPress={() => void save()} />
       <Action icon={Trash2} label="Delete" disabled={saving} onPress={askToDelete} />
     </ThemedView>

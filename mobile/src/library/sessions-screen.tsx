@@ -40,6 +40,7 @@ export function SessionsScreen() {
   const { fontScale } = useWindowDimensions();
   const [filter, setFilter] = useState<Filter>('All');
   const [selecting, setSelecting] = useState(false);
+  const [cover, setCover] = useState(0);
   const sessions = useLibrary('sessions', allSessions);
   const clips = useLibrary(`recent ${filter}`, (db) => recentClips(db, since(filter)));
   const selection = useSelection(clips ?? []);
@@ -47,6 +48,7 @@ export function SessionsScreen() {
   if (!sessions) return <Loading />;
   const bytes = sessions.reduce((sum, session) => sum + session.bytes, 0);
   const total = sessions.reduce((sum, session) => sum + session.clips, 0);
+  const front = (sessions[cover] ?? sessions[0])?.id;
   const newSession = () => router.push('/sessions/new');
 
   return (
@@ -78,13 +80,13 @@ export function SessionsScreen() {
                   <Button small look="second" icon={Plus} label="New" onPress={newSession} />
                   <Button small look="second" label="All" onPress={() => router.push('/sessions/all')} />
                 </View>
-                <Covers sessions={sessions.slice(0, MOST_COVERS)} />
+                <Covers sessions={sessions.slice(0, MOST_COVERS)} at={cover} onMove={setCover} />
                 <Card>
                   <CardRow
                     icon={Sparkles}
                     label="Suggested edit"
                     detail="Best moments from the sessions you choose"
-                    onPress={() => router.push({ pathname: '/reel', params: { kind: 'suggested' } })}
+                    onPress={() => router.push({ pathname: '/reel', params: { session: front } })}
                   />
                 </Card>
                 <View style={styles.heading}>
@@ -143,13 +145,14 @@ function Heading({ title, detail }: { title: string; detail: string }) {
   );
 }
 
+type CoversProps = { sessions: SessionSummary[]; at: number; onMove: (at: number) => void };
+
 /** The newest session in front, the next ones behind it. Swipe to move between them. */
-function Covers({ sessions }: { sessions: SessionSummary[] }) {
+function Covers({ sessions, at, onMove }: CoversProps) {
   const router = useRouter();
   const theme = useTheme();
   const hour24 = useHour24();
   const width = useWindowDimensions().width - 2 * Spacing.three;
-  const [at, setAt] = useState(0);
   const behind = sessions.slice(at + 1, at + 3);
   return (
     <View>
@@ -174,7 +177,7 @@ function Covers({ sessions }: { sessions: SessionSummary[] }) {
           data={sessions}
           keyExtractor={(session) => session.id}
           style={styles.front}
-          onMomentumScrollEnd={({ nativeEvent }) => setAt(Math.round(nativeEvent.contentOffset.x / width))}
+          onMomentumScrollEnd={({ nativeEvent }) => onMove(Math.round(nativeEvent.contentOffset.x / width))}
           renderItem={({ item, index }) => (
             <Pressable
               accessibilityRole="button"

@@ -55,8 +55,9 @@ Below the frame: thumbnail of the last session, record button, flip camera. Drag
 
 **Shape.** The first button reads "9:16" (vertical) or "16:9" (horizontal). Turning the phone sideways picks horizontal by itself, and turning it back picks vertical. The real app must also do this when the phone's rotation lock is on.
 
-- **Phone sideways:** the camera fills the screen, the slider sits on one line under it, and the record button moves to a column on the right.
-- **Horizontal while held upright:** the view shows a wide band, and only that band is recorded. It is less sharp, so a message says "Turn your phone sideways for the sharpest picture".
+- **Phone sideways:** the whole camera screen turns with the phone. The record button stays on the same physical edge of the phone, so it is on the right after turning left and on the left after turning right. The slider sits on one line along the bottom of the picture.
+- **Tapping "9:16" while upright:** the camera screen turns by itself and says "Now turn your phone to the left". This also covers a phone with its rotation lock on. The full picture is recorded, not a cropped band. The button is hidden while the phone is really sideways, because turning the phone does the same thing.
+- Only the camera screen turns this way. Sessions and the other screens follow the phone.
 
 **Slider.** A thin ruler line with small ticks, a dot at each choice and a tall yellow marker at the current one. The large value above it changes while dragging.
 
@@ -99,7 +100,7 @@ Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a
 
 - Heading "Select clips" with "Select all". With nothing selected, the floating bar shows "Suggested edit". Once a clip is selected, it shows "Compile 2", "Move", "Save" and "Delete" instead. Delete asks: "Delete 5 clips? This can't be undone."
 - **Move** opens "Move 2 clips to": "New session", then every other session. Clips keep their time and are placed in time order. A session left with no clips is removed. "New session" is not offered when every clip in a session is selected.
-- **Edit** opens "Edit session": name (up to 40 letters, empty goes back to the date), cover picture, "Move all clips to another session", which joins the two, and "Delete session".
+- **Edit** opens "Edit session": name (up to 40 letters, empty goes back to the date), cover picture, "Rotate all clips", "Move all clips to another session", which joins the two, and "Delete session".
 - After saving: "5 clips saved. Delete them from Clipterval to free up 75 MB?" with "Delete copies" and "Keep". Kept clips show "Saved".
 
 | State | Shows |
@@ -112,7 +113,7 @@ Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a
 
 ### 4. Clip preview
 
-Full-screen player, dark in both modes like Recording, with time, length, Select and Delete. Swipe, or use the previous and next buttons, to move between clips. If a clip cannot play: "This clip can't be played." with Delete.
+Full-screen player, dark in both modes like Recording, with time, length, Select, Rotate and Delete. **Rotate** turns the video a quarter turn each tap, and four taps bring it back. The turn is kept everywhere: thumbnail, reels, saving and sharing. The original recording is not changed. A clip whose shape does not match the screen is shown whole, with black around it. Swipe, or use the previous and next buttons, to move between clips. If a clip cannot play: "This clip can't be played." with Delete.
 
 ### 5. Make a reel
 
@@ -279,6 +280,8 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 44. A renamed session shows its new name on Sessions, "All" and Session clips, also after the app is closed and reopened.
 45. A clip recorded with the phone sideways is a 16:9 video, and one recorded upright is 9:16. Both play the right way up in the phone's gallery.
 46. Turning the phone during a session does not change the shape of the clips.
+47. With rotation lock on, tapping "9:16" turns the camera screen, and clips recorded with the phone turned left are 16:9 and the right way up.
+48. Tapping "Rotate" once turns the clip a quarter turn in the preview, its thumbnail, a reel and the file saved to the gallery, at full length and with sound.
 
 ## For 03-architecture
 

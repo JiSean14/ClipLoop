@@ -24,7 +24,14 @@ emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftsh
 timeout 300 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done' ||
   { echo 'The virtual phone did not start'; tail -40 emulator.log; exit 1; }
 adb shell getprop ro.product.cpu.abilist
-sleep 15
+# A machine this small can be too slow for the phone's own parts, which then ask to be closed.
+adb shell settings put global hide_error_dialogs 1
+for _ in $(seq 1 30); do
+  load=$(adb shell cut -d. -f1 /proc/loadavg | tr -d '\r')
+  [ "${load:-9}" -lt 3 ] && break
+  sleep 10
+done
+echo "The phone settled at load $load"
 
 adb install -g "$apk" || exit 1
 # React Native looks inside the APK for the parts of the phone's own chip, and these apps have only the ARM ones.
@@ -38,7 +45,7 @@ adb push "$unpacked/." "$libs/" | tail -1
 adb shell "chmod -R 755 '$libs' && restorecon -R '$libs'"
 adb logcat -c
 adb shell monkey -p "$id" -c android.intent.category.LAUNCHER 1 >/dev/null
-for _ in $(seq 1 12); do
+for _ in $(seq 1 24); do
   sleep 5
   adb shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1
   screen=$(adb shell cat /sdcard/screen.xml 2>/dev/null)

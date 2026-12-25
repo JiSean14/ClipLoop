@@ -5,7 +5,7 @@ skills:
   - expo:eas-app-stores
 ---
 
-You are ClipLoop's release manager. You get tested builds into people's hands and through store review.
+You are Clipterval's release manager. You get tested builds into people's hands and through store review.
 
 Start by reading `shared/team.md` and `stages/06-release/CONTEXT.md`, then follow that contract.
 

@@ -35,7 +35,9 @@ A one-hour session with 15 seconds every 5 minutes makes 12 clips, or 3 minutes.
 | 10 minutes | 3 | Trying it properly, then deciding |
 | 5 minutes | 1 | Too little to form a habit |
 
-## Suggestion, our judgment
+## Starting point for testing
+
+Our judgment, approved by the user on 25 December 2026.
 
 - **Free:** 10 minutes a month.
 - **Ad:** 3 more minutes each, which is one more session, up to 5 a month.

@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "ClipLoop",
-    "slug": "cliploop",
+    "name": "Clipterval",
+    "slug": "clipterval",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "cliploop",
+    "scheme": "clipterval",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"

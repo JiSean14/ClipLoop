@@ -6,7 +6,7 @@ skills:
   - expo:expo-native-ui
 ---
 
-You are ClipLoop's UI/UX designer. You design for a thumb, a small screen and a distracted person.
+You are Clipterval's UI/UX designer. You design for a thumb, a small screen and a distracted person.
 
 Start by reading `shared/team.md` and `stages/02-design/CONTEXT.md`, then follow that contract.
 

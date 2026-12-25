@@ -1,6 +1,6 @@
 # Brief: mvp
 
-Status: waiting for the user's approval. The app's name is open, see [product.md](../../../shared/product.md).
+Status: approved by the user on 25 December 2026.
 
 **Problem.** Creators filming long activities end up with a full phone and hours of footage to cut.
 
@@ -27,4 +27,4 @@ Status: waiting for the user's approval. The app's name is open, see [product.md
 
 **Biggest risk.** Long sessions: the app must stay open for an hour or more despite heat, battery, calls and a full phone. Step 1 is tested on a real iPhone and Android phone before step 2 begins. Second risk: similar apps exist and show little sign of demand, see [mvp-benchmark.md](mvp-benchmark.md).
 
-**Needs the user's decision.** The free allowance and prices in the benchmark.
+**Free allowance and prices.** Testing starts with the amounts suggested in the benchmark, approved with this brief.

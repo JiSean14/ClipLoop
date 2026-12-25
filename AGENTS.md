@@ -1,4 +1,4 @@
-# ClipLoop
+# Clipterval
 
 An ICM workspace that takes a mobile app from idea to the App Store and Google Play. Folders are the process: each stage reads files, does one job, writes a file, and stops for a check.
 

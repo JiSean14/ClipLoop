@@ -1,4 +1,4 @@
-# ClipLoop pipeline
+# Clipterval pipeline
 
 One run is one slug: the first release (`mvp`), then one slug per feature. Files are named `[slug]-[artifact].md`.
 

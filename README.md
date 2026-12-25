@@ -1,4 +1,4 @@
-# ClipLoop
+# Clipterval
 
 A mobile app for the App Store and Google Play, built with Expo (React Native) inside an ICM workspace.
 

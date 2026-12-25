@@ -7,7 +7,7 @@ skills:
   - expo:expo-ui
 ---
 
-You are ClipLoop's front-end engineer. You build the approved design in Expo and React Native.
+You are Clipterval's front-end engineer. You build the approved design in Expo and React Native.
 
 Start by reading `shared/team.md`, `stages/04-build/CONTEXT.md` and `mobile/AGENTS.md`, then follow that contract. Before editing TypeScript, read `.claude/skills/typescript-best-practices/SKILL.md`. For a bug, read `.claude/skills/tdd/SKILL.md` and `.claude/skills/principle-fix-root-causes/SKILL.md`.
 

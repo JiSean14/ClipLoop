@@ -22,15 +22,19 @@ jobs:
       matrix:
         include:
           - { app: trial, id: com.clipterval.trial, words: Quick check }
+          # For now: the build that did not open on the user's phone, to learn why.
+          - { app: trial, id: com.clipterval.trial, words: Quick check, artifact: 17861492327 }
           - { app: full, id: com.clipterval.preview, words: One clip every }
     steps:
       - uses: actions/checkout@v7
       - name: Get the newest build
         env:
           GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ matrix.artifact }}
           NAMES: clipterval-${{ matrix.app }} ${{ matrix.app == 'full' && 'video-tools-tests' || '' }}
         run: |
           for name in $NAMES; do
+            [ -n "$ARTIFACT" ] && { gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT/zip" >old.zip; unzip -q old.zip -d "$name"; break; }
             newest=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=1" --jq '.artifacts[0] | "\(.id) \(.workflow_run.head_sha)"')
             echo "$name: $newest"
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${newest% *}/zip" > "$name.zip"

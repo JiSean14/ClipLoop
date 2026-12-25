@@ -27,6 +27,15 @@ adb shell getprop ro.product.cpu.abilist
 sleep 15
 
 adb install -g "$apk" || exit 1
+# React Native looks inside the APK for the parts of the phone's own chip, and these apps have only the ARM ones.
+# Unpacked, it finds them. On an ARM phone this is not needed.
+adb root && sleep 3 && adb wait-for-device
+unpacked=$(mktemp -d)
+unzip -qj "$apk" 'lib/arm64-v8a/*' -d "$unpacked"
+libs="$(dirname "$(adb shell pm path "$id" | head -1 | cut -d: -f2 | tr -d '\r')")/lib/arm64"
+adb shell mkdir -p "$libs"
+adb push "$unpacked/." "$libs/" | tail -1
+adb shell "chmod -R 755 '$libs' && restorecon -R '$libs'"
 adb logcat -c
 adb shell monkey -p "$id" -c android.intent.category.LAUNCHER 1 >/dev/null
 for _ in $(seq 1 12); do

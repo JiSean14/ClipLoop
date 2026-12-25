@@ -7,7 +7,10 @@ Filled in once by `setup`. Every stage treats this as fixed.
 - **Business model:** Freemium. 30 free minutes of recording, then pay for extra hours or a sign-up package, or watch ads to earn more minutes.
 - **Accounts, server, sync:** No. Data stays on the phone (setup default; the user left this question unanswered).
 - **Look:** Minimalist, distraction-free and high contrast, readable outdoors or across a yoga studio. Soft rounded cards, intuitive icons, clean type. Neutral palette in light and dark, with one warm accent for record states (coral red or vibrant emerald, not chosen yet). No disliked app was named. References:
-  - [Pet camera app](https://dribbble.com/shots/26125776-Pet-Camera-Mobile-iOS-App-Design)
+  - [Pet camera app](https://dribbble.com/shots/26125776-Pet-Camera-Mobile-iOS-App-Design): seen in the user's screenshots.
+    - Colors: warm cream `#F0E6DA`, charcoal `#444444`, sage green `#6D9A84`. Fonts: Days One for headings, Inter for text.
+    - Layout: full-screen camera image with small round buttons on top and two large pill buttons at the bottom. Clips are a list of rounded cards, each with time and length on the left and a thumbnail on the right. A pill switch changes between two views.
+    - Watch out: white text on that sage is about 3.2:1, too low for small text and for the high contrast the user asked for.
   - [Camera roll concept](https://dribbble.com/shots/25647570-Camera-Roll-concept-Day-1-31)
   - [AI drone camera app](https://dribbble.com/shots/27852530-AI-Drone-Camera-Mobile-App-UI-UX)
 - **App ID (iOS bundle ID and Android package):** Not chosen yet. Ask the user; 06-release cannot run without it.

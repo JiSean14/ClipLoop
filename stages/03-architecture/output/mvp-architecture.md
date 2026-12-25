@@ -463,6 +463,25 @@ Each piece leaves the app working. Every piece includes its screens' loading, em
 
 The database and server code go in a new `supabase/` folder at the top of the repository. Piece 6a adds it to the folder map.
 
+### Production basics
+
+Added on 25 December 2026, approved by the user, after comparing the plan with a public checklist. Each item belongs to the piece or stage named, which is not finished without it.
+
+| When | What | Role |
+|---|---|---|
+| Piece 2 | GitHub runs `npm run check` on every push that changes `mobile/` | `frontend-engineer` |
+| Piece 6 | Two Supabase projects, test and live. Test builds never reach the live one | `backend-engineer` |
+| Piece 6 | Spend caps where a service offers one, and billing alerts to the owner where not | `backend-engineer`, with the user |
+| Piece 6 | SPF, DKIM and DMARC on the domain that sends sign-in codes. Test that a code reaches the inbox at Gmail, Outlook and iCloud | `backend-engineer` |
+| Before real purchases | Daily database backups, and one practice restore into the test project. After any real restore, delete again the accounts deleted since that backup, and ask RevenueCat for purchases made since | `data-engineer` |
+| Stage 05 | Try sign-in, sending minutes, purchases and ads on slow internet, not only with none | `qa-engineer` |
+| Stage 06 | The app goes to a small share of people first, where the store allows it. The last working server version can be put back, and this is tried once | `release-manager` |
+| Stage 06 | Crash reports, server error logs, and an alert to the owner if the server stops answering | `release-manager`, with the engineers |
+
+**Crash reports** have no service chosen yet. First see whether the reports built into both stores are enough, since they need no new package. Another service would join "What each company receives" and the privacy policy. Reports never contain video, email addresses or sign-in tokens. The same goes for server logs.
+
+**Left out:** search engine work, sharing images and cookie consent, because we have three plain web pages and no website; password reset, because there are no passwords; everything about AI models, because the app uses none; analytics, as in "Measuring success".
+
 ## Needed from the user
 
 | Before piece | What | Cost |

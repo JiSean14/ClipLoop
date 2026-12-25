@@ -190,7 +190,7 @@ const samp=(name,t,d,i)=>({id:cid++,t,d,img:PHOTOS[name],weak:DARK.includes(name
 const at=(days,h,m)=>{const d=new Date(Date.now()-days*DAY);d.setHours(h,m,0,0);return +d};
 const album=(n,k,t,g,cov)=>{const clips=Array.from({length:n},(_,i)=>samp(`${k}-${String(i+1).padStart(2,'0')}`,t+i*g*1000,15,i));return{id:cid++,t,title:'',cov:clips[cov].id,sample:true,clips}};
 const samples=()=>[album(12,'yoga',at(1,9,0),300,2),album(8,'event',at(4,19,30),600,0),album(6,'podcast',at(20,10,0),600,3)];
-const fresh=()=>({route:'cam',into:null,dur:2,gap:3,len:2,front:false,sound:true,grid:true,torch:false,mins:600,owed:0,unlimited:null,signed:null,firstDone:false,ads:5,sessions:samples(),filter:'All',mode:'auto',real:false,box:true,color:'sage',own:'#D9A441'});
+const fresh=()=>({route:'cam',into:null,dur:2,gap:3,len:2,front:false,sound:true,grid:true,torch:false,mins:600,owed:0,unlimited:null,signed:null,firstDone:false,ads:5,sessions:samples(),filter:'All',mode:'auto',real:false,box:false,color:'sage',own:'#D9A441'});
 let S=fresh(),hist=[],arg={},sel=new Set(),selMode=false,R=null,E=null,ov=null,tmr=null,cover=0,player=null;
 let C={state:'off',stream:null,msg:''},open=0,lastKey='';
 const android=/Android/.test(navigator.userAgent),lib=()=>'this device',store=()=>android?'Google Play':'App Store';

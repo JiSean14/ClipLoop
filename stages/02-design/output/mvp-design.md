@@ -1,6 +1,6 @@
 # Design: mvp
 
-Status: flow approved by the user on 25 December 2026. Detailed screens waiting for approval.
+Status: approved by the user on 25 December 2026, with sage as the main color and no box around the camera controls. The user starts 03-architecture in a new session.
 
 From the [approved brief](../../01-shape/output/mvp-brief.md). The look to build is the working [prototype](mvp-prototype.html): open the file in a browser, or use the [online copy](https://clipterval-prototype.vercel.app) on a phone. The [light](mvp-screens-light.png) and [dark](mvp-screens-dark.png) drawings show an earlier look and are kept only for history. If the prototype and this file disagree, this file wins.
 
@@ -49,9 +49,9 @@ First run opens on Record setup with sensible defaults and no tutorial. Camera a
 
 The camera preview fills almost the whole screen in a rounded frame, with a thin grid. Over its lower edge sit **one** slider, "One clip every 5 min", with "12 clips, 3 min of video" beside it, and small buttons for sound, grid, light (where the phone has one) and settings.
 
-**Two versions of the controls, not chosen yet.** The prototype switches between a dark rounded box around them and no box, straight on the screen background.
+**No box around the controls,** chosen by the user on 25 December 2026. The record button and the buttons beside it sit straight on the screen background. The prototype can still show the box version, for comparison only.
 
-Below the frame: thumbnail of the last session, record button, flip camera. Dragging this area up, tapping its handle or tapping settings raises a panel with all three sliders and the summary. The panel grows out of the controls and keeps their background: dark with the box, the screen's color without it.
+Below the frame: thumbnail of the last session, record button, flip camera. Dragging this area up, tapping its handle or tapping settings raises a panel with all three sliders and the summary. The panel grows out of the controls and keeps the screen's background color.
 
 **Upright or sideways.** There is no shape button, because the user does not want the picture cropped. Holding the phone upright records vertical video, holding it sideways records horizontal, and the camera's whole picture is always kept. The real app must do this even when the phone's rotation lock is on.
 
@@ -208,7 +208,7 @@ Delete account: "Delete your account? You'll lose your remaining minutes. Clips 
 
 DM Sans on both platforms, bundled with the app (free license) and scaled with the user's text size. Icons: Lucide (free license). New theme values:
 
-**Main color not chosen yet.** The user is comparing sage, coral red `#FF7461`, baby blue `#A3CFF0` and others in the prototype. The `accent` row below is sage. Coral red sits close to the recording color, so recording always shows words as well.
+**Main color: sage,** chosen by the user on 25 December 2026. The other colors in the prototype were only for comparison.
 
 | Value | Light | Dark | Used for |
 |---|---|---|---|

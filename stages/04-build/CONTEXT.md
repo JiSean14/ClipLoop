@@ -23,7 +23,7 @@ Do not load the brief, other slugs, or Expo skills the task does not need.
 2. Take the next piece from the build order.
 3. Look up any Expo API in the docs for the installed SDK before using it.
 4. Build the piece, with tests for logic that can break.
-5. Run `npm run check` in `mobile/`, look at the piece running, then commit.
+5. Run `npm run check` in `mobile/`, look at the piece running, then commit. Have `code-reviewer` review it, and fix or answer its findings.
 6. Repeat until the build order is finished. If the design or architecture proves wrong, stop and send it back to its owner.
 
 ## Audit
@@ -31,7 +31,7 @@ Do not load the brief, other slugs, or Expo skills the task does not need.
 | Check | Pass Condition |
 |---|---|
 | Clean | `npm run check` passes |
-| Reviewed | `/code-review` was run and its findings fixed or answered |
+| Reviewed | `code-reviewer` ran `/code-review` on each piece as a separate agent, and its findings are fixed or answered in the build note |
 
 ## Outputs
 

@@ -12,6 +12,7 @@
 | `frontend-engineer` | Every feature | Main chat for small work, separate agent for large pieces |
 | `backend-engineer` | Only once 03 chooses a server | Separate agent |
 | `data-engineer` | Only once there is a database, or usage to measure | Separate agent |
+| `code-reviewer` | After each piece in 04, before it counts as finished. Never builds | Always a separate agent |
 | `qa-engineer` | Every feature and bug fix | Always a separate agent |
 | `security-reviewer` | Reviews 03 and 05. Never builds | Always a separate agent |
 | `release-manager` | Any build that leaves this computer | Main chat |

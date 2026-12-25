@@ -1,6 +1,6 @@
 # Architecture: mvp
 
-Status: waiting for the user's approval. Changed on 25 December 2026 after independent technical, functional and security reviews. Security review: [mvp-security.md](mvp-security.md).
+Status: approved by the user on 25 December 2026, after independent technical, functional and security reviews. Security review: [mvp-security.md](mvp-security.md).
 
 From the [approved design](../../02-design/output/mvp-design.md). Numbers like "check 12" are its acceptance checks.
 
@@ -55,7 +55,7 @@ The guest option changes the approved design. `ux-designer` should update these,
 - **Record setup (1):** the minutes button reads "5 min" on a fresh install.
 - **Get minutes (8):** opens without signing in. "5 free minutes come back" for guests. At 0, a guest sees "Sign in for 5 more free minutes" above the ad and the pack. Before a guest buys: "Sign in to keep these minutes if you lose or change your phone."
 - **Account (9):** a guest version, with "Delete my data" and its own question, saying that bought minutes are lost.
-- *Assumed, waiting for the user:* people can go on as a guest after signing out or deleting their account, with this phone's use this month still counted.
+- People can go on as a guest after signing out or deleting their account, with this phone's use this month still counted. Approved by the user on 25 December 2026.
 
 **States with no words yet**
 
@@ -63,7 +63,7 @@ The guest option changes the approved design. `ux-designer` should update these,
 - **Subscription:** "Ends on 5 February" once cancelled. "Manage this in the App Store" or Google Play, if it was bought in the other store.
 - **Sign-in:** signed out by the server: "You've been signed out. Sign in again to see your minutes." Too many codes requested.
 - **Account:** which email or button was used to sign in, "Ad privacy choices" where Google's form requires it, and delete account when offline or failed. The sign-out message says clips stay visible on this phone.
-- **Finished reel (5c):** leaving before saving or sharing loses the reel. Ask first. *Waiting for the user.*
+- **Finished reel (5c):** leaving before saving or sharing loses the reel. Ask first. Approved by the user on 25 December 2026.
 
 **Other changes**
 
@@ -173,7 +173,7 @@ Minutes are counted on the run as each clip is saved, so deleting or moving clip
 | `request_counts` | User or address, function, hour, count | 2 days |
 | `settings` | Free seconds for accounts (600) and guests (300), ad seconds (180), ads a month (5), pack seconds (3,600) | Always. Changing one needs no app update |
 
-No video information, and no location request. Google also sends a name and photo; the server removes both at every sign-in, because nothing uses them (*assumed, waiting for the user*). We do not ask Apple for a name. A daily job removes expired rows, and guests unused for 90 days who never bought anything and have no extra minutes. Supabase's own automatic guest clean-up stays off, because it would ignore paid minutes. So does its sign-in log in the database, which would keep email addresses after an account is deleted.
+No video information, and no location request. Google also sends a name and photo; the server removes both at every sign-in, because nothing uses them. Approved by the user on 25 December 2026. We do not ask Apple for a name. A daily job removes expired rows, and guests unused for 90 days who never bought anything and have no extra minutes. Supabase's own automatic guest clean-up stays off, because it would ignore paid minutes. So does its sign-in log in the database, which would keep email addresses after an account is deleted.
 
 **Locked by default.** Our tables and database functions sit in a private schema that Supabase does not offer to the internet. The rights to use them are removed from everyone except our server functions, also for anything added later. Tests prove that the app's public key and an ordinary signed-in person are both refused.
 
@@ -331,7 +331,7 @@ One small Expo module, `mobile/modules/video-tools`, using Apple's AVFoundation 
 **Guests**
 
 - A guest stays entirely on the phone until they open Get minutes. Only then does the server create a nameless account, which is needed for prices, purchases and ads. The phone sends its guest seconds used this month, at most 5 minutes, as one run.
-- **Going past the 5 is forgiven.** A guest's month never counts for more than 5 minutes when they sign in.
+- **Going past the 5 is forgiven,** approved by the user on 25 December 2026. A guest's month never counts for more than 5 minutes when they sign in.
 - **After signing out,** guest minutes are 5 less everything used on this phone this month, not counting Unlimited. The server gets that figure, and the ads already watched, when the guest record is created. It lowers the guest's 5, but is not added to any account later.
 
 **Signing in as a guest**
@@ -483,11 +483,11 @@ The database and server code go in a new `supabase/` folder at the top of the re
 |---|---|
 | Technical, by a second `solution-architect` | 21 findings, all written into the plan. The guest merge was simplified instead of patched |
 | Functional, against all 51 checks | 43 supported, 8 partly, none unsupported. 20 findings, all written into the plan or the list for 02-design |
-| Security, two rounds | 23 findings. All are written into the plan except part of number 2, below. No reviewer has rechecked this latest version |
+| Security, two rounds | 23 findings. All are written into the plan except part of number 2, below. No reviewer has rechecked this latest version. The guest rules are rechecked before piece 6 |
 
 The technical and functional reviews disagreed on the renewal date. It is shown in UTC, so it always reads "1 January" as designed. In some countries the minutes return a few hours before or after local midnight.
 
-**Risk for the user to accept:** someone could use up the 100 emails a day and block email sign-in and web deletion, and could repeat it daily. Apple and Google sign-in would still work. The owner is warned at 50. The other choices are a CAPTCHA, which is hard for some people to use, or a paid email plan, which only raises the limit. Suggested: accept it while testing and decide again before launch.
+**Risk accepted by the user for testing, 25 December 2026:** someone could use up the 100 emails a day and block email sign-in and web deletion, and could repeat it daily. Apple and Google sign-in would still work. The owner is warned at 50. The other choices are a CAPTCHA, which is hard for some people to use, or a paid email plan, which only raises the limit. Decide again before launch.
 
 `npm audit` found nothing that affects the shipped app. `qa-engineer` and `security-reviewer` repeat it on the installed packages in 05-verify. The app never loads SVG files from outside.
 

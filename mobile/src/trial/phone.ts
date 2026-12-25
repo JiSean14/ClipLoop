@@ -2,8 +2,9 @@ import { Paths } from 'expo-file-system';
 import type { CameraVideoOutput } from 'react-native-vision-camera';
 
 import VideoTools from '@/modules/video-tools';
-import { addToLog, clipFile, pathOf, type Trial } from './files';
+import { addToLog, clipFile, moveFile, partFile, pathOf, type Trial } from './files';
 import type { Phone, Recording } from './runner';
+import type { TrackerPhone } from './tracker-runner';
 
 /** Connects the runner to the real camera, sensors and storage. */
 export function realPhone(output: CameraVideoOutput, trial: Trial, part: number): Phone {
@@ -16,6 +17,26 @@ export function realPhone(output: CameraVideoOutput, trial: Trial, part: number)
     readClip: async (clip) => {
       const file = clipFile(trial, clip, part);
       return { ...(await VideoTools.readClip(pathOf(file))), bytes: file.size };
+    },
+    log: (line) => addToLog(trial, line),
+  };
+}
+
+export function trackerPhone(output: CameraVideoOutput, trial: Trial): TrackerPhone {
+  return {
+    now: () => performance.now(),
+    read: () => VideoTools.readPhone(),
+    freeBytes: () => Paths.availableDiskSpace,
+    look: (turn) => VideoTools.findBody(turn),
+    record: (part, maxSeconds) => record(output, pathOf(partFile(trial, part)), maxSeconds),
+    keep: async (part, clip, fromMs, toMs) => {
+      const file = moveFile(trial, clip);
+      await VideoTools.cutClip(pathOf(partFile(trial, part)), pathOf(file), fromMs, toMs);
+      return { ...(await VideoTools.readClip(pathOf(file))), bytes: file.size };
+    },
+    discard: (part) => {
+      const file = partFile(trial, part);
+      if (file.exists) file.delete();
     },
     log: (line) => addToLog(trial, line),
   };

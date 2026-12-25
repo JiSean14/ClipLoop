@@ -11,6 +11,7 @@ type SessionProps = {
   onDone: (reason: EndReason, cameraFree: boolean) => void;
 };
 let mockSession: SessionProps | null = null;
+let mockEndTracker: ((cameraFree: boolean) => void) | null = null;
 
 jest.mock('expo-file-system', () => ({ Paths: { availableDiskSpace: 200e9 } }));
 jest.mock('react-native-vision-camera', () => ({
@@ -21,8 +22,15 @@ jest.mock('./files', () => ({
   allTrials: () => [],
   createTrial: () => ({}),
   deleteAllTrials: () => {},
+  deleteLeftovers: () => {},
 }));
 jest.mock('./trial-report', () => ({ TrialReport: () => null }));
+jest.mock('./tracker-session', () => ({
+  TrackerSession: ({ onDone }: { onDone: (cameraFree: boolean) => void }) => {
+    mockEndTracker = onDone;
+    return null;
+  },
+}));
 jest.mock('./trial-session', () => ({
   TrialSession: (props: SessionProps) => {
     mockSession = props;
@@ -76,4 +84,12 @@ test('the lock lasts through one test and is off for the next', async () => {
   await end('stopped');
   await fireEvent.press(screen.getByText('Shake test, 1 minute'));
   expect(mockSession?.lockOn).toBe(false);
+});
+
+test('the movement tracker opens, and a stuck camera is explained', async () => {
+  await render(<TrialScreen />);
+  await fireEvent.press(screen.getByText('Movement tracker'));
+  expect(screen.queryByText('Recording trial')).toBeNull();
+  await act(async () => mockEndTracker?.(false));
+  expect(screen.getByText(/Close the app fully/)).toBeTruthy();
 });

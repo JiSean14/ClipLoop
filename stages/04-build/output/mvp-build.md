@@ -75,6 +75,16 @@ The quality change was reviewed on the same day: no crash or lost-clip path, and
 - **Size is far above plan:** 4K takes about 475 MB a minute, against 60 planned (1080p at full quality about 185; the old limited 1080p was 82). The one-hour trial needs about 1.4 GB. The clips were short, so measure again on the hour before changing the storage estimates.
 - **Rotation works on Android:** upright and both sideways directions were detected with rotation lock on, and the direction changed between two clips. The user confirmed on 25 December 2026 that the clips look right in the gallery. First evidence for checks 45 to 47.
 
+**Movement tracker trial**
+
+Asked for by the user on 25 December 2026, for yoga and pilates: keep each transition into a pose, not only the held pose, and leave no long video behind. An experiment inside the trial app, not part of the approved plan. If it works, it starts at 01-shape before it becomes a feature. Not tried on a phone yet.
+
+- **How:** the camera keeps recording. Five times a second a small copy of the picture on the screen goes to a body tracker on the phone. When the person leaves a held pose and settles again, the piece around it is copied out without encoding, from 1 second before to 1.5 seconds after, and the rest is deleted. With no movement, the recording is renewed every 30 seconds while the person holds still.
+- **Where:** `mobile/src/recording/movement.ts` (the rules), `mobile/src/trial/tracker-*.ts*`, and `BodyFinder.kt` and `ClipCutter.kt` in `video-tools`.
+- **Known limits:** a clip may start up to a second early. Nothing is recorded for a moment between recordings, and the report shows how long. One person at a time. Android only.
+- **The report shows** how often the body was seen, how long each look took, movements, lost pictures, heat, and speeds while holding, to set the rules from.
+- **New dependency:** `com.google.mlkit:pose-detection` (Google ML Kit, beta), for finding joints. It runs on the phone and sends no pictures, but Google says ML Kit [collects device, app and performance information](https://developers.google.com/ml-kit/android-data-disclosure). Before it becomes a feature, `security-reviewer` decides whether to accept that or use a tracker without it.
+
 **Known gaps**
 
 - iPhone: `video-tools` has no iPhone half yet. It will be written when the Mac is available to build it.

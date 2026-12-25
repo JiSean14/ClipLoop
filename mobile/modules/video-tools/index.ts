@@ -29,10 +29,30 @@ export type ClipInfo = {
   lostPictures: number;
 };
 
+/** Degrees clockwise. */
+export type Turn = 0 | 90 | 180 | 270;
+
+/** Lengths are in parts of the picture's longer side. */
+export type Body = {
+  joints: { x: number; y: number; sure: number }[];
+  width: number;
+  height: number;
+};
+
 type VideoToolsModule = {
   readPhone(): PhoneReading;
   /** Rejects when the video cannot be read. Takes a path, not a `file://` address. */
   readClip(path: string): Promise<ClipInfo>;
+  /**
+   * Finds a person in the camera picture on the screen. `turn` is how many degrees clockwise that
+   * picture must be turned to stand upright. Null when nobody is seen or the camera is off.
+   */
+  findBody(turn: Turn): Promise<Body | null>;
+  /**
+   * Copies part of a video without losing quality. It may begin up to about a second early.
+   * Returns where it really begins, in milliseconds.
+   */
+  cutClip(source: string, target: string, fromMs: number, toMs: number): Promise<number>;
 };
 
 export default requireNativeModule<VideoToolsModule>('VideoTools');

@@ -38,6 +38,21 @@ export const addToLog = (trial: Trial, line: string) =>
 export const clipFile = (trial: Trial, clip: number, part: number) =>
   new File(trial.folder, `part-${part}-clip-${String(clip).padStart(2, '0')}.mp4`);
 
+/** Recordings the tracker is still looking through. They never go to the gallery. */
+const PART = 'recording-';
+export const partFile = (trial: Trial, part: number) => new File(trial.folder, `${PART}${part}.mp4`);
+export const moveFile = (trial: Trial, clip: number) =>
+  new File(trial.folder, `move-${String(clip).padStart(2, '0')}.mp4`);
+
+/** A crash or a failed copy can leave long recordings behind. */
+export function deleteLeftovers() {
+  for (const { folder } of allTrials()) {
+    for (const entry of folder.list()) {
+      if (entry instanceof File && entry.name.startsWith(PART)) entry.delete();
+    }
+  }
+}
+
 /** The camera and `video-tools` take plain paths, not `file://` addresses. */
 export const pathOf = (file: File) => decodeURIComponent(file.uri.replace(/^file:\/\//, ''));
 
@@ -52,7 +67,7 @@ export async function saveToGallery(trial: Trial): Promise<SaveResult> {
   const clips = trial.folder
     .list()
     .filter((entry) => entry instanceof File)
-    .filter((file) => file.name.endsWith('.mp4'));
+    .filter((file) => file.name.endsWith('.mp4') && !file.name.startsWith(PART));
   for (const clip of clips) {
     const mark = new File(trial.folder, `${clip.name}.saved`);
     if (mark.exists) {

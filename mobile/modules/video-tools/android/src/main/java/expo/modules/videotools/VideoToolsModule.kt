@@ -10,6 +10,8 @@ import android.media.MediaMetadataRetriever
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
+import expo.modules.kotlin.Promise
+import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -19,8 +21,30 @@ class VideoToolsModule : Module() {
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
+  private var bodyFinder: BodyFinder? = null
+
   override fun definition() = ModuleDefinition {
     Name("VideoTools")
+
+    AsyncFunction("findBody") { turn: Int, promise: Promise ->
+      val activity = appContext.currentActivity ?: throw Exceptions.MissingActivity()
+      val finder = bodyFinder ?: BodyFinder().also { bodyFinder = it }
+      finder.find(activity, turn) { result ->
+        result.fold(
+          { promise.resolve(it) },
+          { promise.reject(CodedException("ERR_FIND_BODY", it.message ?: it.toString(), it)) }
+        )
+      }
+    }
+
+    AsyncFunction("cutClip") { source: String, target: String, fromMs: Double, toMs: Double ->
+      cutClip(source, target, fromMs, toMs)
+    }
+
+    OnDestroy {
+      bodyFinder?.close()
+      bodyFinder = null
+    }
 
     Function("readPhone") {
       val battery = context.applicationContext.registerReceiver(

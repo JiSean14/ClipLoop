@@ -13,3 +13,8 @@ android {
     versionName "1.0.0"
   }
 }
+
+dependencies {
+  // Runs on the phone. The model is inside the app, so nothing is downloaded.
+  implementation 'com.google.mlkit:pose-detection:18.0.0-beta5'
+}

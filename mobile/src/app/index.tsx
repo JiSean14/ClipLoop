@@ -9,10 +9,12 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { DEFAULT_QUALITY, QUALITIES, SHAKE_TEST, type Quality } from '@/recording/quality';
 import type { EndReason, Plan } from '@/recording/session';
-import { allTrials, createTrial, deleteAllTrials, type Trial } from '@/trial/files';
+import { allTrials, createTrial, deleteAllTrials, deleteLeftovers, type Trial } from '@/trial/files';
 import { bytesNeeded } from '@/trial/runner';
 import { TrialButton } from '@/trial/trial-button';
 import { TrialReport } from '@/trial/trial-report';
+import { trackerBytesNeeded } from '@/trial/tracker-runner';
+import { TrackerSession } from '@/trial/tracker-session';
 import { TrialSession } from '@/trial/trial-session';
 
 const MINUTE = 60_000;
@@ -20,8 +22,12 @@ const HOUR: Plan = { clipMs: 15_000, gapMs: 5 * MINUTE, sessionMs: 60 * MINUTE }
 const QUICK: Plan = { clipMs: 5_000, gapMs: 30_000, sessionMs: 3 * MINUTE };
 const SHAKE: Plan = { clipMs: 10_000, gapMs: 25_000, sessionMs: 25_000 };
 
+const CAMERA_STUCK = 'The camera is stuck on a clip. Close the app fully and open it again.';
+
 /** One trial records each setup in turn, all into one report. */
-type Running = { plan: Plan; setups: readonly Quality[]; at: number; trial: Trial };
+type Running =
+  | { kind: 'timer'; plan: Plan; setups: readonly Quality[]; at: number; trial: Trial }
+  | { kind: 'tracker'; quality: Quality; trial: Trial };
 
 /** Build step 1: a bare screen to try long recording on a real phone. Step 4 replaces it. */
 export default function TrialScreen() {
@@ -35,19 +41,28 @@ export default function TrialScreen() {
   const [refused, setRefused] = useState(false);
   const starting = useRef(false);
 
+  const onTrackerDone = useCallback((cameraFree: boolean) => {
+    setTrials(allTrials());
+    if (!cameraFree) setMessage(CAMERA_STUCK);
+    setRunning(null);
+  }, []);
+
   const onDone = useCallback((reason: EndReason, cameraFree: boolean) => {
     setTrials(allTrials());
     if (!cameraFree) {
-      setMessage('The camera is stuck on a clip. Close the app fully and open it again.');
+      setMessage(CAMERA_STUCK);
     } else if (reason === 'cutShort') {
       setMessage('Ended early: the last clip was interrupted. The report says why.');
     }
     setRunning((now) => {
-      const next = now && { ...now, at: now.at + 1 };
+      const next = now?.kind === 'timer' ? { ...now, at: now.at + 1 } : null;
       return next && cameraFree && reason === 'complete' && next.at < next.setups.length ? next : null;
     });
   }, []);
 
+  if (running?.kind === 'tracker') {
+    return <TrackerSession quality={running.quality} trial={running.trial} onDone={onTrackerDone} />;
+  }
   if (running) {
     const { plan, setups, at, trial } = running;
     return (
@@ -64,7 +79,7 @@ export default function TrialScreen() {
     );
   }
 
-  const start = async (plan: Plan, setups: readonly Quality[]) => {
+  const start = async (needed: number, run: (trial: Trial) => Running) => {
     if (starting.current) return;
     starting.current = true;
     try {
@@ -76,20 +91,25 @@ export default function TrialScreen() {
         setMessage('The trial needs the camera and the microphone.');
         return;
       }
-      const needed = bytesNeeded(plan, setups);
       if (Paths.availableDiskSpace < needed) {
         setMessage(`Free up ${(needed / 1e9).toFixed(1)} GB first.`);
         return;
       }
       setMessage('');
       setLockOn(false);
-      setRunning({ plan, setups, at: 0, trial: createTrial() });
+      deleteLeftovers();
+      setRunning(run(createTrial()));
     } catch (error) {
       setMessage(`Could not start: ${String(error)}`);
     } finally {
       starting.current = false;
     }
   };
+
+  const startTimer = (plan: Plan, setups: readonly Quality[]) =>
+    start(bytesNeeded(plan, setups), (trial) => ({ kind: 'timer', plan, setups, at: 0, trial }));
+  const startTracker = () =>
+    start(trackerBytesNeeded(quality), (trial) => ({ kind: 'tracker', quality, trial }));
 
   const askToDelete = () =>
     Alert.alert('Delete all trials?', 'Clips you saved to the gallery stay there.', [
@@ -120,12 +140,13 @@ export default function TrialScreen() {
             />
           ))}
           <ThemedText>Start</ThemedText>
-          <TrialButton label="Quick check, 3 minutes" onPress={() => start(QUICK, [quality])} />
+          <TrialButton label="Quick check, 3 minutes" onPress={() => startTimer(QUICK, [quality])} />
           <TrialButton
             label="Shake test, 1 minute"
-            onPress={() => start(SHAKE, SHAKE_TEST)}
+            onPress={() => startTimer(SHAKE, SHAKE_TEST)}
           />
-          <TrialButton label="One-hour trial" onPress={() => start(HOUR, [quality])} />
+          <TrialButton label="One-hour trial" onPress={() => startTimer(HOUR, [quality])} />
+          <TrialButton label="Movement tracker" onPress={startTracker} />
           {message !== '' && <ThemedText accessibilityLiveRegion="polite">{message}</ThemedText>}
           {refused && <TrialButton label="Open settings" onPress={() => Linking.openSettings()} />}
           {trials.map((trial) => (

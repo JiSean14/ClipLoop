@@ -13,9 +13,9 @@ import {
 
 export const SPARE_BYTES = 500_000_000;
 const TICK_MS = 250;
-const SAMPLE_EVERY_MS = 60_000;
+export const SAMPLE_EVERY_MS = 60_000;
 /** How long a clip may take to start, or to end after its time, before we give up on it. */
-const PATIENCE_MS = 10_000;
+export const PATIENCE_MS = 10_000;
 
 export type Recording = {
   /** Rejects if the camera never delivered a picture. */
@@ -51,6 +51,24 @@ export type Snapshot = {
 export function bytesNeeded(plan: Plan, setups: readonly Quality[]): number {
   const clipSeconds = (Math.floor(plan.sessionMs / plan.gapMs) * plan.clipMs) / 1000;
   return setups.reduce((sum, { bytesPerSecond }) => sum + clipSeconds * bytesPerSecond, SPARE_BYTES);
+}
+
+export const describeClip = (info: ClipInfo & { bytes: number }) =>
+  `${info.width}x${info.height} turned ${info.rotation}, ${info.videoType}, ` +
+  `${info.hasSound ? 'sound' : 'NO SOUND'}, ${(info.bytes / 1e6).toFixed(0)} MB, ` +
+  `${((info.bytes * 8) / info.seconds / 1e6).toFixed(0)} megabits/s, ` +
+  `${info.framesPerSecond.toFixed(1)} frames/s, ` +
+  `${info.steadyFramesPerSecond?.toFixed(1) ?? 'too short to measure'} after the first second, ` +
+  `${info.lostPictures} pictures lost, longest gap ${info.longestGapMs.toFixed(0)} ms, ${info.unevenPictures} uneven`;
+
+export const describePhone = (reading: PhoneReading, freeBytes: number) =>
+  `Phone: battery ${reading.batteryPercent ?? '?'}%${reading.charging ? ' charging' : ''}, ` +
+  `${reading.batteryCelsius ?? '?'} C, heat ${reading.heat}, ${(freeBytes / 1e9).toFixed(1)} GB free`;
+
+/** Minutes and seconds, as in 04:32. */
+export function clock(ms: number) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 type Active = {
@@ -187,12 +205,7 @@ export class TrialRunner {
       this.snapshot = { ...this.snapshot, savedClips: this.snapshot.savedClips + 1 };
       this.log(
         `${name}: ${info.seconds.toFixed(1)} s, ${reason}, started ${(delay / 1000).toFixed(1)} s late, ` +
-          `${info.width}x${info.height} turned ${info.rotation}, ${info.videoType}, ` +
-          `${info.hasSound ? 'sound' : 'NO SOUND'}, ${(info.bytes / 1e6).toFixed(0)} MB, ` +
-          `${((info.bytes * 8) / info.seconds / 1e6).toFixed(0)} megabits/s, ` +
-          `${info.framesPerSecond.toFixed(1)} frames/s, ` +
-          `${info.steadyFramesPerSecond?.toFixed(1) ?? 'too short to measure'} after the first second, ` +
-          `${info.lostPictures} pictures lost, longest gap ${info.longestGapMs.toFixed(0)} ms, ${info.unevenPictures} uneven`,
+          describeClip(info),
       );
     } catch (error) {
       if (!active.stuck) this.failures += 1;
@@ -236,11 +249,7 @@ export class TrialRunner {
     }
     if (now - this.lastSampleAt >= SAMPLE_EVERY_MS) {
       this.lastSampleAt = now;
-      this.log(
-        `Phone: battery ${reading.batteryPercent ?? '?'}%${reading.charging ? ' charging' : ''}, ` +
-          `${reading.batteryCelsius ?? '?'} C, heat ${reading.heat}, ` +
-          `${(this.phone.freeBytes() / 1e9).toFixed(1)} GB free`,
-      );
+      this.log(describePhone(reading, this.phone.freeBytes()));
     }
     if (reading.heat !== this.lastHeat) this.log(`Heat: ${(this.lastHeat = reading.heat)}`);
     if (reading.call !== this.lastCall) this.log(`Call: ${(this.lastCall = reading.call)}`);
@@ -278,10 +287,8 @@ export class TrialRunner {
   }
 
   private log(text: string) {
-    const seconds = Math.max(0, Math.floor((this.phone.now() - this.startedAt) / 1000));
-    const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
     try {
-      this.phone.log(`${minutes}:${String(seconds % 60).padStart(2, '0')}  ${text}`);
+      this.phone.log(`${clock(this.phone.now() - this.startedAt)}  ${text}`);
     } catch {
       // A report line that cannot be written must not stop the recording.
     }

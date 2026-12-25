@@ -4,7 +4,7 @@ Plan: [mvp-architecture.md](../../03-architecture/output/mvp-architecture.md), "
 
 ## Piece 1: recording trial
 
-Status: 3-minute check passed on an Honor X9d. Sideways clips are detected. One-hour trial, playback in the gallery and calls still to do.
+Status: 3-minute check passed on an Honor X9d. Rotation works with rotation lock on. One-hour trial and calls still to do.
 
 **What it is.** A bare screen with "Quick check, 3 minutes" and "One-hour trial" (15 seconds every 5 minutes, 12 clips). It writes a report with each clip's length, late start, shape and size, and the phone's battery, heat, storage and calls. The report can be shared, and the clips saved to the gallery.
 
@@ -54,7 +54,7 @@ Status: 3-minute check passed on an Honor X9d. Sideways clips are detected. One-
 | 25 December 2026 | Honor X9d | Quick check, phone sideways | 6 of 6 saved, all 5.0 s, up to 0.2 s late. Clip 1 sideways one way, clips 2 to 6 the other way. Leaving the app paused it, and Resume carried on the countdown correctly. Hottest 33 C. 40 MB |
 
 - **Size is above plan:** about 82 MB a minute, against 60 planned. The clips were short, so measure again on the hour before changing the storage estimates.
-- **Rotation:** upright and both sideways directions were each detected, and the direction changed between two clips. Still to confirm: that rotation lock was on, and that the clips play the right way up in the gallery (checks 45 to 47).
+- **Rotation works on Android:** upright and both sideways directions were detected with rotation lock on, and the direction changed between two clips. The user confirmed on 25 December 2026 that the clips look right in the gallery. First evidence for checks 45 to 47.
 
 **Known gaps**
 

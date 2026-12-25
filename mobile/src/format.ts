@@ -15,6 +15,7 @@ export function videoLength(ms: number) {
 }
 
 export function fileSize(bytes: number) {
+  if (bytes <= 0) return '0 MB';
   if (bytes >= 1e10) return `${Math.round(bytes / 1e9)} GB`;
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
   return `${Math.max(1, Math.round(bytes / 1e6))} MB`;
@@ -37,6 +38,12 @@ export const longDate = (time: number) =>
 
 export const timeOfDay = (time: number, hour24: boolean) =>
   new Date(time).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: !hour24 });
+
+/** To the second, to tell clips apart by ear. */
+export const exactTime = (time: number, hour24: boolean) =>
+  new Date(time).toLocaleTimeString(undefined, {
+    hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: !hour24,
+  });
 
 /** Without AM or PM, for small tiles. */
 export function shortClock(time: number, hour24: boolean) {

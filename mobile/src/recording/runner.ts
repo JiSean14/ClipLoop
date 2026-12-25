@@ -45,6 +45,8 @@ export type Snapshot = {
   savedClips: number;
   /** True once every clip is closed and the summary is written. */
   done: boolean;
+  /** The numbers of clips that should be there and are not. */
+  missed: readonly number[];
   /** False if a clip never closed. Recording again could then crash the app. */
   cameraFree: boolean;
 };
@@ -111,7 +113,7 @@ export class SessionRunner {
     const session = startSession(plan, now);
     this.startedAt = now;
     this.startBattery = phone.read().batteryPercent;
-    this.snapshot = { session, now, ...screenState(session.phase, 0, now), savedClips: 0, done: false, cameraFree: true };
+    this.snapshot = { session, now, ...screenState(session.phase, 0, now), savedClips: 0, missed: [], done: false, cameraFree: true };
     this.log(
       `Start: ${session.totalClips} clips of ${plan.clipMs / 1000} s, one every ${plan.gapMs / 1000} s, ${quality.label}`,
     );
@@ -176,6 +178,7 @@ export class SessionRunner {
     const active: Active = { clip, askedAt: this.phone.now(), stopping: false, stuck: false };
     const previousIsOpen = this.openClips.size > 0;
     this.active = active;
+    this.snapshot = { ...this.snapshot, cameraFree: !previousIsOpen };
     const work = this.recordClip(active, plannedAt, previousIsOpen).finally(() => {
       this.openClips.delete(work);
       if (this.active === active) this.active = null;
@@ -205,15 +208,27 @@ export class SessionRunner {
       if (active.stuck) this.stuck -= 1; // Late, but it was saved after all.
       this.lengths.push(info.seconds);
       this.bytes += info.bytes;
-      this.snapshot = { ...this.snapshot, savedClips: this.snapshot.savedClips + 1 };
+      this.snapshot = {
+        ...this.snapshot,
+        savedClips: this.snapshot.savedClips + 1,
+        missed: this.snapshot.missed.filter((clip) => clip !== active.clip),
+      };
       this.log(
         `${name}: ${info.seconds.toFixed(1)} s, ${reason}, started ${(delay / 1000).toFixed(1)} s late, ` +
           describeClip(info),
       );
     } catch (error) {
       if (!active.stuck) this.failures += 1;
+      this.miss(active);
       this.log(`${name} FAILED: ${error instanceof Error ? error.message : String(error)}`);
     }
+  }
+
+  private miss({ clip, stopping, startedAt }: Active) {
+    const { missed } = this.snapshot;
+    // Pause or Stop before the first picture: nothing was lost that the person waited for.
+    if (missed.includes(clip) || (stopping && startedAt === undefined)) return;
+    this.snapshot = { ...this.snapshot, missed: [...missed, clip] };
   }
 
   private stopClip() {
@@ -239,6 +254,7 @@ export class SessionRunner {
     this.log(`Clip ${active.clip} is stuck, moving on`);
     active.stuck = true;
     this.stuck += 1;
+    this.miss(active);
     this.stopClip();
     this.active = null;
     this.send({ type: 'clipEnded', clip: active.clip });
@@ -267,6 +283,7 @@ export class SessionRunner {
     clearInterval(this.timer);
     const giveUp = new Promise<void>((resolve) => setTimeout(resolve, PATIENCE_MS));
     await Promise.race([Promise.allSettled(this.openClips), giveUp]);
+    if (this.active) this.miss(this.active); // It never closed.
     try {
       this.writeSummary();
     } finally {

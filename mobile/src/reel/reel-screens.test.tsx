@@ -35,7 +35,7 @@ jest.mock('expo-media-library', () => ({
   Asset: { create: (uri: string) => mockCreate(uri) },
 }));
 jest.mock('expo-file-system', () => ({
-  File: class {},
+  File: class { size = 1e6; uri: string; constructor(uri: string) { this.uri = uri; } },
   Paths: { get availableDiskSpace() { return mockSpace.bytes; } },
 }));
 jest.mock('expo-video', () => {
@@ -148,7 +148,7 @@ test('an edit is trimmed, ordered and turned, and Undo steps back', async () => 
 test('clips from another session can be added, and one taken out', async () => {
   await open('ids=a');
   await press('Add clips');
-  await press('Select the clip from 12:20');
+  await press('Select the clip from 12:20:00');
   await press('Add 1 clip');
   expect(screen.getByLabelText('Clip 2 of 2, 15 sec')).toBeTruthy();
   expect(screen.getByText('Preview 0:30')).toBeTruthy();

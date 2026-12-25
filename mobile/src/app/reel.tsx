@@ -54,7 +54,7 @@ function Suggested({ session }: { session: string | undefined }) {
 
 function noteOf({ allWeak, weak, unread, moments }: Choice, clips: number) {
   if (unread === clips) return 'We could not look through your clips, so we used the middle of each.';
-  if (allWeak) return 'Your clips are dark or shaky, so we used the middle of each.';
+  if (allWeak) return 'Your clips are dark, blurry or shaky, so we used the middle of each.';
   const were = (many: number) => `${many} ${many === 1 ? 'was' : 'were'}`;
   return [
     `${moments.length} of ${clips} clips used.`,

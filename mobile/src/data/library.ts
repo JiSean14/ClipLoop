@@ -137,11 +137,12 @@ const deleteEmptySessions = (db: Database) =>
        AND NOT EXISTS (SELECT 1 FROM runs WHERE session_id = sessions.id AND state = 'recording')`,
   );
 
-export const endRun = (db: Database, runId: string, reason: string, now: number) =>
+export const endRun = (db: Database, runId: string, reason: string, now: number, clipsMissed = 0) =>
   write(db, async () => {
-    await db.runAsync("UPDATE runs SET state = 'ended', end_reason = ?, ended_at = ? WHERE id = ?", [
+    await db.runAsync("UPDATE runs SET state = 'ended', end_reason = ?, ended_at = ?, clips_missed = ? WHERE id = ?", [
       reason,
       now,
+      clipsMissed,
       runId,
     ]);
     await deleteEmptySessions(db);
@@ -271,7 +272,9 @@ export const createSession = (db: Database, id: string, name: string, now: numbe
 /** An empty name goes back to the date. */
 export const renameSession = (db: Database, id: string, name: string) =>
   write(db, async () => {
-    await db.runAsync('UPDATE sessions SET name = ? WHERE id = ?', [name.trim() || null, id]);
+    await db.runAsync('UPDATE sessions SET name = ?1, made_by_user = max(made_by_user, ?1 IS NOT NULL) WHERE id = ?2',
+      [name.trim() || null, id],
+    );
   });
 
 export const chooseCover = (db: Database, id: string, clipId: string) =>
@@ -285,9 +288,15 @@ export const deleteSession = (db: Database, id: string) =>
     await db.runAsync('DELETE FROM sessions WHERE id = ?', [id]);
   });
 
+/** A session that this empties stays until the person deletes it. */
 export const deleteClips = (db: Database, ids: readonly string[]) =>
   write(db, async () => {
     await db.runAsync(`DELETE FROM clips WHERE id IN (${list(ids)})`, [...ids]);
+    await db.runAsync(
+      `UPDATE sessions SET made_by_user = 1
+       WHERE NOT EXISTS (SELECT 1 FROM clips WHERE session_id = sessions.id)
+         AND NOT EXISTS (SELECT 1 FROM runs WHERE session_id = sessions.id AND state = 'recording')`,
+    );
   });
 
 /** A session left without clips goes away, unless the person made it. */
@@ -312,9 +321,9 @@ export const markSaved = (db: Database, id: string, now: number) =>
 
 /** Why the last recording ended early, until the person has seen it. */
 export async function unseenEnd(db: Database, sessionId: string) {
-  return db.getFirstAsync<{ id: string; end_reason: string; clips_saved: number }>(
-    `SELECT id, end_reason, clips_saved FROM runs
-     WHERE session_id = ? AND end_seen = 0 AND end_reason IN ('crash', 'full')
+  return db.getFirstAsync<{ id: string; end_reason: string; clips_saved: number; clips_missed: number }>(
+    `SELECT id, end_reason, clips_saved, clips_missed FROM runs
+     WHERE session_id = ? AND end_seen = 0 AND (end_reason IN ('crash', 'full') OR clips_missed > 0)
      ORDER BY started_at DESC LIMIT 1`,
     [sessionId],
   );

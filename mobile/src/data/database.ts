@@ -81,6 +81,10 @@ export const MIGRATIONS: readonly string[] = [
     samples TEXT NOT NULL
   ) STRICT;
   `,
+  `
+  -- Clips the camera failed to record, so the person can be told.
+  ALTER TABLE runs ADD COLUMN clips_missed INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 /** Runs before any screen shows. A failure changes nothing and never deletes data. */

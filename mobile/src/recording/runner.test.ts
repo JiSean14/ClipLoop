@@ -1,3 +1,4 @@
+import { wordsFor } from '@/camera/recording-view';
 import type { PhoneReading } from '@/modules/video-tools';
 import { QUALITIES } from '@/recording/quality';
 import type { Plan } from '@/recording/session';
@@ -210,4 +211,36 @@ test('the report says what cut the last clip short', async () => {
   await jest.advanceTimersByTimeAsync(1_000);
   expect(log()).toContain('Session ended: cutShort, user');
   expect(runner.getSnapshot()).toMatchObject({ done: true, cameraFree: true });
+});
+
+test('clips the camera could not record are counted and told apart from saved ones', async () => {
+  const { phone, record } = pretendPhone();
+  record.mockRejectedValueOnce(new Error('camera busy'));
+  const runner = new SessionRunner(phone, hour, QUALITIES[0]);
+  await jest.advanceTimersByTimeAsync(MINUTE);
+  expect(runner.getSnapshot()).toMatchObject({ missed: [1], cameraFree: true });
+  expect(wordsFor(runner.getSnapshot())).toMatchObject({
+    status: '0 of 12 saved, 1 missed', line: 'Clip 1 was not recorded.\nNext clip in',
+  });
+  await jest.advanceTimersByTimeAsync(56 * MINUTE);
+  expect(runner.getSnapshot()).toMatchObject({ missed: [1], savedClips: 11, done: true });
+});
+
+test('a camera that never closes a clip is told during the session', async () => {
+  const { phone, record } = pretendPhone();
+  record.mockResolvedValue({ started: Promise.resolve(), finished: new Promise(() => {}), stop: async () => {} });
+  const runner = new SessionRunner(phone, hour, QUALITIES[0]);
+  await jest.advanceTimersByTimeAsync(6 * MINUTE);
+  expect(record).toHaveBeenCalledTimes(1);
+  expect(runner.getSnapshot()).toMatchObject({ missed: [1, 2], cameraFree: false });
+  expect(wordsFor(runner.getSnapshot()).line).toContain('The camera stopped answering.');
+});
+
+test('Stop before the first picture misses nothing', async () => {
+  const { phone } = pretendPhone();
+  const runner = new SessionRunner(phone, hour, QUALITIES[0]);
+  await jest.advanceTimersByTimeAsync(10_100);
+  runner.stop();
+  await jest.advanceTimersByTimeAsync(1_000);
+  expect(runner.getSnapshot()).toMatchObject({ missed: [], done: true });
 });

@@ -187,15 +187,14 @@ function Covers({ sessions, at, onMove }: CoversProps) {
               {item.cover && <Still clip={item.cover} />}
               <View style={styles.coverWords}>
                 <Shade />
-                <ThemedText type="subtitle" numberOfLines={2} style={styles.onVideo}>
+                <ThemedText type="subtitle" numberOfLines={2} maxFontSizeMultiplier={1.4} style={styles.onVideo}>
                   {sessionTitle(item)}
                 </ThemedText>
                 <ThemedText type="small" style={styles.onVideo}>
                   {[
                     ...(item.name ? [longDate(item.date)] : []),
                     timeOfDay(item.date, hour24),
-                    videoLength(item.lengthMs),
-                    fileSize(item.bytes),
+                    ...(item.clips > 0 ? [videoLength(item.lengthMs), fileSize(item.bytes)] : []),
                     count(item.clips, 'clip'),
                   ].join(' · ')}
                 </ThemedText>

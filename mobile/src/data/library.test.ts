@@ -92,3 +92,11 @@ test('four turns bring a clip back', async () => {
   for (let n = 0; n < 3; n += 1) await library.turnClips(db, ['b1']);
   expect(await turns()).toBe(0);
 });
+
+test('a session emptied by deleting its clips stays, also after moving others', async () => {
+  const db = await twoSessions();
+  await library.deleteClips(db, ['b1']);
+  await library.moveClips(db, ['a1'], 's2');
+  await library.moveClips(db, ['a1'], 's1');
+  expect(await library.sessionById(db, 's2')).toMatchObject({ clips: 0 });
+});

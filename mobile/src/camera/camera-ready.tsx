@@ -26,7 +26,7 @@ import { saveSetup } from '@/data/setup';
 import { useLibrary } from '@/data/use-library';
 import { useTheme } from '@/hooks/use-theme';
 import { bestMatch } from '@/recording/quality';
-import { bytesNeeded, SPARE_BYTES } from '@/recording/runner';
+import { bytesNeeded, SPARE_BYTES, type Snapshot } from '@/recording/runner';
 import { change, expected, planOf, type Setup } from '@/recording/setup';
 import { ActiveSession, type ScreenWish } from './active-session';
 import { layout } from './layout';
@@ -38,6 +38,7 @@ import { useQualities } from './use-qualities';
 import { useTurn } from './use-turn';
 
 const CAMERA_PROBLEM = 'The camera had a problem. Close other apps that use it, then open Clipterval again.';
+const LIGHT_NOTE = 'The light helps you set up. It goes off when you start.';
 const LIVE: ScreenWish = { cameraOn: true, dimmed: false, recording: false };
 
 type Props = {
@@ -141,14 +142,20 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
     }
   };
 
-  const finish = async (reason: string, savedClips: number, cameraFree: boolean) => {
+  const finish = async (reason: string, { savedClips, missed, cameraFree }: Snapshot) => {
     if (!active) return;
     setActive(null);
     setScreen(LIVE);
     cameraState.stuck = !cameraFree;
     setCameraStuck(!cameraFree);
-    if (savedClips === 0) setMessage('No clips were saved this time.');
-    await finishRun(db, active, reason);
+    if (savedClips === 0) {
+      setMessage(
+        missed.length > 0
+          ? 'The camera could not record, so no clips were saved. Close other apps that use it, then try again.'
+          : 'No clips were saved this time.',
+      );
+    }
+    await finishRun(db, active, reason, missed.length);
     onDone(savedClips > 0 ? active.sessionId : null);
   };
 
@@ -226,7 +233,10 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
               onTurnOn={() => void turnOn()}
               onOpenSettings={() => void Linking.openSettings()}
               onChange={choose}
-              onLight={() => setLight(!light)}
+              onLight={() => {
+                setLight(!light);
+                setMessage(light ? null : LIGHT_NOTE);
+              }}
               onPanel={() => setPanel(true)}
             />
           )}

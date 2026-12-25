@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { ArrowRightLeft, RotateCw, Trash2 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -52,6 +52,20 @@ function EditSession({ session, clips }: { session: SessionSummary; clips: Clip[
   const { id } = session;
   const ids = clips.map((clip) => clip.id);
 
+  // Going back keeps a typed name too.
+  const typed = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      if (typed.current !== null) renameSession(db, id, typed.current).catch(() => {});
+    },
+    [db, id],
+  );
+
+  const changeName = (text: string) => {
+    setName(text);
+    typed.current = text;
+  };
+
   const attempt = async (task: () => Promise<void>) => {
     try {
       await task();
@@ -62,6 +76,7 @@ function EditSession({ session, clips }: { session: SessionSummary; clips: Clip[
   const done = () =>
     attempt(async () => {
       await renameSession(db, id, name);
+      typed.current = null;
       router.back();
     });
   const askToDelete = () =>
@@ -88,7 +103,7 @@ function EditSession({ session, clips }: { session: SessionSummary; clips: Clip[
     <Screen title="Edit session">
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ThemedText type="strong">Name</ThemedText>
-        <NameField value={name} onChangeText={setName} />
+        <NameField value={name} onChangeText={changeName} />
         {clips.length > 0 && (
           <>
             <ThemedText type="strong">Cover picture</ThemedText>

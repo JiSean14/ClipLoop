@@ -272,3 +272,22 @@ They should be checked again with real yoga clips.
 
 - The app sent "light off" to the camera before it ran, and filled the setup screen with a technical error. The light is now left alone until it is used, and a camera problem is told in one plain sentence.
 - Some added videos start their sound a moment before 0. Joining them made an empty reel. Fixed.
+
+## Independent test, 25 December 2026
+
+`qa-engineer` tried the app and found one high, three medium and six low problems. The findings, and a checklist for the Honor X9d, are in [mvp-verify.md](../../05-verify/output/mvp-verify.md).
+
+| Finding | Now |
+|---|---|
+| 1. Clips could go missing without a word | The session says which clip was not recorded and counts the missed ones. If the camera stops answering, it says what to do. Session clips says it too, until closed |
+| 2. The light goes off at the start | Same behavior, but turning it on now says so. **The user should decide** whether it stays on |
+| 3. Good clips could be called blurry | A clip must also be clearly less sharp than the others, so a plain room is no longer "blurry". The other side: if every clip is blurry, nothing says so |
+| 4. A failed save could leave a hidden half copy | Free space is checked before each copy |
+| 5. Emptied sessions vanished later | They stay until deleted, and so does any session with a name |
+| 6. A typed name was lost on Back | It is kept |
+| 7. Clips in the same minute sounded the same | Screen readers hear the seconds |
+| 8. Pause and Stop were hard to read in the dark | They are brighter |
+| 9. Long dates were cut on covers at the largest text | The title on covers grows less |
+| 10. "Move clips here" gave no hint | It explains the steps first |
+
+New words for `ux-designer` to check: "Clip 3 was not recorded.", "2 missed", "The camera stopped answering. Stop, then close Clipterval fully and open it again.", "The camera could not record, so no clips were saved. Close other apps that use it, then try again.", "11 clips could not be recorded. Another app may have used the camera.", "The light helps you set up. It goes off when you start.", and "Choose the clips to move".

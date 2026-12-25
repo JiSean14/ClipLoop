@@ -26,19 +26,26 @@ const MOST_MARKS = 60;
 const ofTotal = (clip: number, total: number) =>
   Number.isFinite(total) ? `${clip} of ${total}` : `${clip}`;
 
+function troubleWith(clip: number, missed: Snapshot['missed'], cameraFree: boolean) {
+  if (!missed.includes(clip)) return '';
+  return cameraFree
+    ? `Clip ${clip} was not recorded.\n`
+    : 'The camera stopped answering. Stop, then close Clipterval fully and open it again.\n';
+}
+
 /** Everything the screen says about a session, in one place. */
-export function wordsFor({ session, now, savedClips }: Snapshot) {
+export function wordsFor({ session, now, savedClips, missed, cameraFree }: Snapshot) {
   const { phase, plan, totalClips } = session;
-  const saved = Number.isFinite(totalClips)
-    ? `${savedClips} of ${totalClips} saved`
-    : `${count(savedClips, 'clip')} saved`;
+  const lost = missed.length > 0 ? `, ${missed.length} missed` : '';
+  const saved =
+    (Number.isFinite(totalClips) ? `${savedClips} of ${totalClips} saved` : `${count(savedClips, 'clip')} saved`) + lost;
   switch (phase.kind) {
     case 'waiting': {
       const left = phase.startsAt - now;
       const first = phase.clip === 1;
       return {
         status: first ? 'Get ready' : saved,
-        line: first ? 'First clip starts in' : 'Next clip in',
+        line: first ? 'First clip starts in' : `${troubleWith(phase.clip - 1, missed, cameraFree)}Next clip in`,
         number: first && left <= 10_000 ? String(Math.max(0, Math.ceil(left / 1000))) : clock(left),
       };
     }
@@ -50,7 +57,7 @@ export function wordsFor({ session, now, savedClips }: Snapshot) {
       };
     case 'paused':
       return {
-        status: `${count(savedClips, 'clip')} saved`,
+        status: `${count(savedClips, 'clip')} saved${lost}`,
         line: phase.reason === 'user' ? '' : PAUSED[phase.reason],
         number: '',
       };
@@ -121,8 +128,14 @@ export function Marks({ snapshot, turn }: { snapshot: Snapshot; turn: Turn }) {
     <View style={styles.marks} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       {Array.from({ length: totalClips }, (_, index) => {
         const now = phase.kind === 'recording' && index + 1 === at;
-        const color = now ? theme.record : index + 1 < at ? theme.marker : theme.backgroundSelected;
-        return <View key={index} style={[styles.mark, now && styles.markNow, { backgroundColor: color }]} />;
+        const lost = snapshot.missed.includes(index + 1);
+        const color = now ? theme.record : index + 1 < at && !lost ? theme.marker : theme.backgroundSelected;
+        return (
+          <View
+            key={index}
+            style={[styles.mark, now && styles.markNow, lost && styles.markLost, { backgroundColor: color }]}
+          />
+        );
       })}
     </View>
   );
@@ -205,6 +218,7 @@ const styles = StyleSheet.create({
   },
   mark: { flex: 1, height: 6, borderRadius: 3 },
   markNow: { height: 14 },
+  markLost: { height: 2 },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -217,5 +231,5 @@ const styles = StyleSheet.create({
   share: { flex: 1 },
   wide: { alignSelf: 'stretch' },
   lock: { width: TouchTarget.large, height: TouchTarget.large },
-  muted: { opacity: 0.45 },
+  muted: { opacity: 0.75 },
 });

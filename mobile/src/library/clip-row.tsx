@@ -5,7 +5,7 @@ import { Still } from '@/components/still';
 import { ThemedText } from '@/components/themed-text';
 import { OnVideo, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import type { Clip } from '@/data/library';
-import { shortClock, timeOfDay, videoLength } from '@/format';
+import { exactTime, shortClock, videoLength } from '@/format';
 import { useHour24 } from '@/hooks/use-hour24';
 import { useTheme } from '@/hooks/use-theme';
 import type { Tile } from './rows';
@@ -46,7 +46,7 @@ type TileProps = {
 function ClipTile({ clip, wide, selected, onToggle, onOpen }: TileProps) {
   const theme = useTheme();
   const hour24 = useHour24();
-  const time = timeOfDay(clip.startedAt, hour24);
+  const time = exactTime(clip.startedAt, hour24);
   const sideways = clip.turns % 2 === 0 ? clip.width > clip.height : clip.height > clip.width;
   const notes = [clip.cutShort ? videoLength(clip.lengthMs) : null, clip.savedAt !== null ? 'Saved' : null]
     .filter(Boolean)

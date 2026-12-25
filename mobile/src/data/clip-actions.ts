@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import { File } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import { Platform } from 'react-native';
@@ -20,6 +20,8 @@ export async function removeSession(db: Database, id: string, clips: readonly Cl
   await deleteSession(db, id);
   deleteFiles(clips);
 }
+
+const ROOM_LEFT = 100_000_000;
 
 /** From Android 11 an app may add videos to the gallery without asking. */
 async function mayAddToGallery() {
@@ -48,22 +50,29 @@ export async function saveToGallery(db: Database, clips: readonly Clip[]): Promi
 /** At full quality, as it was made. */
 export async function saveReel(uri: string): Promise<'saved' | 'refused'> {
   if (!(await mayAddToGallery())) return 'refused';
-  await Asset.create(uri);
+  await addToGallery(new File(uri));
   return 'saved';
+}
+
+/** A copy that runs out of space part way would leave a hidden rest that fills the phone further. */
+async function addToGallery(file: File) {
+  if (Paths.availableDiskSpace < file.size + ROOM_LEFT) throw new Error('Not enough space');
+  await Asset.create(file.uri);
 }
 
 async function copyToGallery(clip: Clip) {
   const original = videoFile(clip.fileName);
   if (clip.turns === 0) {
-    await Asset.create(original.uri);
+    await addToGallery(original);
     return;
   }
   // Only the note that says which way is up changes. The picture and sound are copied as they are.
   const turned = turnedFile(`${clip.id}-${clip.turns}.mp4`);
   if (turned.exists) turned.delete();
   try {
+    if (Paths.availableDiskSpace < 2 * original.size + ROOM_LEFT) throw new Error('Not enough space');
     await VideoTools.cutClip(pathOf(original), pathOf(turned), 0, clip.lengthMs + 1000, extraTurn(clip.turns));
-    await Asset.create(turned.uri);
+    await addToGallery(turned);
   } finally {
     if (turned.exists) turned.delete();
   }

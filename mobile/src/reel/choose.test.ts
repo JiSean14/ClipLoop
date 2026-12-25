@@ -118,3 +118,8 @@ test('only lengths the clips can fill are offered', () => {
   expect(lengthsFor(twelve.slice(0, 6))).toEqual([15, 30]);
   expect(lengthsFor(twelve.slice(0, 2))).toEqual([15]);
 });
+
+test('a plain room, where every picture looks soft, is not called blurry', () => {
+  const soft = twelve.map((one, index) => measured(one, () => ({ sharp: 0.2 + 0.002 * index })));
+  expect(choose(soft, 30)).toMatchObject({ weak: 0, allWeak: false });
+});

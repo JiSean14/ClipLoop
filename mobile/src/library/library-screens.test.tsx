@@ -12,7 +12,7 @@ import SessionRoute from '@/app/sessions/[id]/index';
 import MoveClips from '@/app/move';
 import type { Database } from '@/data/database';
 import { openForUse } from '@/data/database';
-import { allSessions, clipsOf, createSession, importClip } from '@/data/library';
+import { allSessions, clipsOf, createSession, endRun, importClip, startRun } from '@/data/library';
 import { SessionsScreen } from '@/library/sessions-screen';
 import { testDatabase } from '../../test-support/database';
 
@@ -30,12 +30,16 @@ jest.mock('expo-media-library', () => ({
 }));
 jest.mock('@/data/clip-files', () => ({
   deleteFiles: (clips: { id: string }[]) => mockDeleted(clips.map(({ id }) => id)),
-  videoFile: (name: string) => ({ uri: `file:///${name}`, exists: true }),
-  turnedFile: (name: string) => ({ uri: `file:///cache/${name}`, exists: false }),
+  videoFile: (name: string) => ({ uri: `file:///${name}`, exists: true, size: 100e6 }),
+  turnedFile: (name: string) => ({ uri: `file:///cache/${name}`, exists: false, size: 100e6 }),
   stillOf: async () => null,
   extraTurn: (turns: number) => turns * 90,
 }));
-jest.mock('expo-file-system', () => ({ File: class {} }));
+const mockSpace = { bytes: 200e9 };
+jest.mock('expo-file-system', () => ({
+  File: class {},
+  Paths: { get availableDiskSpace() { return mockSpace.bytes; } },
+}));
 jest.mock('@/modules/video-tools', () => ({
   __esModule: true,
   default: { cutClip: async (...all: unknown[]) => mockCut(...all) },
@@ -97,7 +101,7 @@ const ids = async (session: string) => (await clipsOf(mockDb, session)).map(({ i
 
 test('deleting asks first, and removes only the ticked clips', async () => {
   await open('/sessions/yoga');
-  await press('Select the clip from 12:05');
+  await press('Select the clip from 12:05:00');
   await press('Delete');
   expect(await ids('yoga')).toEqual(['a', 'b', 'c']);
   await answer('Delete');
@@ -108,7 +112,7 @@ test('deleting asks first, and removes only the ticked clips', async () => {
 
 test('ticked clips move to another session', async () => {
   await open('/sessions/yoga');
-  await press('Select the clip from 12:00');
+  await press('Select the clip from 12:00:00');
   await press('Move');
   await press('Gym');
   expect(await ids('gym')).toEqual(['a']);
@@ -131,7 +135,7 @@ test('after saving, copies are deleted only when asked, and turned clips are sav
   mockCreate.mockResolvedValue({});
   await mockDb.runAsync("UPDATE clips SET quarter_turns = 1 WHERE id = 'a'", []);
   await open('/sessions/yoga');
-  await press('Select the clip from 12:00');
+  await press('Select the clip from 12:00:00');
   await press('Save');
   expect(mockCut).toHaveBeenCalledWith(expect.stringContaining('a.mp4'), expect.anything(), 0, 16_000, 90);
   expect(mockCreate).toHaveBeenCalledWith('file:///cache/a-1.mp4');
@@ -156,4 +160,31 @@ test('an empty session offers ways to fill it', async () => {
   expect(screen.getByText('Record into this session')).toBeTruthy();
   expect(screen.getByText('Add videos from this device')).toBeTruthy();
   expect(screen.queryByText('Suggested edit')).toBeNull();
+});
+
+test('a full phone gets no half copy in its gallery', async () => {
+  mockSpace.bytes = 150e6;
+  await open('/sessions/yoga');
+  await press('Select the clip from 12:00:00');
+  await press('Save');
+  mockSpace.bytes = 200e9;
+  expect(mockCreate).not.toHaveBeenCalled();
+  expect(await ids('yoga')).toHaveLength(3);
+});
+
+test('clips the camera missed are told on the session', async () => {
+  await startRun(mockDb, { runId: 'r', sessionId: 'yoga', clipsExpected: 12, now: 1 });
+  await endRun(mockDb, 'r', 'complete', 2, 11);
+  await open('/sessions/yoga');
+  expect(screen.getByText('11 clips could not be recorded. Another app may have used the camera.')).toBeTruthy();
+  await press('Close this message');
+  expect(screen.queryByText(/could not be recorded/)).toBeNull();
+});
+
+test('a typed name is kept when going Back', async () => {
+  await open('/sessions/yoga');
+  await press('Edit session');
+  await fireEvent.changeText(screen.getByLabelText('Session name'), 'Evening flow');
+  await press('Back');
+  expect((await allSessions(mockDb)).map(({ name }) => name)).toContain('Evening flow');
 });

@@ -16,6 +16,8 @@ const CLOSE_ENOUGH = 0.9;
 // on purpose: skipping a good clip is worse than using a poor one.
 const TOO_DARK = 0.1;
 const TOO_BLURRY = 0.258;
+/** Plain walls also look blurry to the phone. Only a clip well below the others is called so. */
+const BLURRIER_THAN_OTHERS = 0.85;
 const TOO_SHAKY = 0.055;
 /** How much of a piece must be good. */
 const GOOD_PART = 0.8;
@@ -74,12 +76,14 @@ function rate(clips: readonly Measured[]): Rated[] {
   // Compared with the liveliest parts of the same clips, so a calm class still has a best moment.
   const movement = high(clips.flatMap(({ measured }) => measured?.movement ?? []));
   const sound = high(clips.flatMap(({ measured }) => measured?.sound ?? []));
+  const sharp = clips.flatMap(({ measured }) => measured?.sharp ?? []).sort((a, b) => a - b);
+  const tooBlurry = Math.min(TOO_BLURRY, (sharp[Math.floor(sharp.length / 2)] ?? 0) * BLURRIER_THAN_OTHERS);
   return clips.map(({ clip, measured }) => {
     const looks = (measured?.atMs ?? []).map((atMs, index) => ({
       atMs,
       good:
         measured!.light[index] >= TOO_DARK &&
-        measured!.sharp[index] >= TOO_BLURRY &&
+        measured!.sharp[index] >= tooBlurry &&
         shakeAt(measured!, index) < TOO_SHAKY,
       life:
         Math.min(1.5, measured!.movement[index] / movement) +

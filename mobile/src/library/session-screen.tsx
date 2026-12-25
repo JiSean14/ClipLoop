@@ -85,11 +85,7 @@ export function SessionScreen({ id, pick, pickedAt }: Props) {
             {session.cover && <Cover session={session} />}
             {end && (
               <EndNotice
-                text={
-                  end.end_reason === 'full'
-                    ? `Session ended early because your phone is full. ${count(end.clips_saved, 'clip')} saved.`
-                    : `This session ended early. ${count(end.clips_saved, 'clip')} saved.`
-                }
+                text={endWords(end)}
                 onClose={() => void markEndSeen(db, id)}
               />
             )}
@@ -119,7 +115,12 @@ export function SessionScreen({ id, pick, pickedAt }: Props) {
               look="second"
               icon={ArrowRightLeft}
               label="Move clips here"
-              onPress={() => router.dismissTo('/sessions')}
+              onPress={() =>
+                Alert.alert('Choose the clips to move', 'Select them, tap Move, then choose this session.', [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Choose clips', onPress: () => router.dismissTo('/sessions') },
+                ])
+              }
             />
             <Button
               look="second"
@@ -153,6 +154,17 @@ export function SessionScreen({ id, pick, pickedAt }: Props) {
       )}
     </Screen>
   );
+}
+
+function endWords({ end_reason, clips_saved, clips_missed }: NonNullable<Awaited<ReturnType<typeof unseenEnd>>>) {
+  const saved = `${count(clips_saved, 'clip')} saved.`;
+  return [
+    ...(end_reason === 'full' ? [`Session ended early because your phone is full. ${saved}`] : []),
+    ...(end_reason === 'crash' ? [`This session ended early. ${saved}`] : []),
+    ...(clips_missed > 0
+      ? [`${count(clips_missed, 'clip')} could not be recorded. Another app may have used the camera.`]
+      : []),
+  ].join(' ');
 }
 
 function Cover({ session }: { session: SessionSummary }) {

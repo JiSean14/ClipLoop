@@ -10,7 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { count } from '@/format';
 import type { Turn } from '@/modules/video-tools';
 import { LockCover } from '@/recording/lock-cover';
-import type { SessionRunner } from '@/recording/runner';
+import type { SessionRunner, Snapshot } from '@/recording/runner';
 import { layout } from './layout';
 import { Controls, Countdown, Marks, wordsFor } from './recording-view';
 
@@ -35,7 +35,7 @@ type Props = {
   runner: SessionRunner;
   turn: Turn;
   onScreen: (screen: ScreenWish) => void;
-  onFinished: (reason: string, savedClips: number, cameraFree: boolean) => void;
+  onFinished: (reason: string, snapshot: Snapshot) => void;
 };
 
 /** Everything over the camera while a session runs. */
@@ -44,7 +44,7 @@ export function ActiveSession({ runner, turn, onScreen, onFinished }: Props) {
   const snapshot = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
   const [lockOn, setLockOn] = useState(false);
   const [asking, setAsking] = useState(false);
-  const { cameraOn, dimmed, done, cameraFree, savedClips, now } = snapshot;
+  const { cameraOn, dimmed, done, savedClips, now } = snapshot;
   const { phase } = snapshot.session;
   const { kind } = phase;
   const reason = phase.kind === 'finished' ? phase.reason : null;
@@ -67,7 +67,7 @@ export function ActiveSession({ runner, turn, onScreen, onFinished }: Props) {
   }, [cameraOn, dimmed, kind]);
 
   const finished = useEffectEvent(() => {
-    if (reason) onFinished(reason, savedClips, cameraFree);
+    if (reason) onFinished(reason, snapshot);
   });
   useEffect(() => {
     if (done) finished();

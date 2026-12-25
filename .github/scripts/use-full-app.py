@@ -22,9 +22,9 @@ def adb(*args, binary=False):
 
 
 def nodes():
-    """Everything with words on it: (words, middle x, middle y, box)."""
+    """What a screen reader reaches: (words, middle x, middle y, box)."""
     for _ in range(4):
-        adb('shell', 'uiautomator', 'dump', '/sdcard/screen.xml')
+        adb('shell', 'uiautomator', 'dump', '--compressed', '/sdcard/screen.xml')
         text = adb('shell', 'cat', '/sdcard/screen.xml')
         try:
             tree = ET.fromstring(text)
@@ -100,6 +100,7 @@ def main():
     if any(words == '1080p' for words, *_ in nodes()):
         tap('^1080p$', last=True)
     show('Settings changed')
+    wait('^One clip every, 30 sec', 10)
     tap('^Close settings$', last=True)
     time.sleep(2)
     tap('Start session')
@@ -110,7 +111,7 @@ def main():
     if any('Brighten' in words for words, *_ in nodes()):
         show('Dimmed')
         tap('Brighten')
-    wait('3 of [0-9]+ saved|clip 4 of', 240)
+    wait(r'([3-9]|[1-9][0-9]) of [0-9]+ saved|clip ([4-9]|[1-9][0-9]) of', 240)
     if any('Brighten' in words for words, *_ in nodes()):
         tap('Brighten')
     tap('^Stop$')

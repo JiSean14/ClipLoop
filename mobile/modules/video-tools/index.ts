@@ -23,8 +23,8 @@ export type ClipInfo = {
   longestGapMs: number;
   /** Pictures shown for much longer or shorter than usual. Many of them look choppy. */
   unevenPictures: number;
-  /** Without the first second, so a slow start is not mistaken for steady dropping. */
-  steadyFramesPerSecond: number;
+  /** Without the first second, so a slow start is not mistaken for steady dropping. Null if too short. */
+  steadyFramesPerSecond: number | null;
   /** Pictures that would have filled the long gaps. */
   lostPictures: number;
 };

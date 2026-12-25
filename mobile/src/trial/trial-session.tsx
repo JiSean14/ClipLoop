@@ -32,7 +32,7 @@ type Props = {
   /** Kept by the screen, so the lock lasts through a test with several setups. */
   lockOn: boolean;
   setLockOn: (on: boolean) => void;
-  onDone: (reason: EndReason) => void;
+  onDone: (reason: EndReason, cameraFree: boolean) => void;
 };
 
 export function TrialSession(props: Props) {
@@ -48,7 +48,7 @@ export function TrialSession(props: Props) {
   ];
   const [runner] = useState(() => new TrialRunner(realPhone(output, trial, part), plan, quality));
   const snapshot = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
-  const { dimmed, cameraOn, done } = snapshot;
+  const { dimmed, cameraOn, done, cameraFree } = snapshot;
   const { phase } = snapshot.session;
   const { kind } = phase;
   const endReason = phase.kind === 'finished' ? phase.reason : null;
@@ -73,8 +73,8 @@ export function TrialSession(props: Props) {
   }, [dimmed, runner]);
 
   useEffect(() => {
-    if (done && endReason) onDone(endReason);
-  }, [done, endReason, onDone]);
+    if (done && endReason) onDone(endReason, cameraFree);
+  }, [done, endReason, cameraFree, onDone]);
 
   const unlock = () => {
     setLockOn(false);

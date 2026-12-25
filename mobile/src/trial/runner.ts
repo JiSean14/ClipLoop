@@ -44,6 +44,8 @@ export type Snapshot = {
   savedClips: number;
   /** True once every clip is closed and the summary is written. */
   done: boolean;
+  /** False if a clip never closed. Recording again could then crash the app. */
+  cameraFree: boolean;
 };
 
 export function bytesNeeded(plan: Plan, setups: readonly Quality[]): number {
@@ -88,7 +90,7 @@ export class TrialRunner {
     const session = startSession(plan, now);
     this.startedAt = now;
     this.startBattery = phone.read().batteryPercent;
-    this.snapshot = { session, now, ...screenState(session.phase, 0, now), savedClips: 0, done: false };
+    this.snapshot = { session, now, ...screenState(session.phase, 0, now), savedClips: 0, done: false, cameraFree: true };
     this.log(
       `Start: ${session.totalClips} clips of ${plan.clipMs / 1000} s, one every ${plan.gapMs / 1000} s, ${quality.label}`,
     );
@@ -129,7 +131,10 @@ export class TrialRunner {
     const { phase } = session;
     if (phase.kind === 'paused') this.log(`Paused: ${phase.reason}`);
     if (event.type === 'resume') this.log('Resumed');
-    if (phase.kind === 'finished') this.log(`Session ended: ${phase.reason}`);
+    if (phase.kind === 'finished') {
+      const why = event.type === 'pause' ? `, ${event.reason}` : '';
+      this.log(`Session ended: ${phase.reason}${why}`);
+    }
 
     // Pause and Stop end the current clip early and keep it.
     if (before.phase.kind === 'recording' && phase.kind !== 'recording') this.stopClip();
@@ -186,7 +191,7 @@ export class TrialRunner {
           `${info.hasSound ? 'sound' : 'NO SOUND'}, ${(info.bytes / 1e6).toFixed(0)} MB, ` +
           `${((info.bytes * 8) / info.seconds / 1e6).toFixed(0)} megabits/s, ` +
           `${info.framesPerSecond.toFixed(1)} frames/s, ` +
-          `${info.steadyFramesPerSecond.toFixed(1)} after the first second, ` +
+          `${info.steadyFramesPerSecond?.toFixed(1) ?? 'too short to measure'} after the first second, ` +
           `${info.lostPictures} pictures lost, longest gap ${info.longestGapMs.toFixed(0)} ms, ${info.unevenPictures} uneven`,
       );
     } catch (error) {
@@ -253,7 +258,7 @@ export class TrialRunner {
     try {
       this.writeSummary();
     } finally {
-      this.snapshot = { ...this.snapshot, done: true };
+      this.snapshot = { ...this.snapshot, done: true, cameraFree: this.openClips.size === 0 };
       this.publish();
     }
   }

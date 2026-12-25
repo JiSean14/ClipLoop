@@ -190,3 +190,24 @@ test('better quality needs more free space, both before and during a session', a
   expect(runner.getSnapshot().session.phase).toEqual({ kind: 'finished', reason: 'full' });
   expect(record).not.toHaveBeenCalled();
 });
+
+const oneClip: Plan = { clipMs: 10_000, gapMs: 25_000, sessionMs: 25_000 };
+
+test('a last clip that never closes is reported, so nothing records over it', async () => {
+  const { phone } = pretendPhone();
+  const never = new Promise<never>(() => {});
+  phone.record = async () => ({ started: never, finished: never, stop: async () => {} });
+  const runner = new TrialRunner(phone, oneClip, QUALITIES[0]);
+  await jest.advanceTimersByTimeAsync(MINUTE);
+  expect(runner.getSnapshot()).toMatchObject({ done: true, cameraFree: false });
+});
+
+test('the report says what cut the last clip short', async () => {
+  const { phone, log } = pretendPhone();
+  const runner = new TrialRunner(phone, oneClip, QUALITIES[0]);
+  await jest.advanceTimersByTimeAsync(15_000);
+  runner.pause('user');
+  await jest.advanceTimersByTimeAsync(1_000);
+  expect(log()).toContain('Session ended: cutShort, user');
+  expect(runner.getSnapshot()).toMatchObject({ done: true, cameraFree: true });
+});

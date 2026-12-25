@@ -56,7 +56,7 @@ class VideoToolsModule : Module() {
         check(times.size > 1) { "The video is incomplete" }
         val gaps = times.zipWithNext { a, b -> b - a }
         val usualGap = gaps.sorted()[gaps.size / 2]
-        val steady = times.filter { it - times.first() >= 1_000_000 }.ifEmpty { times }
+        val steady = times.filter { it - times.first() >= 1_000_000 }
         fun number(key: Int) = retriever.extractMetadata(key)?.toDoubleOrNull()
           ?: throw IllegalStateException("The video is incomplete")
 
@@ -80,8 +80,8 @@ class VideoToolsModule : Module() {
     }
   }
 
-  private fun framesPerSecond(times: List<Long>): Double =
-    if (times.size < 2) 0.0 else (times.size - 1) * 1_000_000.0 / (times.last() - times.first())
+  private fun framesPerSecond(times: List<Long>): Double? =
+    if (times.size < 2) null else (times.size - 1) * 1_000_000.0 / (times.last() - times.first())
 
   /** When each picture is shown, in microseconds. Uneven steps look choppy. */
   private fun frameTimes(extractor: MediaExtractor, track: Int): List<Long> {

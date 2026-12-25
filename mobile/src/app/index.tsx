@@ -35,11 +35,16 @@ export default function TrialScreen() {
   const [refused, setRefused] = useState(false);
   const starting = useRef(false);
 
-  const onDone = useCallback((reason: EndReason) => {
+  const onDone = useCallback((reason: EndReason, cameraFree: boolean) => {
     setTrials(allTrials());
+    if (!cameraFree) {
+      setMessage('The camera is stuck on a clip. Close the app fully and open it again.');
+    } else if (reason === 'cutShort') {
+      setMessage('Ended early: the last clip was interrupted. The report says why.');
+    }
     setRunning((now) => {
       const next = now && { ...now, at: now.at + 1 };
-      return next && reason === 'complete' && next.at < next.setups.length ? next : null;
+      return next && cameraFree && reason === 'complete' && next.at < next.setups.length ? next : null;
     });
   }, []);
 

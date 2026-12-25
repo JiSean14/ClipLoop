@@ -1,0 +1,30 @@
+# Decisions
+
+Decided 25 December 2026. Change one by editing it here with the reason.
+
+## App stack: Expo (React Native)
+One codebase for both stores, iOS builds without a Mac, and skills maintained by the framework's own team. Flutter is a fair alternative, but uses Dart and has a smaller overlap with web skills. Separate Swift and Kotlin apps would double the work. Reconsider if the app becomes mostly heavy real-time video editing; a single native module inside Expo comes first.
+
+## Process: ICM, following `_core/`
+The folders decide what happens next and where a person approves it. Nothing else here is allowed to route work.
+
+## Code discipline: nine skills from pstack, without its router
+Copied one by one and named in the stage contracts. `poteto-mode`, pstack's router, is left out because it and ICM would both try to choose the workflow. So are skills that send work to several agents at once.
+
+## gstack: not installed
+- It installs into the home folder and adds hooks there. Cloud sessions start with a fresh home folder, so it would have to be reinstalled each time.
+- Its plan and ship commands do the same jobs as stages 01, 02 and 05, but keep their files elsewhere.
+- Its own README says the current version is unmeasured, and most published results for older versions are ties, or gains at several times the cost.
+- Its iOS testing skills are for SwiftUI apps, not Expo.
+
+One idea was borrowed: 01-shape challenges the request first, like its `/office-hours`. Worth another look if this becomes a team project.
+
+## Copied files
+
+| What | From | Commit |
+|---|---|---|
+| `_core/` | github.com/RinDig/Interpretable-Context-Methodology | `02ba5d8` |
+| `.claude/skills/icm-architect` | github.com/RinDig/icm-architect | `8bc2f56` |
+| `tdd`, `typescript-best-practices`, `create-verification-skill`, `maintain-verification-skill`, five `principle-*` | github.com/backnotprop/pstack, a mirror of cursor/plugins | `8b6f0a1` |
+
+All are MIT licensed, with the license kept beside the files. The ICM example workspaces (animation, course decks) were not copied.

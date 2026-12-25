@@ -1,0 +1,34 @@
+# ClipLoop
+
+An ICM workspace that takes a mobile app from idea to the App Store and Google Play. Folders are the process: each stage reads files, does one job, writes a file, and stops for a check.
+
+## Folder map
+
+| Folder | Holds |
+|---|---|
+| `stages/` | The pipeline, 01 to 05. One contract (`CONTEXT.md`) and one `output/` each |
+| `shared/` | Stable rules every run follows: product, tech, code, done, stores |
+| `setup/` | One-time questionnaire that fills in `shared/product.md` |
+| `mobile/` | The app itself. It has its own `AGENTS.md`: read it before touching code there |
+| `_core/` | ICM rules and templates, copied from Jake Van Clief's repo. Do not edit |
+| `_meta/` | Decisions about this workspace and where copied files came from |
+| `.claude/skills/` | Agent skills. The stage contracts say which to read and when |
+
+## Triggers
+
+| Keyword | Action |
+|---|---|
+| `setup` | Run [setup/questionnaire.md](setup/questionnaire.md) |
+| `status` | List each stage's `output/` files by slug, and say which stage each slug is waiting on |
+
+## Routing
+
+Read [CONTEXT.md](CONTEXT.md) to pick a stage, then only that stage's contract and the files it lists.
+
+## Rules
+
+- A stage does not start until the previous stage's output for that slug is approved by the user.
+- One home per fact. Link to it, do not copy it.
+- Stage folders and files follow `_core/CONVENTIONS.md`. If the `icm-architect` skill suggests different names, keep the ones here.
+- Bundle ID, package name, store submissions and anything that spends money: ask the user every time.
+- Never commit signing keys, store credentials or `.env` files.

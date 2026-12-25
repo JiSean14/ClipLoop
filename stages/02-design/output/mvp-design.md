@@ -14,7 +14,7 @@ The app opens on the camera. There are no tabs: the thumbnail beside the record 
 | 2 | Recording | Framed camera, countdown or "Recording clip 3", Pause and Stop | Record button on 1 |
 | 3 | Session clips | Mosaic of clips with their times. Select, save to phone, make a reel | Stop on 2, or a session on 6 |
 | 4 | Clip preview | Play one clip, select or delete it | A clip on 3 |
-| 5 | Make a reel | Compile by hand or start from a suggested edit, then edit, save or share | "Suggested edit" or "Compile" on 3 or 6 |
+| 5 | Make a reel | Compile by hand or start from a suggested edit, then edit, save or share | "Suggested edit", or select clips then "Compile", on 3 or 6 |
 | 6 | Sessions | Past sessions as stacked covers, recent clips from all of them, storage used | Thumbnail on 1 |
 | 7 | Sign in | Create an account or sign in | Second session, or Get minutes |
 | 8 | Get minutes | Watch an ad, buy a pack, subscribe, restore purchases | Minutes left on 1, or Account |
@@ -93,7 +93,7 @@ A cover on top shows a frame from the session, "Thursday 25 Dec", "9:00 AM · 12
 Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a pattern: one wide and two narrow, two narrow and one wide, then two. Leftover clips share the last row. Every tile is the same height. Tiles may be as narrow as 72 on the smallest phones. Each has its start time at the bottom left and a round checkbox at the top right; clips cut short also show their length. Tapping the checkbox selects, tapping elsewhere opens the preview. The toolbar floats over the bottom edge, and the list scrolls clear of it.
 
 - Main button: "Save 5 to Photos" on iPhone, "Save 5 to Gallery" on Android. Off, reading "Select clips to save", when none are selected.
-- "Suggested edit" and "Compile" are always in the floating bar, using the selected clips, or all of them when none are selected. "Save" joins them once a clip is selected. Delete icon when clips are selected: "Delete 5 clips? This can't be undone."
+- Heading "Select clips to compile" with "Select all". With nothing selected, the floating bar shows "Suggested edit". Once a clip is selected, it shows "Compile 2", "Save 2" and a delete icon instead: "Delete 5 clips? This can't be undone."
 - After saving: "5 clips saved. Delete them from Clipterval to free up 75 MB?" with "Delete copies" and "Keep". Kept clips show "Saved".
 
 | State | Shows |
@@ -110,9 +110,9 @@ Full-screen player, dark in both modes like Recording, with time, length, Select
 
 ### 5. Make a reel
 
-Both ways end in the same editor. The two buttons sit directly on Session clips and Sessions, because the user could not find them behind a single "Make a reel" button.
+Both ways end in the same editor. "Suggested edit" sits directly on Session clips and Sessions. "Compile" appears only after clips are selected, as the user asked.
 
-**5a. Start.** Suggested edit opens a sheet, which says which clips it uses: "Using all 12 clips". Compile goes straight to the editor.
+**5a. Start.** Suggested edit opens a sheet, which says which clips it uses: "Using all 12 clips". It always uses the whole session. Compile uses only the selected clips, in time order, and goes straight to the editor.
 
 - "Suggested edit": "Picks clear, lively moments and puts them in order. You can change anything." Length: 15, 30 (default) or 60 sec. Button "Make suggested edit".
 - "Compile": "Choose, order and trim the clips yourself."
@@ -149,8 +149,8 @@ Both ways end in the same editor. The two buttons sit directly on Session clips 
 Three parts on one scrolling screen, in the style of the user's camera roll reference.
 
 - **Sessions.** Heading with "4 sessions · 540 MB" and "All". A large cover card for the newest session: a frame from it, "Thursday 25 Dec", time, length, size and "12 clips". Older sessions show as cards stacked behind it, with page dots below. Swiping moves between the 10 newest, tapping opens Session clips.
-- **Make a reel.** Two cards, "Suggested edit" and "Compile", for the session on the front cover. "From 24 December" changes as the cover is swiped.
-- **Recent clips.** Heading with the number of clips and "Select". The same mosaic as Session clips, newest first, with clips from every session. "Select" shows the checkboxes and the Session clips toolbar, without the reel button. A floating bar filters by Week, Month or All, and the list scrolls clear of it, so the last clip is never hidden.
+- **Make a reel.** One card, "Suggested edit", for the session on the front cover. "From 24 December" changes as the cover is swiped.
+- **Recent clips.** "Select" lets the user pick clips, from more than one session if they like, then "Compile", "Save" or delete them. Heading with the number of clips and "Select". The same mosaic as Session clips, newest first, with clips from every session. "Select" shows the checkboxes and the Session clips toolbar, without the reel button. A floating bar filters by Week, Month or All, and the list scrolls clear of it, so the last clip is never hidden.
 
 "All" opens a plain list of every session with thumbnail, date, clip count, length and size. A session is deleted from there, after asking.
 
@@ -241,7 +241,7 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 13. "Select all" ticks every clip, and "Clear" unticks them. The button shows the number selected.
 14. Saving 3 clips puts exactly those 3 in Photos or Gallery, and photo access is first asked for then.
 15. Choosing "Delete copies" after saving lowers the storage shown on Sessions, and the clips remain in the phone's gallery.
-16. Compile with no changes makes one video with every clip in time order, with sound, that plays in the phone's gallery.
+16. Compile appears only when at least one clip is selected. With no changes, it makes one video with every selected clip in time order, with sound, that plays in the phone's gallery.
 17. The first session runs without signing in. Starting a second one opens Sign in, and "Not now" still lets the person view and save clips.
 18. Signing in works with Apple, Google and an email code on each platform that offers them.
 19. A new account shows 10 minutes less the first session's clips. The balance falls by clip time, not session time.

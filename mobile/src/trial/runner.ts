@@ -19,6 +19,8 @@ const SAMPLE_EVERY_MS = 60_000;
 const PATIENCE_MS = 10_000;
 
 export type Recording = {
+  /** Rejects if the camera never delivered a picture. */
+  started: Promise<void>;
   /** Settles when the file is closed. Rejects if the camera failed. */
   finished: Promise<{ reason: string }>;
   stop(): Promise<void>;
@@ -29,6 +31,7 @@ export type Phone = {
   now(): number;
   read(): PhoneReading;
   freeBytes(): number;
+  /** Only one recording may be open at a time: the camera crashes the app on a second. */
   record(clip: number, maxSeconds: number): Promise<Recording>;
   readClip(clip: number): Promise<ClipInfo & { bytes: number }>;
   log(line: string): void;
@@ -49,7 +52,14 @@ export function bytesNeeded(plan: Plan): number {
   return ((clips * plan.clipMs) / 1000) * BYTES_PER_CLIP_SECOND + SPARE_BYTES;
 }
 
-type Active = { clip: number; askedAt: number; startedAt?: number; recording?: Recording; stopping: boolean };
+type Active = {
+  clip: number;
+  askedAt: number;
+  startedAt?: number;
+  recording?: Recording;
+  stopping: boolean;
+  stuck: boolean;
+};
 
 export class TrialRunner {
   private snapshot: Snapshot;
@@ -65,6 +75,7 @@ export class TrialRunner {
   private delays: number[] = [];
   private bytes = 0;
   private failures = 0;
+  private stuck = 0;
   private hottest: number | null = null;
   private readonly startedAt: number;
   private readonly startBattery: number | null;
@@ -136,9 +147,10 @@ export class TrialRunner {
       this.end('full');
       return;
     }
-    const active: Active = { clip, askedAt: this.phone.now(), stopping: false };
+    const active: Active = { clip, askedAt: this.phone.now(), stopping: false, stuck: false };
+    const previousIsOpen = this.openClips.size > 0;
     this.active = active;
-    const work = this.recordClip(active, plannedAt, clipSeconds).finally(() => {
+    const work = this.recordClip(active, plannedAt, previousIsOpen).finally(() => {
       this.openClips.delete(work);
       if (this.active === active) this.active = null;
       this.send({ type: 'clipEnded', clip });
@@ -146,19 +158,25 @@ export class TrialRunner {
     this.openClips.add(work);
   }
 
-  private async recordClip(active: Active, plannedAt: number, clipSeconds: number) {
+  private async recordClip(active: Active, plannedAt: number, previousIsOpen: boolean) {
     const name = `Clip ${active.clip}`;
     try {
-      const recording = await this.phone.record(active.clip, clipSeconds);
+      if (previousIsOpen) throw new Error('the camera has not let go of the clip before it');
+      const recording = await this.phone.record(active.clip, this.plan.clipMs / 1000);
       active.recording = recording;
+      // Pause or Stop was tapped while the camera was still getting ready.
+      if (active.stopping) this.askToStop(recording);
+      const endedFirst = recording.finished.then(() => {
+        throw new Error('it ended before it started');
+      });
+      await Promise.race([recording.started, endedFirst]);
       active.startedAt = this.phone.now();
       const delay = active.startedAt - plannedAt;
       this.delays.push(delay);
-      // Pause or Stop was tapped while the camera was still starting.
-      if (active.stopping) this.askToStop(recording);
 
       const { reason } = await recording.finished;
       const info = await this.phone.readClip(active.clip);
+      if (active.stuck) this.stuck -= 1; // Late, but it was saved after all.
       this.lengths.push(info.seconds);
       this.bytes += info.bytes;
       this.snapshot = { ...this.snapshot, savedClips: this.snapshot.savedClips + 1 };
@@ -168,7 +186,7 @@ export class TrialRunner {
           `${info.hasSound ? 'sound' : 'NO SOUND'}, ${(info.bytes / 1e6).toFixed(0)} MB`,
       );
     } catch (error) {
-      this.failures += 1;
+      if (!active.stuck) this.failures += 1;
       this.log(`${name} FAILED: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
@@ -194,6 +212,8 @@ export class TrialRunner {
         : active.startedAt + this.plan.clipMs + PATIENCE_MS;
     if (this.phone.now() < deadline) return;
     this.log(`Clip ${active.clip} is stuck, moving on`);
+    active.stuck = true;
+    this.stuck += 1;
     this.stopClip();
     this.active = null;
     this.send({ type: 'clipEnded', clip: active.clip });
@@ -226,25 +246,36 @@ export class TrialRunner {
     clearInterval(this.timer);
     const giveUp = new Promise<void>((resolve) => setTimeout(resolve, PATIENCE_MS));
     await Promise.race([Promise.allSettled(this.openClips), giveUp]);
+    try {
+      this.writeSummary();
+    } finally {
+      this.snapshot = { ...this.snapshot, done: true };
+      this.publish();
+    }
+  }
+
+  private writeSummary() {
     const battery = this.phone.read().batteryPercent;
     const range = (values: number[], digits: number) =>
       values.length === 0
         ? 'none'
         : `${Math.min(...values).toFixed(digits)} to ${Math.max(...values).toFixed(digits)} s`;
     this.log('--- Summary ---');
-    this.log(`Saved ${this.lengths.length} of ${this.snapshot.session.totalClips} clips, ${this.failures} failed`);
+    this.log(`Saved ${this.lengths.length} of ${this.snapshot.session.totalClips} clips, ${this.failures} failed, ${this.stuck} stuck`);
     this.log(`Lengths: ${range(this.lengths, 1)}`);
     this.log(`Late starts: ${range(this.delays.map((ms) => ms / 1000), 1)}`);
     this.log(`Size: ${(this.bytes / 1e6).toFixed(0)} MB`);
     this.log(`Battery: ${this.startBattery ?? '?'}% to ${battery ?? '?'}%, hottest ${this.hottest ?? '?'} C`);
-    this.snapshot = { ...this.snapshot, done: true };
-    this.publish();
   }
 
   private log(text: string) {
     const seconds = Math.max(0, Math.floor((this.phone.now() - this.startedAt) / 1000));
     const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
-    this.phone.log(`${minutes}:${String(seconds % 60).padStart(2, '0')}  ${text}`);
+    try {
+      this.phone.log(`${minutes}:${String(seconds % 60).padStart(2, '0')}  ${text}`);
+    } catch {
+      // A report line that cannot be written must not stop the recording.
+    }
   }
 
   private publish() {

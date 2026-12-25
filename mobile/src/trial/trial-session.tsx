@@ -1,7 +1,7 @@
 import * as Brightness from 'expo-brightness';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, CommonResolutions, useVideoOutput } from 'react-native-vision-camera';
 
@@ -129,9 +129,17 @@ function Controls({ snapshot, runner }: { snapshot: Snapshot; runner: TrialRunne
       ) : (
         <TrialButton label="Pause" onPress={() => runner.pause('user')} />
       )}
-      <TrialButton label="Stop" onPress={runner.stop} />
+      <TrialButton label="Stop" onPress={() => askToStop(runner)} />
     </View>
   );
+}
+
+function askToStop(runner: TrialRunner) {
+  const { savedClips } = runner.getSnapshot();
+  Alert.alert('End this session?', `Your ${savedClips} clips are saved.`, [
+    { text: 'Keep recording', style: 'cancel' },
+    { text: 'End session', style: 'destructive', onPress: runner.stop },
+  ]);
 }
 
 function clock(ms: number) {

@@ -13,18 +13,37 @@ function pretendPhone() {
   const lines: string[] = [];
   const state = { reading: cool, freeBytes: 50e9 };
   const secondsOf = new Map<number, number>();
+  let open = 0;
+  const camera = { answers: true };
   const record = jest.fn(async (clip: number, maxSeconds: number): Promise<Recording> => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    const startedAt = Date.now();
+    // The real camera takes the whole app down here.
+    if (open > 0) throw new Error('CRASH: a recording is already in progress');
+    open += 1;
+    let startedAt: number | null = null;
     let close = (_reason: string) => {};
+    let failStart = (_error: Error) => {};
+    const answers = camera.answers;
+    const started = new Promise<void>((resolve, reject) => {
+      failStart = reject;
+      if (!answers) return;
+      setTimeout(() => {
+        startedAt = Date.now();
+        resolve();
+        setTimeout(() => close('max-duration-reached'), maxSeconds * 1000);
+      }, 300);
+    });
+    let closed = false;
     const finished = new Promise<{ reason: string }>((resolve) => {
       close = (reason) => {
-        if (!secondsOf.has(clip)) secondsOf.set(clip, (Date.now() - startedAt) / 1000);
+        if (closed) return;
+        closed = true;
+        open -= 1;
+        if (startedAt === null) return failStart(new Error('ERROR_NO_VALID_DATA'));
+        secondsOf.set(clip, (Date.now() - startedAt) / 1000);
         resolve({ reason });
       };
     });
-    setTimeout(() => close('max-duration-reached'), maxSeconds * 1000);
-    return { finished, stop: async () => close('stopped') };
+    return { started, finished, stop: async () => close('stopped') };
   });
   const phone: Phone = {
     now: () => Date.now(),
@@ -37,7 +56,7 @@ function pretendPhone() {
     }),
     log: (line) => lines.push(line),
   };
-  return { phone, record, state, lines, log: () => lines.join('\n') };
+  return { phone, record, camera, state, log: () => lines.join('\n') };
 }
 
 beforeEach(() => jest.useFakeTimers());
@@ -48,7 +67,7 @@ test('a full hour saves 12 clips and writes a summary', async () => {
   const runner = new TrialRunner(phone, hour);
   await jest.advanceTimersByTimeAsync(56 * MINUTE);
   expect(runner.getSnapshot()).toMatchObject({ savedClips: 12, done: true });
-  expect(log()).toContain('Saved 12 of 12 clips, 0 failed');
+  expect(log()).toContain('Saved 12 of 12 clips, 0 failed, 0 stuck');
   expect(log()).toContain('Lengths: 15.0 to 15.0 s');
 });
 
@@ -61,14 +80,17 @@ test('one failed clip does not end the session', async () => {
   expect(log()).toContain('Saved 11 of 12 clips, 1 failed');
 });
 
-test('a camera that never answers is given up on, and the next clip is on time', async () => {
-  const { phone, record, log } = pretendPhone();
-  record.mockReturnValueOnce(new Promise(() => {}));
+test('a camera that never answers is given up on and closed before the next clip', async () => {
+  const { phone, camera, log } = pretendPhone();
+  camera.answers = false;
   new TrialRunner(phone, hour);
+  await jest.advanceTimersByTimeAsync(MINUTE);
+  camera.answers = true;
   await jest.advanceTimersByTimeAsync(56 * MINUTE);
   expect(log()).toContain('Clip 1 is stuck');
   expect(log()).toMatch(/05:\d\d {2}Clip 2: 15\.0 s/);
-  expect(log()).toContain('Saved 11 of 12 clips');
+  expect(log()).not.toContain('CRASH');
+  expect(log()).toContain('Saved 11 of 12 clips, 0 failed, 1 stuck');
 });
 
 test('answering a call keeps the clip so far and waits for Resume', async () => {
@@ -97,7 +119,42 @@ test('stopping while the camera is still starting closes the clip', async () => 
   runner.stop();
   await jest.advanceTimersByTimeAsync(1_000);
   expect(runner.getSnapshot().done).toBe(true);
-  expect(log()).toContain('Clip 1: 0.0 s, stopped');
+  expect(log()).toContain('Clip 1 FAILED: ERROR_NO_VALID_DATA');
+});
+
+test('pausing while the camera is still starting leaves nothing open', async () => {
+  const { phone, log } = pretendPhone();
+  const runner = new TrialRunner(phone, hour);
+  await jest.advanceTimersByTimeAsync(10_100);
+  runner.pause('user');
+  await jest.advanceTimersByTimeAsync(MINUTE);
+  runner.resume();
+  await jest.advanceTimersByTimeAsync(56 * MINUTE);
+  expect(log()).not.toContain('CRASH');
+  expect(log()).toContain('Saved 11 of 12 clips, 1 failed, 0 stuck');
+});
+
+test('a clip that ends before it starts counts as failed', async () => {
+  const { phone, record, log } = pretendPhone();
+  record.mockResolvedValueOnce({
+    started: new Promise(() => {}),
+    finished: Promise.resolve({ reason: 'stopped' }),
+    stop: async () => {},
+  });
+  new TrialRunner(phone, hour);
+  await jest.advanceTimersByTimeAsync(56 * MINUTE);
+  expect(log()).toContain('Clip 1 FAILED: it ended before it started');
+  expect(log()).toContain('Saved 11 of 12 clips, 1 failed, 0 stuck');
+});
+
+test('a report that cannot be written does not stop the session', async () => {
+  const { phone } = pretendPhone();
+  phone.log = () => {
+    throw new Error('disk full');
+  };
+  const runner = new TrialRunner(phone, hour);
+  await jest.advanceTimersByTimeAsync(56 * MINUTE);
+  expect(runner.getSnapshot()).toMatchObject({ savedClips: 12, done: true });
 });
 
 test('heat pauses the session', async () => {

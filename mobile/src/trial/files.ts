@@ -18,12 +18,17 @@ export function createTrial(): Trial {
   return trial;
 }
 
-export function latestTrial(): Trial | null {
-  if (!root.exists) return null;
-  const folders = root.list().filter((entry) => entry instanceof Directory);
-  const newest = folders.sort((a, b) => a.name.localeCompare(b.name)).at(-1);
-  return newest ? trialIn(newest) : null;
+/** Newest first. */
+export function allTrials(): Trial[] {
+  if (!root.exists) return [];
+  return root
+    .list()
+    .filter((entry) => entry instanceof Directory)
+    .sort((a, b) => b.name.localeCompare(a.name))
+    .map(trialIn);
 }
+
+export const trialName = (trial: Trial) => new Date(Number(trial.folder.name)).toLocaleString();
 
 export const readLog = (trial: Trial) => (trial.log.exists ? trial.log.textSync() : '');
 export const addToLog = (trial: Trial, line: string) =>
@@ -35,27 +40,35 @@ export const clipFile = (trial: Trial, clip: number) =>
 /** The camera and `video-tools` take plain paths, not `file://` addresses. */
 export const pathOf = (file: File) => decodeURIComponent(file.uri.replace(/^file:\/\//, ''));
 
-/** Copies every clip that plays to the gallery. A clip cut off by a crash does not play. */
-export async function saveToGallery(trial: Trial): Promise<{ saved: number; unreadable: number }> {
+export type SaveResult = { saved: number; already: number; failed: number };
+
+/**
+ * Copies every clip that plays to the gallery. A clip cut off by a crash does not play.
+ * An empty `.saved` file next to a clip stops a second tap from copying it again.
+ */
+export async function saveToGallery(trial: Trial): Promise<SaveResult> {
+  const result: SaveResult = { saved: 0, already: 0, failed: 0 };
   const clips = trial.folder
     .list()
     .filter((entry) => entry instanceof File)
     .filter((file) => file.name.endsWith('.mp4'));
-  let saved = 0;
-  let unreadable = 0;
   for (const clip of clips) {
-    const plays = await VideoTools.readClip(pathOf(clip)).then(
-      () => true,
-      () => false,
-    );
-    if (plays) {
+    const mark = new File(trial.folder, `${clip.name}.saved`);
+    if (mark.exists) {
+      result.already += 1;
+      continue;
+    }
+    try {
+      await VideoTools.readClip(pathOf(clip));
       await Asset.create(clip.uri);
-      saved += 1;
-    } else {
-      unreadable += 1;
+      mark.create();
+      result.saved += 1;
+    } catch (error) {
+      result.failed += 1;
+      addToLog(trial, `Gallery: ${clip.name} failed: ${String(error)}`);
     }
   }
-  return { saved, unreadable };
+  return result;
 }
 
 export function deleteAllTrials() {

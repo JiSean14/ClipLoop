@@ -27,12 +27,13 @@ async function record(
   maxDuration: number,
 ): Promise<Recording> {
   const recorder = await output.createRecorder({ filePath, maxDuration });
-  let started: Promise<void> | undefined;
+  let finish: (result: { reason: string }) => void = () => {};
+  let fail: (error: Error) => void = () => {};
   const finished = new Promise<{ reason: string }>((resolve, reject) => {
-    started = recorder.startRecording((_path, reason) => resolve({ reason }), reject);
+    finish = resolve;
+    fail = reject;
   });
-  // If the camera fails before anyone waits for `finished`, `started` reports it.
-  finished.catch(() => {});
-  await started;
-  return { finished, stop: () => recorder.stopRecording() };
+  const started = recorder.startRecording((_path, reason) => finish({ reason }), fail);
+  // Handed over before the camera has started, so a recording that never starts can be stopped.
+  return { started, finished, stop: () => recorder.stopRecording() };
 }

@@ -31,6 +31,21 @@ Status: built, not yet tried on a phone.
 | `expo-media-library` | Save clips to the gallery |
 | `expo-keep-awake`, `expo-brightness` | Screen stays on, and goes dark between clips |
 
+**Review, 25 December 2026**
+
+`code-reviewer` found 8 problems before the first phone test: 3 high, 3 medium, 2 low. All are fixed. The fixes have tests where logic changed, but were not reviewed again.
+
+| Found | Now |
+|---|---|
+| A camera that failed to start would crash the app at the next clip | The stuck recording is closed first. No second one starts while one is open |
+| One tap on Stop ended the session | Stop asks first |
+| A new trial hid the older report and clips | Every trial is listed |
+| Stuck clips were missing from the summary | Counted on their own |
+| A failed report line could stop the app | It is skipped, and recording goes on |
+| Clips could go into Google backup | Android backup is off. Phone-to-phone transfer is for `security-reviewer`, before piece 2 ends |
+| Saving twice copied clips twice | Saved clips are remembered |
+| A double tap on start could show a false refusal | The second tap is ignored |
+
 **Known gaps**
 
 - iPhone: `video-tools` has no iPhone half yet. It will be written when the Mac is available to build it.

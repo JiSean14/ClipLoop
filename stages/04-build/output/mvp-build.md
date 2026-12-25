@@ -4,7 +4,7 @@ Plan: [mvp-architecture.md](../../03-architecture/output/mvp-architecture.md), "
 
 ## Piece 1: recording trial
 
-Status: built, not yet tried on a phone.
+Status: 3-minute check passed on an Honor X9d. One-hour trial, rotation and calls still to do.
 
 **What it is.** A bare screen with "Quick check, 3 minutes" and "One-hour trial" (15 seconds every 5 minutes, 12 clips). It writes a report with each clip's length, late start, shape and size, and the phone's battery, heat, storage and calls. The report can be shared, and the clips saved to the gallery.
 
@@ -45,6 +45,15 @@ Status: built, not yet tried on a phone.
 | Clips could go into Google backup | Android backup is off. Phone-to-phone transfer is for `security-reviewer`, before piece 2 ends |
 | Saving twice copied clips twice | Saved clips are remembered |
 | A double tap on start could show a false refusal | The second tap is ignored |
+
+**Phone results**
+
+| Date | Phone | Test | Result |
+|---|---|---|---|
+| 25 December 2026 | Honor X9d | Quick check, 6 clips of 5 s every 30 s | 6 of 6 saved, all 5.0 s, H.264 with sound, 0.1 to 0.3 s late. Camera went off and on between clips each time. Battery 98% throughout, hottest 30 C. 41 MB |
+
+- **Size is above plan:** about 82 MB a minute, against 60 planned. The clips were short, so measure again on the hour before changing the storage estimates.
+- **Rotation not shown yet:** all 6 clips were upright. It is not known whether the phone was turned.
 
 **Known gaps**
 

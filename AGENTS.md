@@ -24,7 +24,7 @@ An ICM workspace that takes a mobile app from idea to the App Store and Google P
 
 ## Routing
 
-Read [CONTEXT.md](CONTEXT.md) to pick a stage, then only that stage's contract and the files it lists. Hand the stage to its owner as described in [shared/team.md](shared/team.md).
+Read [CONTEXT.md](CONTEXT.md) to pick a stage, then only that stage's contract and the files it lists. [shared/team.md](shared/team.md) says whether its owner works in this chat or as a separate agent.
 
 ## Rules
 

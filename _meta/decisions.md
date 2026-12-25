@@ -22,7 +22,9 @@ pstack is strong on code and pull requests, but has no stage for shaping the pro
 
 One idea was borrowed: 01-shape challenges the request first, like its `/office-hours`. Worth another look if this becomes a team project.
 
-## Team: nine roles as Claude Code agents
+## Team: nine roles, some in the main chat
+Makers who need the user work in the main chat. QA and security always run separately, so nobody clears their own work. This keeps ICM's one-agent approach where context matters. It is a judgment, not something measured here.
+
 Each role is one file in `.claude/agents/`. The old spec stage was split into 02-design and 03-architecture so every stage has one owner. Two roles were added to the user's list: `security-reviewer`, because a builder should not clear their own work, and `release-manager`, because store release is its own job.
 
 Skill packs looked at and rejected: `deanpeters/Product-Manager-Skills` (its license forbids commercial use) and `gdroz3r/mobile-security-review` (no license). Packs to add later are listed in `shared/team.md`.

@@ -11,6 +11,9 @@ The folders decide what happens next and where a person approves it. Nothing els
 ## Code discipline: nine skills from pstack, without its router
 Copied one by one and named in the stage contracts. `poteto-mode`, pstack's router, is left out because it and ICM would both try to choose the workflow. So are skills that send work to several agents at once.
 
+### Why not pstack for everything
+pstack is strong on code and pull requests, but has no stage for shaping the product, no store release steps, and no fixed place where the user approves a stage. Its main mode also prefers to proceed without asking on reversible work, and expects someone who can judge the engineering. If ICM feels slow inside 03-build, try `poteto-mode` for that stage only.
+
 ## gstack: not installed
 - It installs into the home folder and adds hooks there. Cloud sessions start with a fresh home folder, so it would have to be reinstalled each time.
 - Its plan and ship commands do the same jobs as stages 01, 02 and 05, but keep their files elsewhere.

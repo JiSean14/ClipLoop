@@ -1,21 +1,138 @@
 # Security and privacy review: mvp
 
-Reviewed on 25 December 2026: the [draft architecture](mvp-architecture.md) against the [approved design](../../02-design/output/mvp-design.md). There is no code yet, so these are gaps in the plan, not faults seen in a running app.
+First reviewed on 25 December 2026 as a draft, and rechecked the same day after the [architecture](mvp-architecture.md) was changed and its tables and diagrams were added. Compared with the [approved design](../../02-design/output/mvp-design.md). There is no code yet, so these are gaps in the plan, not faults seen in a running app.
 
-**Result.** The basic shape is sound: videos never leave the phone, the server holds little, and the app cannot grant itself saved minutes. Fix finding 1 in the plan before the database is built. Findings 2 to 9 should be written into the plan before approval. The rest can be rules for the build.
+**Result after the recheck.** The plan is much stronger, and nothing of high severity is left. Of the 14 first findings, 9 are resolved in the plan and 5 are partly resolved. The new parts bring 9 new findings: 5 medium and 4 low. The medium ones are mostly about paid minutes and subscriptions going missing, and privacy statements that would not be true. Write findings 15 to 19 and the "still missing" items into the plan before approval. "Resolved" means the plan is right, not that it has been built or tested.
 
-| # | Severity | Finding | Fix before piece |
+| # | First severity | Finding | Now |
 |---|---|---|---|
-| 1 | High | Database functions could be open to anyone | 6a |
-| 2 | Medium | One person can use up everyone's sign-in emails | 6b |
-| 3 | Medium | Two accounts on one phone get mixed up | 2, 7 |
-| 4 | Medium | A guest's subscription can be lost when they sign in | 10 |
-| 5 | Medium | The server will hold names, photos and internet addresses | 6b, launch |
-| 6 | Medium | Packages ask for more permissions than the plan says | 1, 4 |
-| 7 | Medium | Ad consent cannot be changed, and ad measuring can start at launch | 11 |
-| 8 | Medium | Git would accept the server's secret files | 6a |
-| 9 | Medium | A stranger could request someone else's account deletion | 6b |
-| 10 to 14 | Low | See below | As noted |
+| 1 | High | Database functions could be open to anyone | Resolved |
+| 2 | Medium | One person can use up everyone's sign-in emails | Partly. Needs the user's decision |
+| 3 | Medium | Two accounts on one phone get mixed up | Resolved |
+| 4 | Medium | A guest's subscription can be lost when they sign in | Partly. See 15 and 17 |
+| 5 | Medium | The server will hold names, photos and internet addresses | Partly. See 18 and 19 |
+| 6 | Medium | Packages ask for more permissions than the plan says | Resolved |
+| 7 | Medium | Ad consent cannot be changed, and ad measuring can start at launch | Resolved |
+| 8 | Medium | Git would accept the server's secret files | Resolved in the plan. The file does not exist yet |
+| 9 | Medium | A stranger could request someone else's account deletion | Resolved |
+| 10 | Low | Sign-in passes outlive the account | Resolved |
+| 11 | Low | A pack might be claimed twice | Partly |
+| 12 | Low | Sign-in settings to write down | Partly |
+| 13 | Low | Shared reels could reveal a location | Resolved |
+| 14 | Low | Backups cover more than clips | Resolved |
+
+| # | Severity | New finding | Fix before piece |
+|---|---|---|---|
+| 15 | Medium | An unfinished guest merge can lose what the person paid for | 6a, 7 |
+| 16 | Medium | A refund and a moved purchase can look the same | 10 |
+| 17 | Medium | Signing in can take another person's subscription | 10 |
+| 18 | Medium | "Delete account" leaves the email address in Supabase's sign-in log | 6a |
+| 19 | Medium | The "what each company receives" table is incomplete | 10, launch |
+| 20 | Low | Merging guests can reset the monthly ad limit | 6b |
+| 21 | Low | An old sign-in can come back after reinstalling on iPhone | 7 |
+| 22 | Low | Anyone can test whether an email address has an account | 6b |
+| 23 | Low | A deleted account's ID and recording history stay on the phone | 7 |
+
+## Recheck, 25 December 2026
+
+### The first 14 findings
+
+- **1. Resolved.** Private schema, no public rights, including for later additions, and refusal tests.
+- **2. Partly.** Limits, an alert and two other ways to sign in are now planned. Still missing:
+  - The user's agreement. The plan already calls this an "accepted risk", but the user has not confirmed it.
+  - An accurate description. "For a day" is too mild: a script can repeat it every day, and 30 such days use up Resend's 3,000 a month. The web deletion page would stop too, because it also sends codes. Someone who only ever used email could not get into their account.
+  - The actual limits, where the counts are kept (no table holds them), and who builds the alert.
+- **3. Resolved.** Runs and balances carry their owner, only guest runs move, and signing out clears the balance.
+- **4. Partly.** The guest is now kept until RevenueCat shows the subscription on the account, and both accounts are rechecked. Findings 15 and 17 are the remaining gaps. RevenueCat's restore setting is still not chosen.
+- **5. Partly.** Name and photo are removed, internet addresses are stated, and there is a company table. Findings 18 and 19 are the remaining gaps.
+- **6. Resolved.** Save-only, reading blocked, and every finished build is compared with the table. That comparison matters: `expo-image-picker` also [adds](https://github.com/expo/expo/blob/main/packages/expo-image-picker/android/src/main/AndroidManifest.xml) the right to read files on Android 12 and older, which should be blocked too.
+- **7. Resolved.** Consent is checked before every ad and can be changed, and early measuring is off. In 05, confirm with a network capture that nothing reaches Google before the tap.
+- **8. Resolved in the plan.** The ignore file comes in piece 2, before any server secret exists. Today Git still accepts `.env` files and a Google key file, so create no secrets before then. Include Google's service account file, which ends in `.json`: my first list missed it. The repository is private, which limits who could see a mistake, but a leaked key must still be replaced. A pattern search of the full history found no secrets.
+- **9. Resolved.** Deletion needs a code sent to that address.
+- **10. Resolved.** The server checks that the account exists, late rows are refused, and the guest's pass is checked and never logged.
+- **11. Partly.** `used_purchases` exists. Still missing: say it is scrambled with a secret key (a keyed hash), add that key to the secrets list, write the row in the same step that adds the minutes, and tell people in the privacy policy that it is kept after deletion.
+- **12. Partly.** The settings are written down, but "password sign-in off" may not be possible. Supabase's [settings code](https://github.com/supabase/auth/blob/master/internal/conf/configuration.go) has one switch for email, with none for passwords alone. This is low risk with "Confirm email" on, because the current code clears a password set before the address was confirmed. Correct the sentence, and test in 6b that a password set by a stranger does not work.
+- **13. Resolved.** Test with a video that contains a location.
+- **14. Resolved.** The database is left out of backups too.
+
+### New: medium
+
+**15. An unfinished guest merge can lose what the person paid for.**
+
+- **Where:** "Merging and subscriptions", `merged_guests` and the daily job.
+- **How it could go wrong:**
+  - The daily job deletes guests unused for 90 days "who have no extra minutes or subscription". After a merge, those have moved to the account, so a guest still waiting on RevenueCat looks empty. Deleting it also deletes its `merged_guests` row, and the link to the paid subscription is gone.
+  - If the person deletes their account while the merge is waiting, the guest's record and its RevenueCat customer are left behind.
+  - The app may close, or lose its connection, between signing in and merging. If the new sign-in has replaced the guest's, nothing can prove who owned the bought minutes.
+  - A run may have reached the server as the guest without the phone knowing. The phone then sends it to the account as well, and it is charged twice.
+- **Fix:** The daily job skips any guest listed in `merged_guests`. "Delete account" also deletes guests that joined it, on our server and in RevenueCat. Keep the guest's sign-in in secure storage until the server confirms the merge, and retry when the app opens. Count each run ID once across guest and account. Refuse to merge one guest into a second account.
+- **Also confirm:** Supabase's guide says it [does not delete](https://github.com/supabase/supabase/blob/master/apps/docs/content/guides/auth/auth-anonymous.mdx) guests by itself, but its code has an optional [30-day cleanup](https://github.com/supabase/auth/blob/master/internal/models/cleanup.go), off by default. Make sure it stays off, because it would delete guests with paid minutes.
+
+**16. A refund and a moved purchase can look the same.**
+
+- **Where:** `/store-events` "is only a nudge", and "A refunded pack removes its minutes".
+- **How it could go wrong:** According to a [RevenueCat community answer](https://community.revenuecat.com/sdks-51/clarification-on-webhooks-and-error-handling-for-in-app-purchases-non-subscription-7073), a refunded pack disappears from the older version of its customer data instead of being marked as refunded. A pack can also be missing because it moved to another account. If missing counts as refunded, paid minutes are wrongly removed. If it does not, refunds are never noticed and people keep free minutes.
+- **Fix:** Never treat a missing pack as a refund. Remove minutes only on a clear refund for that exact transaction, once, and record it even if it arrives before the purchase. In piece 10, check which RevenueCat version reports refunds, and turn on Apple's purchase notifications, which it needs to see them.
+
+**17. Signing in can take another person's subscription.**
+
+- **Where:** "the app signs RevenueCat in to the new account and restores".
+- **How it could go wrong:** A restore covers everything bought with the phone's store account, not only what this guest bought. By [default](https://www.revenuecat.com/docs/projects/restore-behavior) it moves purchases to whoever restores. Ana subscribes and signs out. Ben uses her phone as a guest, watches an ad, then signs in. The automatic restore can move Ana's "Unlimited" to Ben.
+- **Fix:** Move only purchases recorded under that guest, preferably from the server if RevenueCat offers it. Never restore automatically for a guest who bought nothing. Choose the restore setting on purpose. Add this case to the piece 10 tests.
+
+**18. "Delete account" leaves the email address in Supabase's sign-in log.**
+
+- **Where:** "deleting a user deletes their rows everywhere", and the users table, kept "until the account is deleted".
+- **Why it matters:** Supabase can keep a separate [sign-in log](https://github.com/supabase/auth/blob/master/internal/models/audit_log_entry.go) in the same database. It holds the user ID, the email address and sometimes the name, and it is [not linked](https://github.com/supabase/auth/blob/master/migrations/00_init_auth_schema.up.sql) to the users table. Deleting the user does not clear it, so the plan's promise would be untrue. It could also keep the Google name we say we remove.
+- **Fix:** Turn off "Write audit logs to the database", and clear rows already there. Supabase also keeps a copy in its own logs, so find out for how long and add that to the "last a little longer" list. Test: delete an account, then search the whole database for its email address.
+
+**19. The "what each company receives" table is incomplete.**
+
+- **Where:** "What each company receives". The store answers are written from it, so a gap becomes a false answer.
+- **Fix:** Correct these lines:
+  - **AdMob:** Google's [disclosure](https://developers.google.com/admob/ios/privacy/data-disclosure) says the internet address may be used to estimate a rough location. It also lists taps, video views and crash details. "No location request" is true of the app, but the store answers must still cover this.
+  - **RevenueCat:** say when it starts. If it starts when the app opens, every guest's phone contacts it, and "Guests stay entirely on the phone" is false. Start it only when Get minutes opens, or when a signed-in person needs it. Prices come from it, so change the sentence to "until they open Get minutes".
+  - **Expo:** missing. It hosts the three web pages, so it sees visitors' internet addresses, and it builds the app if its build service is used.
+  - **Supabase:** name the recording history (when each run ended, and its length, for 13 months) and the kept purchase IDs. Consider a shorter time for the runs, because the monthly totals already hold what the balance needs.
+
+### New: low
+
+**20. Merging guests can reset the monthly ad limit.** The plan moves "minutes and purchases", not ad tickets. Someone could sign out, watch five ads as a guest, sign in, and repeat. That breaks check 22 and could look like ad abuse to Google. *Fix:* move the guest's tickets too, and count used ones together.
+
+**21. An old sign-in can come back after reinstalling on iPhone.** Secure storage there [survives](https://docs.expo.dev/versions/latest/sdk/securestore/) deleting the app. If Ana deletes the app without signing out and Ben later installs it on that phone, he may open her account, and could delete it. *Fix:* on the first opening after an install, clear account sign-ins. Keep the guest's sign-in and the used-minutes count.
+
+**22. Anyone can test whether an email address has an account.** The deletion page "never says whether an account exists", but Supabase's [own code](https://github.com/supabase/auth/blob/master/internal/api/otp.go) answers differently for unknown addresses when asked not to create an account. Anyone can ask it directly with the app's public key. For this app that reveals little. *Fix:* the page should go through our server and always give the same answer. Limit the promise to the page. A CAPTCHA would slow bulk checking.
+
+**23. A deleted account's ID and recording history stay on the phone.** Unsent runs wait "until that person signs in again", which never happens after deletion. The support summary could also include runs of someone else who used the phone. *Fix:* "Delete account" and "Delete my data" also remove that owner's runs. The summary includes only the current person's.
+
+### Checked and fine in the new parts
+
+- All relations lead back to the user, and each run, purchase and ad has a unique ID, so repeats within one account count once.
+- A person cannot name another user in any request. Merging needs the guest's own valid pass.
+- A refund cannot push the balance below zero. Someone can use a pack and then get a refund, which costs us sales only.
+- Test purchases counting on the live server is acceptable, because they are marked.
+- **`npm audit` repeated** with the packages now planned, at today's newest versions: 30 known issues. They are in testing and build tools, or in the SVG style reader described below. I found no way to reach them in the app if SVG files never come from outside.
+
+### Questions for the user
+
+1. May someone go on as a guest after signing out or deleting their account? I recommend yes. The plan is already written this way.
+2. May we discard the name and photo Google sends? I recommend yes. The plan is already written this way.
+3. Do you accept that someone could block email sign-in, for a day at a time and possibly repeatedly? Apple and Google sign-in would still work. The other choices are a CAPTCHA, or a paid email plan, which raises the limit but does not stop an attack. I recommend accepting it while testing and deciding again before launch.
+
+Until the user answers, the plan should not describe these as decided.
+
+### Not reviewed in the recheck
+
+- Live behavior of Supabase, RevenueCat or Google. Statements about RevenueCat and AdMob come from search results, because their pages are blocked here. Statements about Supabase and Expo come from public source code and guides, which may differ from the hosted service.
+- How long each provider keeps logs and backups.
+- Permissions added by the camera, ad and purchase packages. The finished builds will show them.
+- Any code or service settings: none exist yet.
+
+---
+
+# First review of the draft
+
+Kept as written. Its questions 1 and 2 are repeated above, and question 3 is answered: the repository is private.
 
 ## High
 

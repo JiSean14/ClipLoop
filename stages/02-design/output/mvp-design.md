@@ -2,7 +2,7 @@
 
 Status: flow approved by the user on 25 December 2026. Detailed screens waiting for approval.
 
-From the [approved brief](../../01-shape/output/mvp-brief.md). The look to build is the working [prototype](mvp-prototype.html): open the file in a browser. The [light](mvp-screens-light.png) and [dark](mvp-screens-dark.png) drawings show an earlier look and are kept only for history. If the prototype and this file disagree, this file wins.
+From the [approved brief](../../01-shape/output/mvp-brief.md). The look to build is the working [prototype](mvp-prototype.html): open the file in a browser, or use the [online copy](https://clipterval-prototype.vercel.app) on a phone. The [light](mvp-screens-light.png) and [dark](mvp-screens-dark.png) drawings show an earlier look and are kept only for history. If the prototype and this file disagree, this file wins.
 
 ## Screens
 

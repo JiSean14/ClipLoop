@@ -182,7 +182,7 @@ class VideoToolsModule : Module() {
   private fun frameTimes(extractor: MediaExtractor, track: Int): List<Long> {
     val times = mutableListOf<Long>()
     extractor.selectTrack(track)
-    while (extractor.sampleTime >= 0) {
+    while (extractor.sampleTrackIndex >= 0) {
       times.add(extractor.sampleTime)
       extractor.advance()
     }

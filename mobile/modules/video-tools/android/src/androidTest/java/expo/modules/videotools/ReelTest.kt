@@ -85,8 +85,9 @@ class ReelTest {
       }
       extractor.selectTrack(track)
       var count = 0
-      while (extractor.sampleTime >= 0) {
-        count += 1
+      while (extractor.sampleTrackIndex >= 0) {
+        // The sound of these clips starts a moment before 0, as in many videos. A reel leaves that out.
+        if (extractor.sampleTime >= 0) count += 1
         extractor.advance()
       }
       return count

@@ -61,7 +61,7 @@ fun cutClip(source: String, target: String, fromMs: Double, toMs: Double, extraT
     val info = MediaCodec.BufferInfo()
     val end = (toMs * 1000).toLong()
     val waiting = tracks.keys.toMutableSet()
-    while (waiting.isNotEmpty() && extractor.sampleTime >= 0) {
+    while (waiting.isNotEmpty() && extractor.sampleTrackIndex >= 0) {
       val track = extractor.sampleTrackIndex
       val time = extractor.sampleTime
       if (time > end) {

@@ -101,9 +101,15 @@ fun joinClips(
       extractor.selectTrack(source.video)
       if (source.sound >= 0) extractor.selectTrack(source.sound)
       var last = 0L
-      while (extractor.sampleTime >= 0) {
+      // Not until the time is below 0: sound can start a moment before the picture, at a time below 0.
+      while (extractor.sampleTrackIndex >= 0) {
         check(!cancelled()) { "Cancelled" }
         val time = extractor.sampleTime
+        if (time < 0) {
+          check(extractor.sampleTrackIndex != source.video) { "A picture comes before the start" }
+          extractor.advance()
+          continue
+        }
         val size = extractor.readSampleData(buffer, 0)
         val full = extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0
         info.set(0, size, offset + time, if (full) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)

@@ -46,6 +46,8 @@ Status: 3-minute check passed on an Honor X9d. Rotation works with rotation lock
 | Saving twice copied clips twice | Saved clips are remembered |
 | A double tap on start could show a false refusal | The second tap is ignored |
 
+The quality change was reviewed on the same day: no crash or lost-clip path, and the earlier fixes hold. Four findings about the report were fixed: stabilisation is asked for only at 30 frames, because on Android it is settled before frame rate; the report says "asked", since the phone does not confirm it; uneven pictures are counted; and the space check is tested at 4K.
+
 **Phone results**
 
 | Date | Phone | Test | Result |

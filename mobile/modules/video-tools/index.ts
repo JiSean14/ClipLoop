@@ -21,6 +21,8 @@ export type ClipInfo = {
   framesPerSecond: number;
   /** The longest a single picture stays on screen. About 33 at 30 frames a second. */
   longestGapMs: number;
+  /** Pictures shown for much longer or shorter than usual. Many of them look choppy. */
+  unevenPictures: number;
 };
 
 type VideoToolsModule = {

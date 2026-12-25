@@ -31,8 +31,12 @@ export function TrialSession({ plan, quality, trial, onDone }: Props) {
     targetResolution: quality.size,
     enableAudio: true,
   });
-  // Most important first. The camera drops stabilisation if it cannot do both.
-  const constraints: Constraint[] = [{ fps: quality.fps }, { videoStabilizationMode: 'standard' }];
+  // On Android the camera settles stabilisation before frame rate, so asking for both could
+  // turn 60 into 30. Only ask for it at 30, so each result shows one thing.
+  const constraints: Constraint[] =
+    quality.fps > 30
+      ? [{ fps: quality.fps }, { videoStabilizationMode: 'off' }]
+      : [{ fps: quality.fps }, { videoStabilizationMode: 'standard' }];
   const [runner] = useState(() => new TrialRunner(realPhone(output, trial), plan, quality));
   const snapshot = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
   const { dimmed, cameraOn, done } = snapshot;
@@ -68,7 +72,7 @@ export function TrialSession({ plan, quality, trial, onDone }: Props) {
         constraints={constraints}
         onSessionConfigSelected={(config) =>
           runner.note(
-            `Camera chose ${config.selectedFPS ?? '?'} frames/s, ` +
+            `Asked the camera for up to ${config.selectedFPS ?? '?'} frames/s, ` +
               `stabilisation ${config.selectedVideoStabilizationMode ?? 'none'}`,
           )
         }

@@ -1,12 +1,12 @@
-# 05-release
+# 06-release
 
-Get an approved build to testers, then to the stores.
+Get an approved build to testers, then to the stores. Owner: `release-manager`.
 
 ## Inputs
 
 | Source | File/Location | Section/Scope | Why |
 |---|---|---|---|
-| Previous stage | [04-verify/output](../04-verify/output/) | `[slug]-verify.md` | Only release what passed |
+| Previous stage | [05-verify/output](../05-verify/output/) | `[slug]-verify.md` | Only release what passed |
 | Product | [product.md](../../shared/product.md) | App ID, store accounts | Identity |
 | Stores | [store-rules.md](../../shared/store-rules.md) | Full file | Requirements |
 | Skill, Expo | `eas-app-stores` from the Expo plugin | Full skill | Build, sign and submit commands |
@@ -17,7 +17,7 @@ Get an approved build to testers, then to the stores.
 2. Confirm every store rule marked "check" on its live page.
 3. Draft the listing: name, description, keywords, screenshots needed, privacy answers.
 4. After approval, build and send to TestFlight and Google Play closed testing.
-5. Collect tester feedback. Problems go back to 03-build.
+5. Collect tester feedback. Problems go back to 04-build.
 6. After approval, submit for production, then record versions and review status.
 
 ## Checkpoints

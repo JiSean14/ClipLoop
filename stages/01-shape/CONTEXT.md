@@ -1,6 +1,6 @@
 # 01-shape
 
-Turn an idea into a short brief that says what to build, for whom, and what to leave out. No code.
+Turn an idea into a short brief that says what to build, for whom, and what to leave out. No code. Owner: `product-manager`.
 
 ## Inputs
 

@@ -1,12 +1,13 @@
-# 03-build
+# 04-build
 
-Write the code for an approved spec, one small working piece at a time.
+Write the code for an approved architecture, one small working piece at a time. Owner: `frontend-engineer`, with `backend-engineer` and `data-engineer` for the pieces that name them.
 
 ## Inputs
 
 | Source | File/Location | Section/Scope | Why |
 |---|---|---|---|
-| Previous stage | [02-spec/output](../02-spec/output/) | `[slug]-spec.md` | What to build |
+| Previous stage | [03-architecture/output](../03-architecture/output/) | `[slug]-architecture.md` | How it works and the build order |
+| Design | [02-design/output](../02-design/output/) | `[slug]-design.md` | What each screen must do |
 | App rules | [mobile/AGENTS.md](../../mobile/AGENTS.md) | Full file | Expo commands and rules |
 | Code rules | [code-rules.md](../../shared/code-rules.md) | Full file | House rules |
 | Skill | [typescript-best-practices](../../.claude/skills/typescript-best-practices/SKILL.md) | Full file | Every `.ts` and `.tsx` edit |
@@ -19,11 +20,11 @@ Do not load the brief, other slugs, or Expo skills the task does not need.
 ## Process
 
 1. If `mobile/node_modules` is missing, run `npm ci` in `mobile/`.
-2. Take the next piece from the spec's build order.
+2. Take the next piece from the build order.
 3. Look up any Expo API in the docs for the installed SDK before using it.
 4. Build the piece, with tests for logic that can break.
 5. Run `npm run check` in `mobile/`, look at the piece running, then commit.
-6. Repeat until the build order is finished. If the spec proves wrong, stop and fix the spec with the user.
+6. Repeat until the build order is finished. If the design or architecture proves wrong, stop and send it back to its owner.
 
 ## Audit
 
@@ -37,4 +38,4 @@ Do not load the brief, other slugs, or Expo skills the task does not need.
 | Artifact | Location | Format |
 |---|---|---|
 | Code | `mobile/` | Small commits |
-| Build note | `output/[slug]-build.md` | What was built, spec changes, new dependencies, known gaps |
+| Build note | `output/[slug]-build.md` | What was built, changes from the plan, new dependencies, known gaps |

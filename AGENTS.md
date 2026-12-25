@@ -6,12 +6,13 @@ An ICM workspace that takes a mobile app from idea to the App Store and Google P
 
 | Folder | Holds |
 |---|---|
-| `stages/` | The pipeline, 01 to 05. One contract (`CONTEXT.md`) and one `output/` each |
+| `stages/` | The pipeline, 01 to 06. One contract (`CONTEXT.md`) and one `output/` each |
 | `shared/` | Stable rules every run follows: product, tech, code, done, stores |
 | `setup/` | One-time questionnaire that fills in `shared/product.md` |
 | `mobile/` | The app itself. It has its own `AGENTS.md`: read it before touching code there |
 | `_core/` | ICM rules and templates, copied from Jake Van Clief's repo. Do not edit |
 | `_meta/` | Decisions about this workspace and where copied files came from |
+| `.claude/agents/` | The team: one file per role, with its limits and skills |
 | `.claude/skills/` | Agent skills. The stage contracts say which to read and when |
 
 ## Triggers
@@ -23,7 +24,7 @@ An ICM workspace that takes a mobile app from idea to the App Store and Google P
 
 ## Routing
 
-Read [CONTEXT.md](CONTEXT.md) to pick a stage, then only that stage's contract and the files it lists.
+Read [CONTEXT.md](CONTEXT.md) to pick a stage, then only that stage's contract and the files it lists. Hand the stage to its owner as described in [shared/team.md](shared/team.md).
 
 ## Rules
 

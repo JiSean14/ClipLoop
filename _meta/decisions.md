@@ -12,15 +12,20 @@ The folders decide what happens next and where a person approves it. Nothing els
 Copied one by one and named in the stage contracts. `poteto-mode`, pstack's router, is left out because it and ICM would both try to choose the workflow. So are skills that send work to several agents at once.
 
 ### Why not pstack for everything
-pstack is strong on code and pull requests, but has no stage for shaping the product, no store release steps, and no fixed place where the user approves a stage. Its main mode also prefers to proceed without asking on reversible work, and expects someone who can judge the engineering. If ICM feels slow inside 03-build, try `poteto-mode` for that stage only.
+pstack is strong on code and pull requests, but has no stage for shaping the product, no store release steps, and no fixed place where the user approves a stage. Its main mode also prefers to proceed without asking on reversible work, and expects someone who can judge the engineering. If ICM feels slow inside 04-build, try `poteto-mode` for that stage only.
 
 ## gstack: not installed
 - It installs into the home folder and adds hooks there. Cloud sessions start with a fresh home folder, so it would have to be reinstalled each time.
-- Its plan and ship commands do the same jobs as stages 01, 02 and 05, but keep their files elsewhere.
+- Its plan and ship commands do the same jobs as stages 01, 03 and 06, but keep their files elsewhere.
 - Its own README says the current version is unmeasured, and most published results for older versions are ties, or gains at several times the cost.
 - Its iOS testing skills are for SwiftUI apps, not Expo.
 
 One idea was borrowed: 01-shape challenges the request first, like its `/office-hours`. Worth another look if this becomes a team project.
+
+## Team: nine roles as Claude Code agents
+Each role is one file in `.claude/agents/`. The old spec stage was split into 02-design and 03-architecture so every stage has one owner. Two roles were added to the user's list: `security-reviewer`, because a builder should not clear their own work, and `release-manager`, because store release is its own job.
+
+Skill packs looked at and rejected: `deanpeters/Product-Manager-Skills` (its license forbids commercial use) and `gdroz3r/mobile-security-review` (no license). Packs to add later are listed in `shared/team.md`.
 
 ## Copied files
 

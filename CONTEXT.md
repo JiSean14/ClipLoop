@@ -2,12 +2,13 @@
 
 One run is one slug: the first release (`mvp`), then one slug per feature. Files are named `[slug]-[artifact].md`.
 
-| Task | Go to | Output |
-|---|---|---|
-| A new idea, or "should we build this?" | [01-shape](stages/01-shape/CONTEXT.md) | `[slug]-brief.md` |
-| Turn an approved brief into screens and behavior | [02-spec](stages/02-spec/CONTEXT.md) | `[slug]-spec.md` |
-| Write the code | [03-build](stages/03-build/CONTEXT.md) | code in `mobile/`, `[slug]-build.md` |
-| Prove it works on devices | [04-verify](stages/04-verify/CONTEXT.md) | `[slug]-verify.md` |
-| Ship to testers or the stores | [05-release](stages/05-release/CONTEXT.md) | `[slug]-release.md` |
+| Task | Go to | Owner | Output |
+|---|---|---|---|
+| A new idea, or "should we build this?" | [01-shape](stages/01-shape/CONTEXT.md) | `product-manager` | `[slug]-brief.md` |
+| Screens, flow and acceptance checks | [02-design](stages/02-design/CONTEXT.md) | `ux-designer` | `[slug]-design.md` |
+| Data, services and the build order | [03-architecture](stages/03-architecture/CONTEXT.md) | `solution-architect` | `[slug]-architecture.md` |
+| Write the code | [04-build](stages/04-build/CONTEXT.md) | `frontend-engineer` | code in `mobile/`, `[slug]-build.md` |
+| Prove it works on devices | [05-verify](stages/05-verify/CONTEXT.md) | `qa-engineer` | `[slug]-verify.md` |
+| Ship to testers or the stores | [06-release](stages/06-release/CONTEXT.md) | `release-manager` | `[slug]-release.md` |
 
-**Shortcuts.** A bug fix starts at 03 and still goes through 04. A typo or copy change needs no stage at all.
+**Shortcuts.** A bug fix starts at 04 and still goes through 05. A feature with no new data or service can skip 03, and 04 then works through the acceptance checks in order. A typo or copy change needs no stage at all.

@@ -1,13 +1,13 @@
-# 04-verify
+# 05-verify
 
-Try to prove the build does not meet the spec. Report what happened, not what should happen.
+Try to prove the build does not meet the design. Report what happened, not what should happen. Owner: `qa-engineer`.
 
 ## Inputs
 
 | Source | File/Location | Section/Scope | Why |
 |---|---|---|---|
-| Spec | [02-spec/output](../02-spec/output/) | Acceptance checks in `[slug]-spec.md` | What to test |
-| Previous stage | [03-build/output](../03-build/output/) | Known gaps in `[slug]-build.md` | Where to push |
+| Design | [02-design/output](../02-design/output/) | Acceptance checks in `[slug]-design.md` | What to test |
+| Previous stage | [04-build/output](../04-build/output/) | Known gaps in `[slug]-build.md` | Where to push |
 | Done | [definition-of-done.md](../../shared/definition-of-done.md) | Full file | The bar |
 | Skill | [prove it works](../../.claude/skills/principle-prove-it-works/SKILL.md) | Full file | What counts as evidence |
 | Skill, once screens exist | [create-verification-skill](../../.claude/skills/create-verification-skill/SKILL.md) | Full file | Makes a repeatable way to drive this app |
@@ -18,16 +18,18 @@ Try to prove the build does not meet the spec. Report what happened, not what sh
 2. Run the app on iOS and Android: a simulator, a real phone with Expo Go or a development build, or the `eas-simulator` skill.
 3. Do each acceptance check and record pass, fail or not tested, with evidence.
 4. Try the awkward cases: no network, permission refused, large text, dark mode, app closed halfway.
-5. Send failures back to 03-build. Do not fix them here.
+5. Have `security-reviewer` review the finished code.
+6. Send failures back to 04-build. Do not fix them here.
 
 ## Checkpoints
 
 | After Step | Agent Presents | Human Decides |
 |---|---|---|
-| 4 | Results, with the untested list first | Whether to fix more or release |
+| 5 | Results, with the untested list first | Whether to fix more or release |
 
 ## Outputs
 
 | Artifact | Location | Format |
 |---|---|---|
 | Verify note | `output/[slug]-verify.md` | One row per check: result and evidence |
+| Security review | `output/[slug]-security.md` | Findings by severity |

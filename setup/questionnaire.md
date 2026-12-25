@@ -1,6 +1,6 @@
 # Setup questionnaire
 
-Agent: ask everything in one message. Write the answers into [shared/product.md](../shared/product.md), replacing each `{{PLACEHOLDER}}`. The user can say "skip" to take the default. Questions 6 and 7 may be left open, but 05-release cannot run without them.
+Agent: ask everything in one message. Write the answers into [shared/product.md](../shared/product.md), replacing each `{{PLACEHOLDER}}`. The user can say "skip" to take the default. Questions 6 and 7 may be left open, but 06-release cannot run without them.
 
 1. What does ClipLoop do, in one sentence? `{{ONE_LINER}}`
 2. Who is it for, and what do they use today instead? `{{AUDIENCE}}`

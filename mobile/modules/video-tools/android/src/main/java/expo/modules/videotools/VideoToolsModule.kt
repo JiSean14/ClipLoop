@@ -13,6 +13,7 @@ import android.os.PowerManager
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlin.math.roundToInt
 
 class VideoToolsModule : Module() {
   private val context: Context
@@ -55,10 +56,7 @@ class VideoToolsModule : Module() {
         check(times.size > 1) { "The video is incomplete" }
         val gaps = times.zipWithNext { a, b -> b - a }
         val usualGap = gaps.sorted()[gaps.size / 2]
-        // Where in the clip each uneven picture is, counted from its first picture.
-        val uneven = gaps.indices
-          .filter { gaps[it] > usualGap * 1.5 || gaps[it] < usualGap * 0.5 }
-          .map { times[it] - times.first() }
+        val steady = times.filter { it - times.first() >= 1_000_000 }.ifEmpty { times }
         fun number(key: Int) = retriever.extractMetadata(key)?.toDoubleOrNull()
           ?: throw IllegalStateException("The video is incomplete")
 
@@ -68,10 +66,11 @@ class VideoToolsModule : Module() {
           "height" to number(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT),
           "rotation" to number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION),
           "videoType" to types[videoTrack],
-          "framesPerSecond" to (times.size - 1) * 1_000_000.0 / (times.last() - times.first()),
+          "framesPerSecond" to framesPerSecond(times),
+          "steadyFramesPerSecond" to framesPerSecond(steady),
           "longestGapMs" to gaps.max() / 1000.0,
-          "unevenPictures" to uneven.size,
-          "unevenInFirstSecond" to uneven.count { it < 1_000_000 },
+          "unevenPictures" to gaps.count { it > usualGap * 1.5 || it < usualGap * 0.5 },
+          "lostPictures" to gaps.sumOf { maxOf(0, (it.toDouble() / usualGap).roundToInt() - 1) },
           "hasSound" to types.any { it.startsWith("audio/") }
         )
       } finally {
@@ -80,6 +79,9 @@ class VideoToolsModule : Module() {
       }
     }
   }
+
+  private fun framesPerSecond(times: List<Long>): Double =
+    if (times.size < 2) 0.0 else (times.size - 1) * 1_000_000.0 / (times.last() - times.first())
 
   /** When each picture is shown, in microseconds. Uneven steps look choppy. */
   private fun frameTimes(extractor: MediaExtractor, track: Int): List<Long> {

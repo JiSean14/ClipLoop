@@ -63,7 +63,9 @@ test('a late message about an old clip changes nothing', () => {
 test('pausing during the last clip finishes the session', () => {
   const plan = { ...hour, sessionMs: hour.gapMs };
   const { session, now } = run(startSession(plan, 0), 0, (s) => s.phase.kind === 'recording');
-  expect(step(session, { type: 'pause', reason: 'call' }, now).phase.kind).toBe('finished');
+  expect(step(session, { type: 'pause', reason: 'call' }, now).phase).toEqual({
+    kind: 'finished', reason: 'cutShort',
+  });
 });
 
 test('the camera rests on a black screen and is back 3 seconds before the clip', () => {

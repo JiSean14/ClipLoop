@@ -43,7 +43,7 @@ export function LockCover({ onUnlock }: { onUnlock: () => void }) {
         onPressOut={release}
         pressRetentionOffset={DRIFT}
         style={styles.button}>
-        <ThemedText style={styles.label}>{holding ? 'Keep holding' : 'Hold to unlock'}</ThemedText>
+        <ThemedText style={styles.label}>{holding ? 'Keep holding' : 'Hold with one finger to unlock'}</ThemedText>
       </Pressable>
     </View>
   );

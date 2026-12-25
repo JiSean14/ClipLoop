@@ -7,7 +7,7 @@ import { useCameraPermission, useMicrophonePermission } from 'react-native-visio
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { DEFAULT_QUALITY, QUALITIES, SMOOTHNESS_SETUPS, type Quality } from '@/recording/quality';
+import { DEFAULT_QUALITY, QUALITIES, SMOOTHNESS_TEST, type Quality } from '@/recording/quality';
 import type { EndReason, Plan } from '@/recording/session';
 import { allTrials, createTrial, deleteAllTrials, type Trial } from '@/trial/files';
 import { bytesNeeded } from '@/trial/runner';
@@ -18,7 +18,7 @@ import { TrialSession } from '@/trial/trial-session';
 const MINUTE = 60_000;
 const HOUR: Plan = { clipMs: 15_000, gapMs: 5 * MINUTE, sessionMs: 60 * MINUTE };
 const QUICK: Plan = { clipMs: 5_000, gapMs: 30_000, sessionMs: 3 * MINUTE };
-const SMOOTHNESS: Plan = { clipMs: 10_000, gapMs: 25_000, sessionMs: 50_000 };
+const SMOOTHNESS: Plan = { clipMs: 10_000, gapMs: 25_000, sessionMs: 25_000 };
 
 /** One trial records each setup in turn, all into one report. */
 type Running = { plan: Plan; setups: readonly Quality[]; at: number; trial: Trial };
@@ -31,6 +31,7 @@ export default function TrialScreen() {
   const [quality, setQuality] = useState<Quality>(DEFAULT_QUALITY);
   const [trials, setTrials] = useState(allTrials);
   const [message, setMessage] = useState('');
+  const [lockOn, setLockOn] = useState(false);
   const [refused, setRefused] = useState(false);
   const starting = useRef(false);
 
@@ -51,6 +52,8 @@ export default function TrialScreen() {
         quality={setups[at]}
         trial={trial}
         part={at + 1}
+        lockOn={lockOn}
+        setLockOn={setLockOn}
         onDone={onDone}
       />
     );
@@ -68,12 +71,13 @@ export default function TrialScreen() {
         setMessage('The trial needs the camera and the microphone.');
         return;
       }
-      const needed = setups.reduce((sum, setup) => sum + bytesNeeded(plan, setup), 0);
+      const needed = bytesNeeded(plan, setups);
       if (Paths.availableDiskSpace < needed) {
         setMessage(`Free up ${(needed / 1e9).toFixed(1)} GB first.`);
         return;
       }
       setMessage('');
+      setLockOn(false);
       setRunning({ plan, setups, at: 0, trial: createTrial() });
     } catch (error) {
       setMessage(`Could not start: ${String(error)}`);
@@ -113,8 +117,8 @@ export default function TrialScreen() {
           <ThemedText>Start</ThemedText>
           <TrialButton label="Quick check, 3 minutes" onPress={() => start(QUICK, [quality])} />
           <TrialButton
-            label="4K smoothness test, 4 minutes"
-            onPress={() => start(SMOOTHNESS, SMOOTHNESS_SETUPS)}
+            label="4K smoothness test, 7 minutes"
+            onPress={() => start(SMOOTHNESS, SMOOTHNESS_TEST)}
           />
           <TrialButton label="One-hour trial" onPress={() => start(HOUR, [quality])} />
           {message !== '' && <ThemedText accessibilityLiveRegion="polite">{message}</ThemedText>}

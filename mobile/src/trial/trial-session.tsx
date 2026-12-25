@@ -24,9 +24,19 @@ const PAUSED: Record<PauseReason, string> = {
   heat: 'Your phone is too hot. Let it cool, then tap Resume.',
 };
 
-type Props = { plan: Plan; quality: Quality; trial: Trial; part: number; onDone: (reason: EndReason) => void };
+type Props = {
+  plan: Plan;
+  quality: Quality;
+  trial: Trial;
+  part: number;
+  /** Kept by the screen, so the lock lasts through a test with several setups. */
+  lockOn: boolean;
+  setLockOn: (on: boolean) => void;
+  onDone: (reason: EndReason) => void;
+};
 
-export function TrialSession({ plan, quality, trial, part, onDone }: Props) {
+export function TrialSession(props: Props) {
+  const { plan, quality, trial, part, lockOn, setLockOn, onDone } = props;
   useKeepAwake();
   const output = useVideoOutput({
     targetResolution: quality.size,
@@ -40,7 +50,6 @@ export function TrialSession({ plan, quality, trial, part, onDone }: Props) {
   const [runner] = useState(() => new TrialRunner(realPhone(output, trial, part), plan, quality));
   const snapshot = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
   const { dimmed, cameraOn, done } = snapshot;
-  const [lockOn, setLockOn] = useState(false);
   const { phase } = snapshot.session;
   const { kind } = phase;
   const endReason = phase.kind === 'finished' ? phase.reason : null;

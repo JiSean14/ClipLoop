@@ -23,7 +23,10 @@ export type ClipInfo = {
   longestGapMs: number;
   /** Pictures shown for much longer or shorter than usual. Many of them look choppy. */
   unevenPictures: number;
-  unevenInFirstSecond: number;
+  /** Without the first second, so a slow start is not mistaken for steady dropping. */
+  steadyFramesPerSecond: number;
+  /** Pictures that would have filled the long gaps. */
+  lostPictures: number;
 };
 
 type VideoToolsModule = {

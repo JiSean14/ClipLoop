@@ -54,7 +54,7 @@ function pretendPhone() {
     readClip: async (clip) => ({
       seconds: secondsOf.get(clip) ?? 0, width: 1920, height: 1080, rotation: 90,
       videoType: 'video/avc', hasSound: true, bytes: 15e6,
-      framesPerSecond: 30, longestGapMs: 33, unevenPictures: 2, unevenInFirstSecond: 1,
+      framesPerSecond: 30, longestGapMs: 33, unevenPictures: 2, steadyFramesPerSecond: 30, lostPictures: 3,
     }),
     log: (line) => lines.push(line),
   };
@@ -71,7 +71,7 @@ test('a full hour saves 12 clips and writes a summary', async () => {
   expect(runner.getSnapshot()).toMatchObject({ savedClips: 12, done: true });
   expect(log()).toContain('Saved 12 of 12 clips, 0 failed, 0 stuck');
   expect(log()).toContain('Lengths: 15.0 to 15.0 s');
-  expect(log()).toContain('8 megabits/s, 30.0 frames/s, longest gap 33 ms, 2 uneven, 1 of them in the first second');
+  expect(log()).toContain('8 megabits/s, 30.0 frames/s, 30.0 after the first second, 3 pictures lost');
 });
 
 test('one failed clip does not end the session', async () => {
@@ -181,7 +181,7 @@ test('a full phone ends the session before the next clip', async () => {
 
 test('better quality needs more free space, both before and during a session', async () => {
   const [fullHd, , ultraHd] = QUALITIES;
-  expect(bytesNeeded(hour, ultraHd)).toBeGreaterThan(bytesNeeded(hour, fullHd));
+  expect(bytesNeeded(hour, [ultraHd])).toBeGreaterThan(bytesNeeded(hour, [fullHd]));
 
   const { phone, record, state } = pretendPhone();
   state.freeBytes = 600e6; // Room for one more clip at 1080p, not at 4K.

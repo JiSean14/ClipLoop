@@ -46,9 +46,9 @@ export type Snapshot = {
   done: boolean;
 };
 
-export function bytesNeeded(plan: Plan, quality: Quality): number {
-  const clips = Math.floor(plan.sessionMs / plan.gapMs);
-  return ((clips * plan.clipMs) / 1000) * quality.bytesPerSecond + SPARE_BYTES;
+export function bytesNeeded(plan: Plan, setups: readonly Quality[]): number {
+  const clipSeconds = (Math.floor(plan.sessionMs / plan.gapMs) * plan.clipMs) / 1000;
+  return setups.reduce((sum, { bytesPerSecond }) => sum + clipSeconds * bytesPerSecond, SPARE_BYTES);
 }
 
 type Active = {
@@ -185,8 +185,9 @@ export class TrialRunner {
           `${info.width}x${info.height} turned ${info.rotation}, ${info.videoType}, ` +
           `${info.hasSound ? 'sound' : 'NO SOUND'}, ${(info.bytes / 1e6).toFixed(0)} MB, ` +
           `${((info.bytes * 8) / info.seconds / 1e6).toFixed(0)} megabits/s, ` +
-          `${info.framesPerSecond.toFixed(1)} frames/s, longest gap ${info.longestGapMs.toFixed(0)} ms, ${info.unevenPictures} uneven, ` +
-          `${info.unevenInFirstSecond} of them in the first second`,
+          `${info.framesPerSecond.toFixed(1)} frames/s, ` +
+          `${info.steadyFramesPerSecond.toFixed(1)} after the first second, ` +
+          `${info.lostPictures} pictures lost, longest gap ${info.longestGapMs.toFixed(0)} ms, ${info.unevenPictures} uneven`,
       );
     } catch (error) {
       if (!active.stuck) this.failures += 1;

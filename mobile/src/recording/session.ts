@@ -12,7 +12,8 @@ export type Plan = {
 };
 
 export type PauseReason = 'user' | 'call' | 'left' | 'heat';
-export type EndReason = 'complete' | 'stopped' | 'full';
+/** `cutShort` is a pause during the last clip: nothing is left to resume. */
+export type EndReason = 'complete' | 'cutShort' | 'stopped' | 'full';
 
 export type Phase =
   | { kind: 'waiting'; clip: number; since: number; startsAt: number }
@@ -78,7 +79,7 @@ function nextPhase({ plan, totalClips, phase }: Session, event: SessionEvent, no
         };
       }
       if (phase.kind === 'recording') {
-        if (phase.clip >= totalClips) return { kind: 'finished', reason: 'complete' };
+        if (phase.clip >= totalClips) return { kind: 'finished', reason: 'cutShort' };
         return {
           kind: 'paused',
           clip: phase.clip + 1,

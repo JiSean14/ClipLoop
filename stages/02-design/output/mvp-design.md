@@ -12,10 +12,10 @@ Three tabs: **Record**, **Sessions**, **Account**.
 |---|---|---|---|
 | 1 | Record setup | Choose clip duration, interval gap and session length. See expected clips, storage saved and minutes left. Start | Record tab, opens first |
 | 2 | Recording | Framed camera, countdown or "Recording clip 3", Pause and Stop | Start on 1 |
-| 3 | Session clips | Grid of clips with time and length. Select, save to phone, make a reel | Stop on 2, or a session on 6 |
+| 3 | Session clips | Mosaic of clips with their times. Select, save to phone, make a reel | Stop on 2, or a session on 6 |
 | 4 | Clip preview | Play one clip, select or delete it | A clip on 3 |
 | 5 | Reel | Stitch the clips, watch the result, save or share | "Export all as reel" on 3 |
-| 6 | Sessions | Past sessions, and the storage each one uses | Sessions tab |
+| 6 | Sessions | Past sessions as stacked covers, recent clips from all of them, storage used | Sessions tab |
 | 7 | Sign in | Create an account or sign in | Second session, or Get minutes |
 | 8 | Get minutes | Watch an ad, buy a pack, subscribe, restore purchases | Minutes left on 1, or Account |
 | 9 | Account | Minutes and renewal date, subscription, privacy policy, sign out, delete account | Account tab |
@@ -82,7 +82,9 @@ Framed camera on top, solid dark brown panel below with one large number, one li
 
 ### 3. Session clips
 
-Title is the date and time, "Thu 25 Dec, 9:00 AM", with "12 clips · 3 min · 180 MB" under it. Equal two-column grid: thumbnail, checkbox at the top right, start time in bold and length below. Tapping the checkbox selects, tapping the thumbnail opens the preview. "Select all" at the top becomes "Clear". The toolbar sits below the grid and never covers a clip.
+A cover on top shows a frame from the session, "Thursday 25 Dec", "9:00 AM · 12 clips · 180 MB" and Back. Below it, "3 selected" and "Select all", which becomes "Clear" once all are ticked.
+
+Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a pattern: wide and narrow, three equal, narrow and wide. Leftover clips share the last row. Every tile is the same height and at least 96 wide, so the checkbox stays easy to hit. Each has its start time at the bottom left and a checkbox at the top right; clips cut short also show their length. Tapping the checkbox selects, tapping elsewhere opens the preview. The toolbar sits below the tiles and never covers one.
 
 - Main button: "Save 5 to Photos" on iPhone, "Save 5 to Gallery" on Android. Off, reading "Select clips to save", when none are selected.
 - Second button: "Export all as reel". Delete icon when clips are selected: "Delete 5 clips? This can't be undone."
@@ -90,7 +92,7 @@ Title is the date and time, "Thu 25 Dec, 9:00 AM", with "12 clips · 3 min · 18
 
 | State | Shows |
 |---|---|
-| Loading | Grey cards in the grid |
+| Loading | Plain tiles in the same pattern |
 | Empty | "No clips in this session." Button "Record again" |
 | Photo access refused | "Allow photo access to save your clips." Button "Open settings" |
 | Saving fails part way | "3 of 5 clips saved. Your phone is full." The unsaved clips stay selected |
@@ -113,7 +115,19 @@ Clips in time order, straight cuts, original sound, no watermark.
 
 ### 6. Sessions
 
-List of cards, newest first: thumbnail, date, clip count, length, size. The total used shows at the top: "Clipterval is using 540 MB". Swipe or the card's menu deletes a session, after asking. Empty: "No sessions yet. Your clips will show up here." Button "Record your first session".
+Two parts on one scrolling screen, in the style of the user's camera roll reference.
+
+- **Sessions.** Heading with "4 sessions · 540 MB" and "All". A large cover card for the newest session: a frame from it, "Thursday 25 Dec", time, length, size and "12 clips". Older sessions show as cards stacked behind it, with page dots below. Swiping moves between the 10 newest, tapping opens Session clips.
+- **Recent clips.** Heading with the number of clips and "Select". The same mosaic as Session clips, newest first, with clips from every session. "Select" shows the checkboxes and the Session clips toolbar, without the reel button. A bar above the tabs filters by Week, Month or All, and the list ends above it, so it never hides the last clip.
+
+"All" opens a plain list of every session with thumbnail, date, clip count, length and size. A session is deleted from there, after asking.
+
+| State | Shows |
+|---|---|
+| Loading | One plain cover and plain tiles |
+| Empty | "No sessions yet. Your clips will show up here." Button "Record your first session" |
+| One session | The cover alone, no stack and no dots |
+| Nothing in the filter | "No clips this week." or "No clips this month." |
 
 ### 7. Sign in
 
@@ -170,9 +184,11 @@ System font on both platforms. It scales with the user's text size and needs no 
 
 The palette follows the user's pet camera reference: its cream is the background, and its charcoal is warmed towards brown. Its sage `#6D9A84` gives white text only 3.2:1, so light mode uses a deeper shade of it. Stop is cream with dark text, never green, which would read as "go". On the dimmed screen both buttons are muted. The Apple and Google buttons follow those companies' own button rules. The dimmed waiting screen stays pure black to save battery.
 
+Text on a cover or tile always sits on a dark layer or a solid dark chip, so it stays readable over any footage. The stack of covers has a screen reader label with its position, and "All" reaches every session without swiping.
+
 Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12 small, 20 cards, 28 camera frame, full for pills. Touch targets: at least 48, Pause and Stop at least 64 high. Countdown: 72, tabular digits.
 
-**Accessibility.** At the largest text size, screens scroll, the grid becomes one column, and the main button stays reachable. The screen reader announces the start and end of each clip and the last 10 seconds before one, not every second. Sliders can be adjusted by a screen reader. Main buttons sit in the lower half. With reduced motion on, nothing pulses.
+**Accessibility.** At the largest text size, screens scroll, the mosaic becomes two equal columns, and the main button stays reachable. The screen reader announces the start and end of each clip and the last 10 seconds before one, not every second. Sliders can be adjusted by a screen reader. Main buttons sit in the lower half. With reduced motion on, nothing pulses.
 
 ## Acceptance checks
 
@@ -206,6 +222,9 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 28. With VoiceOver or TalkBack, a person can start a session, stop it, select a clip and save it.
 29. Every screen can be read in light and dark mode.
 30. No ad appears anywhere except after tapping "Watch an ad".
+31. With three sessions, swiping the cover shows each one, and tapping it opens that session's clips.
+32. "Recent clips" shows clips from more than one session. "Week" hides clips older than 7 days.
+33. The date on a cover can be read when the footage behind it is bright white.
 
 ## For 03-architecture
 

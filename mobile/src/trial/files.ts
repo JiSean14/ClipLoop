@@ -34,8 +34,9 @@ export const readLog = (trial: Trial) => (trial.log.exists ? trial.log.textSync(
 export const addToLog = (trial: Trial, line: string) =>
   trial.log.writeSync(`${line}\n`, { append: true });
 
-export const clipFile = (trial: Trial, clip: number) =>
-  new File(trial.folder, `clip-${String(clip).padStart(2, '0')}.mp4`);
+/** `part` keeps clips apart when one trial compares several setups. */
+export const clipFile = (trial: Trial, clip: number, part: number) =>
+  new File(trial.folder, `part-${part}-clip-${String(clip).padStart(2, '0')}.mp4`);
 
 /** The camera and `video-tools` take plain paths, not `file://` addresses. */
 export const pathOf = (file: File) => decodeURIComponent(file.uri.replace(/^file:\/\//, ''));

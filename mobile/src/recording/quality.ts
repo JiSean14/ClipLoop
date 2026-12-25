@@ -1,13 +1,19 @@
 import type { Size } from 'react-native-vision-camera';
 
-/**
- * What a session records at. The amount of data is left to the phone, which uses the
- * settings its maker chose for that size.
- */
+/** What a session records at. */
 export type Quality = {
   label: string;
   size: Size;
   fps: number;
+  /**
+   * On Android the camera settles stabilisation before frame rate, so asking for it at 60
+   * could give 30.
+   */
+  stabilise: boolean;
+  /** Showing the picture on screen takes work away from recording it. */
+  preview: boolean;
+  /** Left out, the phone uses the setting its maker chose for that size. */
+  bitsPerSecond?: number;
   /** Only for checking free space, so deliberately high. Replace with measured numbers. */
   bytesPerSecond: number;
 };
@@ -15,9 +21,36 @@ export type Quality = {
 const FULL_HD: Size = { width: 1080, height: 1920 };
 const ULTRA_HD: Size = { width: 2160, height: 3840 };
 
+const ULTRA_HD_30: Quality = {
+  label: '4K, 30 frames',
+  size: ULTRA_HD,
+  fps: 30,
+  stabilise: true,
+  preview: true,
+  bytesPerSecond: 9_000_000,
+};
+
 export const QUALITIES: readonly [Quality, ...Quality[]] = [
-  { label: '1080p, 30 frames', size: FULL_HD, fps: 30, bytesPerSecond: 3_000_000 },
-  { label: '1080p, 60 frames', size: FULL_HD, fps: 60, bytesPerSecond: 4_500_000 },
-  { label: '4K, 30 frames', size: ULTRA_HD, fps: 30, bytesPerSecond: 9_000_000 },
-  { label: '4K, 60 frames', size: ULTRA_HD, fps: 60, bytesPerSecond: 14_000_000 },
+  { ...ULTRA_HD_30, label: '1080p, 30 frames', size: FULL_HD, bytesPerSecond: 3_000_000 },
+  {
+    ...ULTRA_HD_30,
+    label: '1080p, 60 frames',
+    size: FULL_HD,
+    fps: 60,
+    stabilise: false,
+    bytesPerSecond: 4_500_000,
+  },
+  ULTRA_HD_30,
+  { ...ULTRA_HD_30, label: '4K, 60 frames', fps: 60, stabilise: false, bytesPerSecond: 14_000_000 },
+];
+
+export const DEFAULT_QUALITY = ULTRA_HD_30;
+
+/** 4K dropped frames on the first phone. Each setup changes something that could cause it. */
+export const SMOOTHNESS_SETUPS: readonly Quality[] = [
+  { ...ULTRA_HD_30, label: 'A: 4K as before' },
+  { ...ULTRA_HD_30, label: 'B: 4K, no stabilisation', stabilise: false },
+  { ...ULTRA_HD_30, label: 'C: 4K, no preview', preview: false },
+  { ...ULTRA_HD_30, label: 'D: 4K, neither', stabilise: false, preview: false },
+  { ...ULTRA_HD_30, label: 'E: 4K, less data', bitsPerSecond: 35_000_000 },
 ];

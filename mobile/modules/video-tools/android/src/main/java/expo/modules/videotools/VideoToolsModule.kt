@@ -53,8 +53,12 @@ class VideoToolsModule : Module() {
         check(videoTrack >= 0) { "The file has no picture" }
         val times = frameTimes(extractor, videoTrack)
         check(times.size > 1) { "The video is incomplete" }
-        val gaps = times.zipWithNext { a, b -> b - a }.sorted()
-        val usualGap = gaps[gaps.size / 2]
+        val gaps = times.zipWithNext { a, b -> b - a }
+        val usualGap = gaps.sorted()[gaps.size / 2]
+        // Where in the clip each uneven picture is, counted from its first picture.
+        val uneven = gaps.indices
+          .filter { gaps[it] > usualGap * 1.5 || gaps[it] < usualGap * 0.5 }
+          .map { times[it] - times.first() }
         fun number(key: Int) = retriever.extractMetadata(key)?.toDoubleOrNull()
           ?: throw IllegalStateException("The video is incomplete")
 
@@ -65,8 +69,9 @@ class VideoToolsModule : Module() {
           "rotation" to number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION),
           "videoType" to types[videoTrack],
           "framesPerSecond" to (times.size - 1) * 1_000_000.0 / (times.last() - times.first()),
-          "longestGapMs" to gaps.last() / 1000.0,
-          "unevenPictures" to gaps.count { it > usualGap * 1.5 || it < usualGap * 0.5 },
+          "longestGapMs" to gaps.max() / 1000.0,
+          "unevenPictures" to uneven.size,
+          "unevenInFirstSecond" to uneven.count { it < 1_000_000 },
           "hasSound" to types.any { it.startsWith("audio/") }
         )
       } finally {

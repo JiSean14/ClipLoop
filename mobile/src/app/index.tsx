@@ -7,8 +7,8 @@ import { useCameraPermission, useMicrophonePermission } from 'react-native-visio
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
-import { QUALITIES, type Quality } from '@/recording/quality';
-import type { Plan } from '@/recording/session';
+import { DEFAULT_QUALITY, QUALITIES, SMOOTHNESS_SETUPS, type Quality } from '@/recording/quality';
+import type { EndReason, Plan } from '@/recording/session';
 import { allTrials, createTrial, deleteAllTrials, type Trial } from '@/trial/files';
 import { bytesNeeded } from '@/trial/runner';
 import { TrialButton } from '@/trial/trial-button';
@@ -18,28 +18,45 @@ import { TrialSession } from '@/trial/trial-session';
 const MINUTE = 60_000;
 const HOUR: Plan = { clipMs: 15_000, gapMs: 5 * MINUTE, sessionMs: 60 * MINUTE };
 const QUICK: Plan = { clipMs: 5_000, gapMs: 30_000, sessionMs: 3 * MINUTE };
+const SMOOTHNESS: Plan = { clipMs: 10_000, gapMs: 25_000, sessionMs: 50_000 };
+
+/** One trial records each setup in turn, all into one report. */
+type Running = { plan: Plan; setups: readonly Quality[]; at: number; trial: Trial };
 
 /** Build step 1: a bare screen to try long recording on a real phone. Step 4 replaces it. */
 export default function TrialScreen() {
   const camera = useCameraPermission();
   const microphone = useMicrophonePermission();
-  const [running, setRunning] = useState<{ plan: Plan; quality: Quality; trial: Trial } | null>(
-    null,
-  );
-  const [quality, setQuality] = useState<Quality>(QUALITIES[0]);
+  const [running, setRunning] = useState<Running | null>(null);
+  const [quality, setQuality] = useState<Quality>(DEFAULT_QUALITY);
   const [trials, setTrials] = useState(allTrials);
   const [message, setMessage] = useState('');
   const [refused, setRefused] = useState(false);
   const starting = useRef(false);
 
-  const onDone = useCallback(() => {
+  const onDone = useCallback((reason: EndReason) => {
     setTrials(allTrials());
-    setRunning(null);
+    setRunning((now) => {
+      const next = now && { ...now, at: now.at + 1 };
+      return next && reason === 'complete' && next.at < next.setups.length ? next : null;
+    });
   }, []);
 
-  if (running) return <TrialSession {...running} onDone={onDone} />;
+  if (running) {
+    const { plan, setups, at, trial } = running;
+    return (
+      <TrialSession
+        key={at}
+        plan={plan}
+        quality={setups[at]}
+        trial={trial}
+        part={at + 1}
+        onDone={onDone}
+      />
+    );
+  }
 
-  const start = async (plan: Plan) => {
+  const start = async (plan: Plan, setups: readonly Quality[]) => {
     if (starting.current) return;
     starting.current = true;
     try {
@@ -51,13 +68,13 @@ export default function TrialScreen() {
         setMessage('The trial needs the camera and the microphone.');
         return;
       }
-      const needed = bytesNeeded(plan, quality);
+      const needed = setups.reduce((sum, setup) => sum + bytesNeeded(plan, setup), 0);
       if (Paths.availableDiskSpace < needed) {
         setMessage(`Free up ${(needed / 1e9).toFixed(1)} GB first.`);
         return;
       }
       setMessage('');
-      setRunning({ plan, quality, trial: createTrial() });
+      setRunning({ plan, setups, at: 0, trial: createTrial() });
     } catch (error) {
       setMessage(`Could not start: ${String(error)}`);
     } finally {
@@ -94,8 +111,12 @@ export default function TrialScreen() {
             />
           ))}
           <ThemedText>Start</ThemedText>
-          <TrialButton label="Quick check, 3 minutes" onPress={() => start(QUICK)} />
-          <TrialButton label="One-hour trial" onPress={() => start(HOUR)} />
+          <TrialButton label="Quick check, 3 minutes" onPress={() => start(QUICK, [quality])} />
+          <TrialButton
+            label="4K smoothness test, 4 minutes"
+            onPress={() => start(SMOOTHNESS, SMOOTHNESS_SETUPS)}
+          />
+          <TrialButton label="One-hour trial" onPress={() => start(HOUR, [quality])} />
           {message !== '' && <ThemedText accessibilityLiveRegion="polite">{message}</ThemedText>}
           {refused && <TrialButton label="Open settings" onPress={() => Linking.openSettings()} />}
           {trials.map((trial) => (

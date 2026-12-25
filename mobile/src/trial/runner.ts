@@ -185,7 +185,8 @@ export class TrialRunner {
           `${info.width}x${info.height} turned ${info.rotation}, ${info.videoType}, ` +
           `${info.hasSound ? 'sound' : 'NO SOUND'}, ${(info.bytes / 1e6).toFixed(0)} MB, ` +
           `${((info.bytes * 8) / info.seconds / 1e6).toFixed(0)} megabits/s, ` +
-          `${info.framesPerSecond.toFixed(1)} frames/s, longest gap ${info.longestGapMs.toFixed(0)} ms, ${info.unevenPictures} uneven`,
+          `${info.framesPerSecond.toFixed(1)} frames/s, longest gap ${info.longestGapMs.toFixed(0)} ms, ${info.unevenPictures} uneven, ` +
+          `${info.unevenInFirstSecond} of them in the first second`,
       );
     } catch (error) {
       if (!active.stuck) this.failures += 1;

@@ -39,7 +39,7 @@ const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 beforeEach(async () => {
   jest.useFakeTimers();
   await render(
-    <TrialSession plan={plan} quality={QUALITIES[0]} trial={{} as Trial} onDone={() => {}} />,
+    <TrialSession plan={plan} quality={QUALITIES[0]} trial={{} as Trial} part={1} onDone={() => {}} />,
   );
   await fireEvent.press(screen.getByText('Lock'));
 });

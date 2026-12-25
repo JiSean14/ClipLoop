@@ -54,7 +54,7 @@ function pretendPhone() {
     readClip: async (clip) => ({
       seconds: secondsOf.get(clip) ?? 0, width: 1920, height: 1080, rotation: 90,
       videoType: 'video/avc', hasSound: true, bytes: 15e6,
-      framesPerSecond: 30, longestGapMs: 33, unevenPictures: 2,
+      framesPerSecond: 30, longestGapMs: 33, unevenPictures: 2, unevenInFirstSecond: 1,
     }),
     log: (line) => lines.push(line),
   };
@@ -71,7 +71,7 @@ test('a full hour saves 12 clips and writes a summary', async () => {
   expect(runner.getSnapshot()).toMatchObject({ savedClips: 12, done: true });
   expect(log()).toContain('Saved 12 of 12 clips, 0 failed, 0 stuck');
   expect(log()).toContain('Lengths: 15.0 to 15.0 s');
-  expect(log()).toContain('8 megabits/s, 30.0 frames/s, longest gap 33 ms, 2 uneven');
+  expect(log()).toContain('8 megabits/s, 30.0 frames/s, longest gap 33 ms, 2 uneven, 1 of them in the first second');
 });
 
 test('one failed clip does not end the session', async () => {

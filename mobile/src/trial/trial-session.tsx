@@ -3,12 +3,12 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Camera, useVideoOutput, type Constraint } from 'react-native-vision-camera';
+import { Camera, useCamera, useVideoOutput, type CameraProps, type Constraint } from 'react-native-vision-camera';
 
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Spacing } from '@/constants/theme';
 import type { Quality } from '@/recording/quality';
-import type { PauseReason, Plan } from '@/recording/session';
+import type { EndReason, PauseReason, Plan } from '@/recording/session';
 import type { Trial } from './files';
 import { LockCover } from './lock-cover';
 import { realPhone } from './phone';
@@ -24,25 +24,26 @@ const PAUSED: Record<PauseReason, string> = {
   heat: 'Your phone is too hot. Let it cool, then tap Resume.',
 };
 
-type Props = { plan: Plan; quality: Quality; trial: Trial; onDone: () => void };
+type Props = { plan: Plan; quality: Quality; trial: Trial; part: number; onDone: (reason: EndReason) => void };
 
-export function TrialSession({ plan, quality, trial, onDone }: Props) {
+export function TrialSession({ plan, quality, trial, part, onDone }: Props) {
   useKeepAwake();
   const output = useVideoOutput({
     targetResolution: quality.size,
+    targetBitRate: quality.bitsPerSecond,
     enableAudio: true,
   });
-  // On Android the camera settles stabilisation before frame rate, so asking for both could
-  // turn 60 into 30. Only ask for it at 30, so each result shows one thing.
-  const constraints: Constraint[] =
-    quality.fps > 30
-      ? [{ fps: quality.fps }, { videoStabilizationMode: 'off' }]
-      : [{ fps: quality.fps }, { videoStabilizationMode: 'standard' }];
-  const [runner] = useState(() => new TrialRunner(realPhone(output, trial), plan, quality));
+  const constraints: Constraint[] = [
+    { fps: quality.fps },
+    { videoStabilizationMode: quality.stabilise ? 'standard' : 'off' },
+  ];
+  const [runner] = useState(() => new TrialRunner(realPhone(output, trial, part), plan, quality));
   const snapshot = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
   const { dimmed, cameraOn, done } = snapshot;
   const [lockOn, setLockOn] = useState(false);
-  const { kind } = snapshot.session.phase;
+  const { phase } = snapshot.session;
+  const { kind } = phase;
+  const endReason = phase.kind === 'finished' ? phase.reason : null;
   // A paused session needs its Resume button, so the lock waits until recording goes on.
   const locked = lockOn && (kind === 'waiting' || kind === 'recording');
 
@@ -64,8 +65,8 @@ export function TrialSession({ plan, quality, trial, onDone }: Props) {
   }, [dimmed, runner]);
 
   useEffect(() => {
-    if (done) onDone();
-  }, [done, onDone]);
+    if (done && endReason) onDone(endReason);
+  }, [done, endReason, onDone]);
 
   const unlock = () => {
     setLockOn(false);
@@ -77,27 +78,30 @@ export function TrialSession({ plan, quality, trial, onDone }: Props) {
     runner.note('Locked');
   };
 
+  const camera: CameraProps = {
+    device: 'back',
+    isActive: cameraOn,
+    outputs: [output],
+    constraints,
+    onSessionConfigSelected: (config) =>
+      runner.note(
+        `Asked the camera for up to ${config.selectedFPS ?? '?'} frames/s, ` +
+          `stabilisation ${config.selectedVideoStabilizationMode ?? 'none'}`,
+      ),
+    onStarted: () => runner.note('Camera on'),
+    onStopped: () => runner.note('Camera off'),
+    onError: (error) => runner.note(`Camera error: ${error.message}`),
+    onInterruptionStarted: (reason) => runner.note(`Camera interrupted: ${reason}`),
+    onInterruptionEnded: () => runner.note('Camera interruption ended'),
+  };
+
   return (
     <View style={styles.screen}>
-      <Camera
-        style={StyleSheet.absoluteFill}
-        device="back"
-        isActive={cameraOn}
-        outputs={[output]}
-        constraints={constraints}
-        onSessionConfigSelected={(config) =>
-          runner.note(
-            `Asked the camera for up to ${config.selectedFPS ?? '?'} frames/s, ` +
-              `stabilisation ${config.selectedVideoStabilizationMode ?? 'none'}`,
-          )
-        }
-        resizeMode="contain"
-        onStarted={() => runner.note('Camera on')}
-        onStopped={() => runner.note('Camera off')}
-        onError={(error) => runner.note(`Camera error: ${error.message}`)}
-        onInterruptionStarted={(reason) => runner.note(`Camera interrupted: ${reason}`)}
-        onInterruptionEnded={() => runner.note('Camera interruption ended')}
-      />
+      {quality.preview ? (
+        <Camera {...camera} style={StyleSheet.absoluteFill} resizeMode="contain" />
+      ) : (
+        <CameraWithoutPreview {...camera} />
+      )}
       {dimmed && (
         <Pressable
           accessibilityRole="button"
@@ -113,6 +117,11 @@ export function TrialSession({ plan, quality, trial, onDone }: Props) {
       {locked && <LockCover onUnlock={unlock} />}
     </View>
   );
+}
+
+function CameraWithoutPreview(props: CameraProps) {
+  useCamera(props);
+  return null;
 }
 
 function Status({ snapshot, locked }: { snapshot: Snapshot; locked: boolean }) {

@@ -23,6 +23,7 @@ export type ClipInfo = {
   longestGapMs: number;
   /** Pictures shown for much longer or shorter than usual. Many of them look choppy. */
   unevenPictures: number;
+  unevenInFirstSecond: number;
 };
 
 type VideoToolsModule = {

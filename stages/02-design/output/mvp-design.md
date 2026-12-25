@@ -1,8 +1,8 @@
 # Design: mvp
 
-Status: draft. Step 1 only, waiting for the user to approve the screens and flow.
+Status: flow approved by the user on 25 December 2026. Detailed screens waiting for approval.
 
-From the [approved brief](../../01-shape/output/mvp-brief.md).
+From the [approved brief](../../01-shape/output/mvp-brief.md). Drawings of every screen: [mvp-screens.png](mvp-screens.png), made from `mvp-screens.html`. If a drawing and this file disagree, this file wins.
 
 ## Screens
 
@@ -16,7 +16,7 @@ Three tabs: **Record**, **Sessions**, **Account**.
 | 4 | Clip preview | Play one clip, select or delete it | A clip on 3 |
 | 5 | Reel | Stitch the clips, watch the result, save or share | "Export all as reel" on 3 |
 | 6 | Sessions | Past sessions, and the storage each one uses | Sessions tab |
-| 7 | Sign in | Create an account or sign in | See the proposals below |
+| 7 | Sign in | Create an account or sign in | Second session, or Get minutes |
 | 8 | Get minutes | Watch an ad, buy a pack, subscribe, restore purchases | Minutes left on 1, or Account |
 | 9 | Account | Minutes and renewal date, subscription, privacy policy, sign out, delete account | Account tab |
 
@@ -26,9 +26,187 @@ Record setup → Recording → Session clips → save selected clips, or make a 
 
 First run opens on Record setup with sensible defaults and no tutorial. Camera and microphone access are asked for on the first Start, and photo access on the first save.
 
-## Proposals to confirm
+## Approved choices
 
 1. **Session length is a setting.** The expected number of clips cannot be worked out without it. Default 1 hour, with "Until I stop" as a choice, which shows clips per hour instead.
 2. **The first session needs no sign-in.** Sign-in is asked for before the second session. People see the app work first, and Apple's review rules discourage forcing sign-in before an app can be used.
 3. **The screen dims between clips** to save battery and heat, with the countdown still readable. A tap brings it back.
 4. **Ads appear only on Get minutes,** when the user chooses one. Never during or right after recording.
+
+## Rules behind the screens
+
+- **Interval gap** is measured from the start of one clip to the start of the next. 15 seconds every 5 minutes for 1 hour is 12 clips, or 3 minutes.
+- **Choices.** Clip duration: 5, 10, 15, 30 or 60 seconds. Interval gap: 30 seconds, 1, 2, 5, 10 or 15 minutes. Session length: 15 or 30 minutes, 1, 1.5, 2 or 3 hours, or until I stop. Defaults: 15 seconds, 5 minutes, 1 hour. The last choices are remembered.
+- The gap must be at least 15 seconds longer than the clip. A longer clip moves the gap up to the next choice that fits, and the summary changes with it.
+- **Minutes.** A session can start with any minutes left, and always finishes. The balance stops at zero and never goes below. First-session minutes count once the person signs in.
+- **Pause** ends the current clip early and keeps it. Resume carries on the countdown. Paused time does not count towards the session length.
+- **Saved means saved.** Each clip is stored as soon as it ends, so a crash loses at most the clip being recorded.
+- Clips live inside the app until saved to the phone's gallery. Deleting the app deletes them.
+
+## Screens in detail
+
+### 1. Record setup
+
+Camera preview in a rounded frame with a flip-camera button. Below it, three labeled sliders with stops and the value on the right, then the summary, then the main button. The minutes pill at the top right opens Get minutes.
+
+- Summary: "**12 clips** · 3 min of video", "About 180 MB instead of 3.6 GB". With "Until I stop": "**12 clips an hour**". The size is worked out from the real recording quality; the drawing's numbers are examples.
+- Main button: "Start session". Pill: "10 min left".
+
+| State | Shows |
+|---|---|
+| Before camera access | Frame with a camera icon and "Your camera preview will show here" |
+| Access refused | "Clipterval needs the camera and microphone to record." Button "Open settings". Start is off |
+| Microphone only refused | "Clips will have no sound." Start still works |
+| Uses more than is left | "This session uses 3 min. You have 1 min left, and it will still finish." |
+| No minutes left | Main button becomes "Get more minutes" |
+| Not enough storage | "Not enough space for this session. Free up 200 MB or choose fewer clips." Start is off |
+| Battery below 20%, not charging | "Low battery. Plug in for long sessions." Start still works |
+| Offline | Works with the last known balance. No message |
+
+### 2. Recording
+
+Framed camera on top, solid near-black panel below with one large number, one line of status, and Pause and Stop side by side. No tabs, no other controls. Works upright and sideways; the direction is fixed when the session starts.
+
+| State | Large number | Status line |
+|---|---|---|
+| Getting ready | 10, counting down | "First clip starts in" |
+| Recording | Seconds left in the clip | Record-color pill with a dot: "Recording clip 3 of 12". The frame gets a record-color border |
+| Waiting | Time to next clip, "4:32" | "Next clip in", "3 of 12 saved" |
+| Waiting, after 10 seconds | Same, on a black screen at low brightness, no preview | "Tap to brighten". Brightens by itself when a clip starts |
+| Paused | "Paused" | "3 clips saved". Pause becomes Resume |
+| Call or app left | "Paused" | "Paused because the app was interrupted." |
+| Too hot | "Paused" | "Your phone is too hot. Let it cool, then tap Resume." |
+| Storage full | Session ends | On Session clips: "Session ended early because your phone is full. 7 clips are saved." |
+
+"Recording clip 3" leaves out the total with "Until I stop". Stop asks: "End this session? Your 3 clips are saved." with "End session" and "Keep recording". A finished session opens Session clips by itself. The status is never shown by color alone.
+
+### 3. Session clips
+
+Title is the date and time, "Thu 25 Dec, 9:00 AM", with "12 clips · 3 min · 180 MB" under it. Equal two-column grid: thumbnail, checkbox at the top right, start time in bold and length below. Tapping the checkbox selects, tapping the thumbnail opens the preview. "Select all" at the top becomes "Clear". The toolbar sits below the grid and never covers a clip.
+
+- Main button: "Save 5 to Photos" on iPhone, "Save 5 to Gallery" on Android. Off, reading "Select clips to save", when none are selected.
+- Second button: "Export all as reel". Delete icon when clips are selected: "Delete 5 clips? This can't be undone."
+- After saving: "5 clips saved. Delete them from Clipterval to free up 75 MB?" with "Delete copies" and "Keep". Kept clips show "Saved".
+
+| State | Shows |
+|---|---|
+| Loading | Grey cards in the grid |
+| Empty | "No clips in this session." Button "Record again" |
+| Photo access refused | "Allow photo access to save your clips." Button "Open settings" |
+| Saving fails part way | "3 of 5 clips saved. Your phone is full." The unsaved clips stay selected |
+| Ended by a crash | "This session ended early. 5 clips are saved." |
+
+### 4. Clip preview
+
+Full-screen player with time, length, Select and Delete. Swipe, or use the previous and next buttons, to move between clips. If a clip cannot play: "This clip can't be played." with Delete.
+
+### 5. Reel
+
+Clips in time order, straight cuts, original sound, no watermark.
+
+| State | Shows |
+|---|---|
+| Making | Progress with "Making your reel, 40%", "Keep the app open", and Cancel |
+| Ready | Player, "Save to Photos" or "Save to Gallery", and "Share" |
+| Failed | "Your reel couldn't be made. Your clips are safe." Button "Try again" |
+| Not enough storage | "Free up 200 MB to make this reel." |
+
+### 6. Sessions
+
+List of cards, newest first: thumbnail, date, clip count, length, size. The total used shows at the top: "Clipterval is using 540 MB". Swipe or the card's menu deletes a session, after asking. Empty: "No sessions yet. Your clips will show up here." Button "Record your first session".
+
+### 7. Sign in
+
+Sheet: "Sign in to keep recording. Your account keeps your minutes and purchases. Your videos stay on this phone." Buttons: Continue with Apple, Continue with Google, Continue with email (a 6-digit code). "Not now" closes it; saved clips stay usable. Offline: "Connect to the internet to sign in." Wrong code: "That code didn't work. Check it or send a new one."
+
+### 8. Get minutes
+
+Balance at the top: "4 min left", "10 free minutes come back on 1 January". Then three cards.
+
+- "Watch an ad": "+3 min · 5 left this month".
+- "60-minute pack": price, "Never expires".
+- "Unlimited": monthly and yearly prices, "No limit, no ads". Below it: "Renews automatically until you cancel in your App Store settings", or Google Play.
+- "Restore purchases", Terms and Privacy at the bottom. Prices come from the store in the person's own currency.
+
+| State | Shows |
+|---|---|
+| Ad closed early | "Watch to the end to get your minutes." |
+| No ad available | "No ads right now. Try again later." |
+| No ads left this month | "No ads left until 1 January." |
+| Payment cancelled | Returns to the screen, no message |
+| Payment failed | "The payment didn't go through. You weren't charged." |
+| Payment waiting for approval | "Waiting for approval. Your minutes will appear when it's done." |
+| Offline | "Connect to the internet to get more minutes." |
+| Subscribed | "Unlimited" with the renewal date and "Manage subscription". No ads or packs |
+
+### 9. Account
+
+Minutes left and renewal date, Get minutes, Manage subscription, Restore purchases, Privacy policy, Terms, Contact support, Sign out, Delete account. Signed out: the sign-in buttons, plus the privacy, terms and support links.
+
+Delete account: "Delete your account? You'll lose your remaining minutes. Clips on this phone are not deleted." A subscriber also sees "Cancel your subscription in the store first, or you'll still be charged."
+
+## iPhone and Android
+
+- Tabs, sheets, alerts, menus and sliders use each platform's own component. Android's back button on Recording asks the same question as Stop.
+- "Photos" on iPhone, "Gallery" on Android. Times follow the phone's 12 or 24-hour setting.
+
+## Look
+
+System font on both platforms. It scales with the user's text size and needs no download, so Inter is not used. New theme values:
+
+| Value | Light | Dark | Used for |
+|---|---|---|---|
+| `text` | `#1B1213` | `#FAFAFA` | Text, main button fill |
+| `background` | `#FAFAFA` | `#120C0D` | Screens |
+| `backgroundElement` | `#FFFFFF` | `#231A1B` | Cards |
+| `backgroundSelected` | `#EBECE7` | `#372B2D` | Pills, icon buttons, selected items |
+| `textSecondary` | `#5F5758` | `#B8AEAF` | Second lines |
+| `border` | `#8A8283` | `#857A7C` | Checkboxes and controls |
+| `record` | `#C93A1B` | `#FF7A5C` | Recording states only |
+| `onRecord` | `#FFFFFF` | `#1B1213` | Text on `record` |
+| `panel` | `#1B1213` | `#1B1213` | Recording screen, with dark-mode text and record colors |
+
+Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12 small, 20 cards, 28 camera frame, full for pills. Touch targets: at least 48, Pause and Stop at least 64 high. Countdown: 72, tabular digits.
+
+**Accessibility.** At the largest text size, screens scroll, the grid becomes one column, and the main button stays reachable. The screen reader announces the start and end of each clip and the last 10 seconds before one, not every second. Sliders can be adjusted by a screen reader. Main buttons sit in the lower half. With reduced motion on, nothing pulses.
+
+## Acceptance checks
+
+1. On a fresh install, the first screen is Record setup with 15 seconds, 5 minutes and 1 hour, and no permission question appears.
+2. The summary reads 12 clips and 3 min. Changing the gap to 10 minutes makes it 6 clips.
+3. Choosing 60-second clips with a 30-second gap moves the gap to 2 minutes.
+4. The first Start asks for camera and microphone. Refusing the camera shows "Open settings".
+5. A session of 15 seconds, 30 seconds and 15 minutes saves 30 clips, each 14 to 16 seconds long.
+6. While recording, the screen shows a red pill with the words "Recording clip" and its number. While waiting, it shows the time to the next clip.
+7. Ten seconds into a wait, the preview goes black and the countdown stays. A tap brings the preview back, and it returns by itself for the next clip.
+8. The countdown can be read from 3 meters away, dimmed and bright.
+9. Pausing during a clip keeps the shorter clip. Resume continues the countdown from where it stopped.
+10. A phone call during a session pauses it, and clips recorded before the call are in Session clips.
+11. Closing the app by force during a session, then reopening it, shows the clips saved so far.
+12. A one-hour session at the default settings ends by itself with 12 clips on an iPhone and on an Android phone.
+13. "Select all" ticks every clip, and "Clear" unticks them. The button shows the number selected.
+14. Saving 3 clips puts exactly those 3 in Photos or Gallery, and photo access is first asked for then.
+15. Choosing "Delete copies" after saving lowers the storage shown on Sessions, and the clips remain in the phone's gallery.
+16. "Export all as reel" makes one video with every clip in time order, with sound, that plays in the phone's gallery.
+17. The first session runs without signing in. Starting a second one opens Sign in, and "Not now" still lets the person view and save clips.
+18. Signing in works with Apple, Google and an email code on each platform that offers them.
+19. A new account shows 10 minutes less the first session's clips. The balance falls by clip time, not session time.
+20. A session started with 1 minute left and 3 minutes of clips finishes, and the balance then shows 0.
+21. With 0 minutes, the main button reads "Get more minutes".
+22. Watching an ad to the end adds 3 minutes. Closing it early adds none. After the fifth in a month, the card is off.
+23. A test purchase of the pack adds 60 minutes. A test subscription shows "Unlimited", and no ad card appears.
+24. Signing in on a second phone shows the same minutes and subscription, and none of the first phone's videos.
+25. "Delete account" removes the account, signs out, and leaves the clips on the phone.
+26. In airplane mode, a signed-in person can record, review, save and make a reel.
+27. At the largest system text size, every button can be reached and no text is cut off.
+28. With VoiceOver or TalkBack, a person can start a session, stop it, select a clip and save it.
+29. Every screen can be read in light and dark mode.
+30. No ad appears anywhere except after tapping "Watch an ad".
+
+## For 03-architecture
+
+- How recording, storage and heat hold up over an hour, tested first on real phones.
+- Counting minutes offline, and stopping repeat first sessions by reinstalling.
+- Whether ads need a tracking question on iPhone or a consent form in some countries.
+- Whether Apple allows sign-in to be required for buying minutes.
+- Turning the reel, ads and each package on or off, and leaving them out of a build.

@@ -2,10 +2,11 @@
 
 Filled in once by `setup`. Every stage treats this as fixed.
 
-- **What it does:** ClipLoop records short video clips automatically at set intervals, so creators can film long activities without filling their phone or editing one huge file.
+- **Name:** IntervalCam, chosen by the user on 25 December 2026. See the open question below before renaming anything.
+- **What it does:** Records short video clips automatically at set intervals, so creators can film long activities without filling their phone or editing one huge file.
 - **Who it is for:** Content creators filming long activities such as yoga classes, podcasts and events. Today they record everything and are left with massive unedited files and a full phone.
-- **Business model:** Freemium. 30 free minutes of recording, then pay for extra hours or a sign-up package, or watch ads to earn more minutes.
-- **Accounts, server, sync:** No. Data stays on the phone (setup default; the user left this question unanswered).
+- **Business model:** Freemium. 30 free minutes a month, counting only recorded clip time and not the gaps between clips. After that, pay for extra hours or a sign-up package, or watch ads to earn more minutes.
+- **Accounts, server, sync:** User accounts and a server are in the first version, by the user's decision. What the server stores is not decided, including whether videos ever leave the phone.
 - **Look:** Minimalist, distraction-free and high contrast, readable outdoors or across a yoga studio. Soft rounded cards, intuitive icons, clean type. Neutral palette in light and dark, with one warm accent for record states (coral red or vibrant emerald, not chosen yet). No disliked app was named. References:
   - [Pet camera app](https://dribbble.com/shots/26125776-Pet-Camera-Mobile-iOS-App-Design): seen in the user's screenshots.
     - Colors: warm cream `#F0E6DA`, charcoal `#444444`, sage green `#6D9A84`. Fonts: Days One for headings, Inter for text.
@@ -35,6 +36,5 @@ Recorded as given, as raw input for `mvp`. The scope is decided in [01-shape](..
 
 ## Open questions
 
-- The name: the user also offered "IntervalCam", and an Apple TV app called ClipLoop is already on the App Store.
-- Whether the 30 free minutes count recorded clip time or the whole session, and whether they renew.
-- With no accounts, how paid hours and used free minutes survive a reinstall or a new phone.
+- The name: other apps already use both ClipLoop and IntervalCam. The repository and `mobile/` still say ClipLoop until the user confirms.
+- What the server stores: only the account, minutes and purchases, or the videos too.

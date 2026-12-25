@@ -92,7 +92,6 @@ A cover on top shows a frame from the session, "Thursday 25 Dec", "9:00 AM · 12
 
 Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a pattern: one wide and two narrow, two narrow and one wide, then two. Leftover clips share the last row. Every tile is the same height. Tiles may be as narrow as 72 on the smallest phones. Each has its start time at the bottom left and a round checkbox at the top right; clips cut short also show their length. Tapping the checkbox selects, tapping elsewhere opens the preview. The toolbar floats over the bottom edge, and the list scrolls clear of it.
 
-- Main button: "Save 5 to Photos" on iPhone, "Save 5 to Gallery" on Android. Off, reading "Select clips to save", when none are selected.
 - Heading "Select clips to compile" with "Select all". With nothing selected, the floating bar shows "Suggested edit". Once a clip is selected, it shows "Compile 2", "Save 2" and a delete icon instead: "Delete 5 clips? This can't be undone."
 - After saving: "5 clips saved. Delete them from Clipterval to free up 75 MB?" with "Delete copies" and "Keep". Kept clips show "Saved".
 
@@ -150,7 +149,7 @@ Three parts on one scrolling screen, in the style of the user's camera roll refe
 
 - **Sessions.** Heading with "4 sessions · 540 MB" and "All". A large cover card for the newest session: a frame from it, "Thursday 25 Dec", time, length, size and "12 clips". Older sessions show as cards stacked behind it, with page dots below. Swiping moves between the 10 newest, tapping opens Session clips.
 - **Make a reel.** One card, "Suggested edit", for the session on the front cover. "From 24 December" changes as the cover is swiped.
-- **Recent clips.** "Select" lets the user pick clips, from more than one session if they like, then "Compile", "Save" or delete them. Heading with the number of clips and "Select". The same mosaic as Session clips, newest first, with clips from every session. "Select" shows the checkboxes and the Session clips toolbar, without the reel button. A floating bar filters by Week, Month or All, and the list scrolls clear of it, so the last clip is never hidden.
+- **Recent clips.** "Select" lets the user pick clips, from more than one session if they like, then "Compile", "Save" or delete them. The heading shows the number of clips. The same mosaic as Session clips, newest first, with clips from every session. "Select" shows the checkboxes and the Session clips toolbar, without the reel button. A floating bar filters by Week, Month or All, and the list scrolls clear of it, so the last clip is never hidden.
 
 "All" opens a plain list of every session with thumbnail, date, clip count, length and size. A session is deleted from there, after asking.
 

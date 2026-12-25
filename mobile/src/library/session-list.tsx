@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { Still } from '@/components/still';
@@ -16,6 +16,7 @@ type Props = { session: SessionSummary; onPress: () => void; right?: ReactNode }
 /** One session as a line, in "All sessions" and when moving clips. */
 export function SessionLine({ session, onPress, right }: Props) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   const time = timeOfDay(session.date, useHour24());
   const details = [
     ...(session.name ? [longDate(session.date)] : []),
@@ -26,9 +27,12 @@ export function SessionLine({ session, onPress, right }: Props) {
   return (
     <Card style={styles.card}>
       <Pressable accessibilityRole="button" onPress={onPress} style={styles.main}>
-        <View style={[styles.picture, { backgroundColor: theme.backgroundSelected }]}>
-          {session.cover && <Still clip={session.cover} />}
-        </View>
+        {/* With large text the words need its room. */}
+        {fontScale <= 1.5 && (
+          <View style={[styles.picture, { backgroundColor: theme.backgroundSelected }]}>
+            {session.cover && <Still clip={session.cover} />}
+          </View>
+        )}
         <View style={styles.words}>
           <ThemedText type="strong">{sessionTitle(session)}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">

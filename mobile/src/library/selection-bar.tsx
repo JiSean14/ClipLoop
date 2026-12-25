@@ -101,7 +101,7 @@ function Action({ icon: Icon, label, disabled = false, onPress }: ActionProps) {
       onPress={onPress}
       style={({ pressed }) => [styles.action, (pressed || disabled) && styles.faded]}>
       <Icon size={20} color={theme.text} />
-      <ThemedText type="small" maxFontSizeMultiplier={1.5} numberOfLines={1}>
+      <ThemedText type="small" maxFontSizeMultiplier={1.4} numberOfLines={2} style={styles.label}>
         {label}
       </ThemedText>
     </Pressable>
@@ -123,5 +123,6 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   action: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: Spacing.half },
+  label: { textAlign: 'center' },
   faded: { opacity: 0.5 },
 });

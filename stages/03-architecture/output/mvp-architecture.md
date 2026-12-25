@@ -67,6 +67,7 @@ The guest option changes the approved design. `ux-designer` should update these,
 
 **Other changes**
 
+- **Recording quality:** the user requires full camera quality. Record setup needs a quality choice, and its sizes, "About 180 MB instead of 3.6 GB", change with it.
 - **Recording (2):** "End this session?" is drawn by the app, not the phone, so it turns with the controls when the phone is sideways.
 - **Minutes** are rounded up, so 0 always means 0.
 - **Checks:** 17 changes (the new button). 21 also applies to guests. **Add:** a guest gets 5 minutes; signing in after using 3 shows 7; a guest can buy a pack and keeps it after signing in.
@@ -293,7 +294,11 @@ The biggest risk, so it is piece 1. The reading below is from the packages' sour
 
 - **Camera package.** `expo-camera` 58 was the first choice. Its Android code never tells the video recorder how the phone is held, so check 47 would fail with rotation lock on. It also reports no interruptions. `react-native-vision-camera` 5 does both. Cost: two helper packages, and Expo Go no longer runs the app.
 - **Rotation.** The app's screens stay upright. The phone's own sensor sets each clip's direction when the clip starts, and turns the camera controls and every panel or question opened from them. On iOS 27 the system can ignore a screen lock when the app is resized, so layouts use the space they have.
-- **Quality.** 1080p, 30 frames a second, H.264, about 8 megabits a second: roughly 60 MB per minute of video. This matches the design's 180 MB for 3 minutes. Estimates switch to the real average once clips exist.
+- **Quality.** Set by the user on 25 December 2026: the app is for content creators, so video must be as smooth and sharp as the phone's own camera gives, and an export is never lower quality than the clip.
+  - **Recording:** no data limit of our own. The phone uses its maker's setting for the chosen size. Piece 1 tries 1080p and 4K at 30 and 60 frames a second, with stabilisation. The choices and the default are decided from those results, together with the user.
+  - **Saving a clip** copies the file unchanged. "Rotate" changes only the note that says which way is up.
+  - **Reels:** pieces are copied unchanged where the phone allows. A cut in the middle of a clip, a turned clip or black bars must be encoded again. That happens once, from the original clips, at the highest size and frame rate among them and at least their data rate. It is not an identical copy, so piece 9 compares it with the originals by measurement and by eye.
+  - **Space estimates** come from measured sizes. The older figure of 60 MB a minute is too low.
 - **Timing.** A pure state machine decides what happens next from the clock, not by counting ticks, so small delays do not add up. The recorder's own limit ends each clip.
 - **Heat.** When the screen goes black, the camera is switched off and restarts 3 seconds before the next clip. A tap to brighten turns it on again. Gaps too short for this keep it on. The app watches the phone's heat level and pauses at "serious", before the system stops the camera.
 - **Staying alive.** The screen is kept awake. Neither phone system lets a normal app start filming in the background, so leaving the app pauses the session. On Android the package reports camera errors, not calls, so leaving the app is watched for separately. Piece 1 tries a call during a clip and one while the camera is off.

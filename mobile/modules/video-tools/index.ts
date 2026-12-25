@@ -18,6 +18,9 @@ export type ClipInfo = {
   rotation: number;
   videoType: string;
   hasSound: boolean;
+  framesPerSecond: number;
+  /** The longest a single picture stays on screen. About 33 at 30 frames a second. */
+  longestGapMs: number;
 };
 
 type VideoToolsModule = {

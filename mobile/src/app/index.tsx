@@ -7,6 +7,7 @@ import { useCameraPermission, useMicrophonePermission } from 'react-native-visio
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { QUALITIES, type Quality } from '@/recording/quality';
 import type { Plan } from '@/recording/session';
 import { allTrials, createTrial, deleteAllTrials, type Trial } from '@/trial/files';
 import { bytesNeeded } from '@/trial/runner';
@@ -22,7 +23,10 @@ const QUICK: Plan = { clipMs: 5_000, gapMs: 30_000, sessionMs: 3 * MINUTE };
 export default function TrialScreen() {
   const camera = useCameraPermission();
   const microphone = useMicrophonePermission();
-  const [running, setRunning] = useState<{ plan: Plan; trial: Trial } | null>(null);
+  const [running, setRunning] = useState<{ plan: Plan; quality: Quality; trial: Trial } | null>(
+    null,
+  );
+  const [quality, setQuality] = useState<Quality>(QUALITIES[0]);
   const [trials, setTrials] = useState(allTrials);
   const [message, setMessage] = useState('');
   const [refused, setRefused] = useState(false);
@@ -47,12 +51,13 @@ export default function TrialScreen() {
         setMessage('The trial needs the camera and the microphone.');
         return;
       }
-      if (Paths.availableDiskSpace < bytesNeeded(plan)) {
-        setMessage(`Free up ${(bytesNeeded(plan) / 1e9).toFixed(1)} GB first.`);
+      const needed = bytesNeeded(plan, quality);
+      if (Paths.availableDiskSpace < needed) {
+        setMessage(`Free up ${(needed / 1e9).toFixed(1)} GB first.`);
         return;
       }
       setMessage('');
-      setRunning({ plan, trial: createTrial() });
+      setRunning({ plan, quality, trial: createTrial() });
     } catch (error) {
       setMessage(`Could not start: ${String(error)}`);
     } finally {
@@ -79,6 +84,16 @@ export default function TrialScreen() {
       <SafeAreaView style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content}>
           <ThemedText type="subtitle">Recording trial</ThemedText>
+          <ThemedText>Quality</ThemedText>
+          {QUALITIES.map((choice) => (
+            <TrialButton
+              key={choice.label}
+              label={choice === quality ? `✓ ${choice.label}` : choice.label}
+              selected={choice === quality}
+              onPress={() => setQuality(choice)}
+            />
+          ))}
+          <ThemedText>Start</ThemedText>
           <TrialButton label="Quick check, 3 minutes" onPress={() => start(QUICK)} />
           <TrialButton label="One-hour trial" onPress={() => start(HOUR)} />
           {message !== '' && <ThemedText accessibilityLiveRegion="polite">{message}</ThemedText>}

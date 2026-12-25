@@ -46,9 +46,13 @@ class VideoToolsModule : Module() {
       try {
         retriever.setDataSource(path)
         extractor.setDataSource(path)
-        val types = (0 until extractor.trackCount).mapNotNull {
-          extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)
+        val types = (0 until extractor.trackCount).map {
+          extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME) ?: ""
         }
+        val videoTrack = types.indexOfFirst { it.startsWith("video/") }
+        check(videoTrack >= 0) { "The file has no picture" }
+        val times = frameTimes(extractor, videoTrack)
+        check(times.size > 1) { "The video is incomplete" }
         fun number(key: Int) = retriever.extractMetadata(key)?.toDoubleOrNull()
           ?: throw IllegalStateException("The video is incomplete")
 
@@ -57,7 +61,9 @@ class VideoToolsModule : Module() {
           "width" to number(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH),
           "height" to number(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT),
           "rotation" to number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION),
-          "videoType" to (types.firstOrNull { it.startsWith("video/") } ?: "none"),
+          "videoType" to types[videoTrack],
+          "framesPerSecond" to (times.size - 1) * 1_000_000.0 / (times.last() - times.first()),
+          "longestGapMs" to times.zipWithNext { a, b -> b - a }.max() / 1000.0,
           "hasSound" to types.any { it.startsWith("audio/") }
         )
       } finally {
@@ -65,6 +71,17 @@ class VideoToolsModule : Module() {
         extractor.release()
       }
     }
+  }
+
+  /** When each picture is shown, in microseconds. Uneven steps look choppy. */
+  private fun frameTimes(extractor: MediaExtractor, track: Int): List<Long> {
+    val times = mutableListOf<Long>()
+    extractor.selectTrack(track)
+    while (extractor.sampleTime >= 0) {
+      times.add(extractor.sampleTime)
+      extractor.advance()
+    }
+    return times.sorted()
   }
 
   private fun heat(): String {

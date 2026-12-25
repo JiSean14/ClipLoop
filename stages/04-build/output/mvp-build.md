@@ -53,6 +53,7 @@ Status: 3-minute check passed on an Honor X9d. Rotation works with rotation lock
 | 25 December 2026 | Honor X9d | Quick check, 6 clips of 5 s every 30 s | 6 of 6 saved, all 5.0 s, H.264 with sound, 0.1 to 0.3 s late. Camera went off and on between clips each time. Battery 98% throughout, hottest 30 C. 41 MB |
 | 25 December 2026 | Honor X9d | Quick check, phone sideways | 6 of 6 saved, all 5.0 s, up to 0.2 s late. Clip 1 sideways one way, clips 2 to 6 the other way. Leaving the app paused it, and Resume carried on the countdown correctly. Hottest 33 C. 40 MB |
 
+- **Quality is not settled:** both checks used 1080p at 30 frames with a limit of 8 megabits a second. On 25 December 2026 the user required full camera quality, so the limit is gone, stabilisation is on, and the trial offers 1080p and 4K at 30 and 60 frames. The report now shows frames a second, the longest gap between pictures, and megabits a second. The one-hour trial waits until a quality is chosen.
 - **Size is above plan:** about 82 MB a minute, against 60 planned. The clips were short, so measure again on the hour before changing the storage estimates.
 - **Rotation works on Android:** upright and both sideways directions were detected with rotation lock on, and the direction changed between two clips. The user confirmed on 25 December 2026 that the clips look right in the gallery. First evidence for checks 45 to 47.
 

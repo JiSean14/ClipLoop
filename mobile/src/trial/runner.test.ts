@@ -1,4 +1,5 @@
 import type { PhoneReading } from '@/modules/video-tools';
+import { QUALITIES } from '@/recording/quality';
 import type { Plan } from '@/recording/session';
 import { TrialRunner, type Phone, type Recording } from './runner';
 
@@ -53,6 +54,7 @@ function pretendPhone() {
     readClip: async (clip) => ({
       seconds: secondsOf.get(clip) ?? 0, width: 1920, height: 1080, rotation: 90,
       videoType: 'video/avc', hasSound: true, bytes: 15e6,
+      framesPerSecond: 30, longestGapMs: 33,
     }),
     log: (line) => lines.push(line),
   };
@@ -64,17 +66,18 @@ afterEach(() => jest.useRealTimers());
 
 test('a full hour saves 12 clips and writes a summary', async () => {
   const { phone, log } = pretendPhone();
-  const runner = new TrialRunner(phone, hour);
+  const runner = new TrialRunner(phone, hour, QUALITIES[0]);
   await jest.advanceTimersByTimeAsync(56 * MINUTE);
   expect(runner.getSnapshot()).toMatchObject({ savedClips: 12, done: true });
   expect(log()).toContain('Saved 12 of 12 clips, 0 failed, 0 stuck');
   expect(log()).toContain('Lengths: 15.0 to 15.0 s');
+  expect(log()).toContain('8 megabits/s, 30.0 frames/s, longest gap 33 ms');
 });
 
 test('one failed clip does not end the session', async () => {
   const { phone, record, log } = pretendPhone();
   record.mockRejectedValueOnce(new Error('camera busy'));
-  new TrialRunner(phone, hour);
+  new TrialRunner(phone, hour, QUALITIES[0]);
   await jest.advanceTimersByTimeAsync(56 * MINUTE);
   expect(log()).toContain('Clip 1 FAILED: camera busy');
   expect(log()).toContain('Saved 11 of 12 clips, 1 failed');
@@ -83,7 +86,7 @@ test('one failed clip does not end the session', async () => {
 test('a camera that never answers is given up on and closed before the next clip', async () => {
   const { phone, camera, log } = pretendPhone();
   camera.answers = false;
-  new TrialRunner(phone, hour);
+  new TrialRunner(phone, hour, QUALITIES[0]);
   await jest.advanceTimersByTimeAsync(MINUTE);
   camera.answers = true;
   await jest.advanceTimersByTimeAsync(56 * MINUTE);
@@ -95,7 +98,7 @@ test('a camera that never answers is given up on and closed before the next clip
 
 test('answering a call keeps the clip so far and waits for Resume', async () => {
   const { phone, state, log } = pretendPhone();
-  const runner = new TrialRunner(phone, hour);
+  const runner = new TrialRunner(phone, hour, QUALITIES[0]);
   await jest.advanceTimersByTimeAsync(15_000);
   state.reading = { ...cool, call: 'ringing' };
   await jest.advanceTimersByTimeAsync(1_000);
@@ -113,7 +116,7 @@ test('answering a call keeps the clip so far and waits for Resume', async () => 
 
 test('stopping while the camera is still starting closes the clip', async () => {
   const { phone, record, log } = pretendPhone();
-  const runner = new TrialRunner(phone, hour);
+  const runner = new TrialRunner(phone, hour, QUALITIES[0]);
   await jest.advanceTimersByTimeAsync(10_100);
   expect(record).toHaveBeenCalledTimes(1);
   runner.stop();
@@ -124,7 +127,7 @@ test('stopping while the camera is still starting closes the clip', async () => 
 
 test('pausing while the camera is still starting leaves nothing open', async () => {
   const { phone, log } = pretendPhone();
-  const runner = new TrialRunner(phone, hour);
+  const runner = new TrialRunner(phone, hour, QUALITIES[0]);
   await jest.advanceTimersByTimeAsync(10_100);
   runner.pause('user');
   await jest.advanceTimersByTimeAsync(MINUTE);
@@ -141,7 +144,7 @@ test('a clip that ends before it starts counts as failed', async () => {
     finished: Promise.resolve({ reason: 'stopped' }),
     stop: async () => {},
   });
-  new TrialRunner(phone, hour);
+  new TrialRunner(phone, hour, QUALITIES[0]);
   await jest.advanceTimersByTimeAsync(56 * MINUTE);
   expect(log()).toContain('Clip 1 FAILED: it ended before it started');
   expect(log()).toContain('Saved 11 of 12 clips, 1 failed, 0 stuck');
@@ -152,14 +155,14 @@ test('a report that cannot be written does not stop the session', async () => {
   phone.log = () => {
     throw new Error('disk full');
   };
-  const runner = new TrialRunner(phone, hour);
+  const runner = new TrialRunner(phone, hour, QUALITIES[0]);
   await jest.advanceTimersByTimeAsync(56 * MINUTE);
   expect(runner.getSnapshot()).toMatchObject({ savedClips: 12, done: true });
 });
 
 test('heat pauses the session', async () => {
   const { phone, state } = pretendPhone();
-  const runner = new TrialRunner(phone, hour);
+  const runner = new TrialRunner(phone, hour, QUALITIES[0]);
   state.reading = { ...cool, heat: 'serious' };
   await jest.advanceTimersByTimeAsync(500);
   expect(runner.getSnapshot().session.phase).toMatchObject({ kind: 'paused', reason: 'heat' });
@@ -167,7 +170,7 @@ test('heat pauses the session', async () => {
 
 test('a full phone ends the session before the next clip', async () => {
   const { phone, record, state, log } = pretendPhone();
-  const runner = new TrialRunner(phone, hour);
+  const runner = new TrialRunner(phone, hour, QUALITIES[0]);
   await jest.advanceTimersByTimeAsync(MINUTE);
   state.freeBytes = 400e6;
   await jest.advanceTimersByTimeAsync(6 * MINUTE);

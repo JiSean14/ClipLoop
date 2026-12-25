@@ -3,17 +3,17 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Camera, CommonResolutions, useVideoOutput } from 'react-native-vision-camera';
+import { Camera, useVideoOutput, type Constraint } from 'react-native-vision-camera';
 
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Spacing } from '@/constants/theme';
+import type { Quality } from '@/recording/quality';
 import type { PauseReason, Plan } from '@/recording/session';
 import type { Trial } from './files';
 import { realPhone } from './phone';
 import { TrialRunner, type Snapshot } from './runner';
 import { TrialButton } from './trial-button';
 
-const CONSTRAINTS = [{ fps: 30 }];
 const DIM_BRIGHTNESS = 0.02;
 
 const PAUSED: Record<PauseReason, string> = {
@@ -23,16 +23,17 @@ const PAUSED: Record<PauseReason, string> = {
   heat: 'Your phone is too hot. Let it cool, then tap Resume.',
 };
 
-type Props = { plan: Plan; trial: Trial; onDone: () => void };
+type Props = { plan: Plan; quality: Quality; trial: Trial; onDone: () => void };
 
-export function TrialSession({ plan, trial, onDone }: Props) {
+export function TrialSession({ plan, quality, trial, onDone }: Props) {
   useKeepAwake();
   const output = useVideoOutput({
-    targetResolution: CommonResolutions.FHD_16_9,
-    targetBitRate: 8_000_000,
+    targetResolution: quality.size,
     enableAudio: true,
   });
-  const [runner] = useState(() => new TrialRunner(realPhone(output, trial), plan));
+  // Most important first. The camera drops stabilisation if it cannot do both.
+  const constraints: Constraint[] = [{ fps: quality.fps }, { videoStabilizationMode: 'standard' }];
+  const [runner] = useState(() => new TrialRunner(realPhone(output, trial), plan, quality));
   const snapshot = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
   const { dimmed, cameraOn, done } = snapshot;
 
@@ -64,7 +65,13 @@ export function TrialSession({ plan, trial, onDone }: Props) {
         device="back"
         isActive={cameraOn}
         outputs={[output]}
-        constraints={CONSTRAINTS}
+        constraints={constraints}
+        onSessionConfigSelected={(config) =>
+          runner.note(
+            `Camera chose ${config.selectedFPS ?? '?'} frames/s, ` +
+              `stabilisation ${config.selectedVideoStabilizationMode ?? 'none'}`,
+          )
+        }
         resizeMode="contain"
         onStarted={() => runner.note('Camera on')}
         onStopped={() => runner.note('Camera off')}

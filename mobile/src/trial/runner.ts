@@ -1,4 +1,5 @@
 import type { ClipInfo, PhoneReading } from '@/modules/video-tools';
+import type { Quality } from '@/recording/quality';
 import {
   screenState,
   startSession,
@@ -10,8 +11,6 @@ import {
   type SessionEvent,
 } from '@/recording/session';
 
-/** 8 megabits a second of video plus sound, rounded up. */
-const BYTES_PER_CLIP_SECOND = 1_100_000;
 export const SPARE_BYTES = 500_000_000;
 const TICK_MS = 250;
 const SAMPLE_EVERY_MS = 60_000;
@@ -47,9 +46,9 @@ export type Snapshot = {
   done: boolean;
 };
 
-export function bytesNeeded(plan: Plan): number {
+export function bytesNeeded(plan: Plan, quality: Quality): number {
   const clips = Math.floor(plan.sessionMs / plan.gapMs);
-  return ((clips * plan.clipMs) / 1000) * BYTES_PER_CLIP_SECOND + SPARE_BYTES;
+  return ((clips * plan.clipMs) / 1000) * quality.bytesPerSecond + SPARE_BYTES;
 }
 
 type Active = {
@@ -83,6 +82,7 @@ export class TrialRunner {
   constructor(
     private readonly phone: Phone,
     private readonly plan: Plan,
+    private readonly quality: Quality,
   ) {
     const now = phone.now();
     const session = startSession(plan, now);
@@ -90,7 +90,7 @@ export class TrialRunner {
     this.startBattery = phone.read().batteryPercent;
     this.snapshot = { session, now, ...screenState(session.phase, 0, now), savedClips: 0, done: false };
     this.log(
-      `Start: ${session.totalClips} clips of ${plan.clipMs / 1000} s, one every ${plan.gapMs / 1000} s`,
+      `Start: ${session.totalClips} clips of ${plan.clipMs / 1000} s, one every ${plan.gapMs / 1000} s, ${quality.label}`,
     );
     this.timer = setInterval(this.tick, TICK_MS);
   }
@@ -143,7 +143,7 @@ export class TrialRunner {
 
   private beginClip(clip: number, plannedAt: number) {
     const clipSeconds = this.plan.clipMs / 1000;
-    if (this.phone.freeBytes() < SPARE_BYTES + clipSeconds * BYTES_PER_CLIP_SECOND) {
+    if (this.phone.freeBytes() < SPARE_BYTES + clipSeconds * this.quality.bytesPerSecond) {
       this.end('full');
       return;
     }
@@ -183,7 +183,9 @@ export class TrialRunner {
       this.log(
         `${name}: ${info.seconds.toFixed(1)} s, ${reason}, started ${(delay / 1000).toFixed(1)} s late, ` +
           `${info.width}x${info.height} turned ${info.rotation}, ${info.videoType}, ` +
-          `${info.hasSound ? 'sound' : 'NO SOUND'}, ${(info.bytes / 1e6).toFixed(0)} MB`,
+          `${info.hasSound ? 'sound' : 'NO SOUND'}, ${(info.bytes / 1e6).toFixed(0)} MB, ` +
+          `${((info.bytes * 8) / info.seconds / 1e6).toFixed(0)} megabits/s, ` +
+          `${info.framesPerSecond.toFixed(1)} frames/s, longest gap ${info.longestGapMs.toFixed(0)} ms`,
       );
     } catch (error) {
       if (!active.stuck) this.failures += 1;

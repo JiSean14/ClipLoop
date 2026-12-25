@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Uses the full app on the virtual phone that open-on-android.sh started, the way a person would.
+
+Prints what is on the screen after each step. With `pictures` after it, also prints small screenshots
+as text, because the log is all that can be read from outside GitHub. Fails at the first step that
+does not show what it should.
+"""
+import base64
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+APP = 'com.clipterval.preview'
+PICTURES = 'pictures' in sys.argv
+
+
+def adb(*args, binary=False):
+    done = subprocess.run(['adb', *args], capture_output=True, timeout=60)
+    return done.stdout if binary else done.stdout.decode(errors='replace')
+
+
+def nodes():
+    """Everything with words on it: (words, middle x, middle y, box)."""
+    for _ in range(4):
+        adb('shell', 'uiautomator', 'dump', '/sdcard/screen.xml')
+        text = adb('shell', 'cat', '/sdcard/screen.xml')
+        try:
+            tree = ET.fromstring(text)
+            break
+        except ET.ParseError:
+            time.sleep(1)
+    else:
+        return []
+    found = []
+    for node in tree.iter('node'):
+        words = node.get('content-desc') or node.get('text')
+        box = [int(n) for n in re.findall(r'\d+', node.get('bounds', ''))]
+        if words and len(box) == 4:
+            found.append((words, (box[0] + box[2]) // 2, (box[1] + box[3]) // 2, box))
+    return found
+
+
+def show(step):
+    print(f'\n== {step}\n   ' + ' | '.join(words for words, *_ in nodes()), flush=True)
+    if PICTURES:
+        from io import BytesIO
+        from PIL import Image
+        picture = Image.open(BytesIO(adb('exec-out', 'screencap', '-p', binary=True))).convert('RGB')
+        picture.thumbnail((360, 800))
+        small = BytesIO()
+        picture.save(small, 'JPEG', quality=55)
+        print(f'PICTURE {step}: {base64.b64encode(small.getvalue()).decode()}', flush=True)
+
+
+def fail(message):
+    show('FAILED')
+    print(f'FAILED: {message}')
+    print(adb('logcat', '-d', '-b', 'crash')[-4000:])
+    print('\n'.join(adb('logcat', '-d', '*:W').splitlines()[-150:]))
+    sys.exit(1)
+
+
+def wait(pattern, seconds=30):
+    end = time.time() + seconds
+    while time.time() < end:
+        for node in nodes():
+            if re.search(pattern, node[0]):
+                return node
+        if APP not in adb('shell', 'pidof', APP) and not adb('shell', 'pidof', APP).strip():
+            fail('the app closed')
+        time.sleep(1)
+    fail(f'"{pattern}" never came')
+
+
+def tap(pattern, seconds=30, at=None):
+    _, x, y, box = wait(pattern, seconds)
+    if at is not None:
+        x = int(box[0] + (box[2] - box[0]) * at)
+    adb('shell', 'input', 'tap', str(x), str(y))
+    time.sleep(1.5)
+
+
+def main():
+    show('Record setup')
+    tap('^Session settings$')
+    show('Settings')
+    tap('^One clip every$', at=0.02)
+    if any(words == '1080p' for words, *_ in nodes()):
+        tap('^1080p$')
+    show('Settings changed')
+    tap('^Close settings$')
+    tap('Start session')
+    time.sleep(20)
+    show('Recording')
+    time.sleep(65)
+    show('Between clips')
+    if any('Brighten' in words for words, *_ in nodes()):
+        tap('Brighten')
+    tap('^Stop$')
+    show('Asked to stop')
+    tap('^End session$')
+    wait('^Suggested edit$', 40)
+    show('Session clips')
+
+    tap('^Clip from', at=0.3)
+    time.sleep(3)
+    show('Clip player')
+    tap('^Close$')
+    tap('^Suggested edit$')
+    show('Suggested edit')
+    tap('^Back$')
+
+    tap('^Select all$')
+    tap('^Compile')
+    time.sleep(3)
+    show('Editor')
+    tap('^Preview')
+    time.sleep(6)
+    show('Preview')
+    tap('^Close the preview$')
+    tap('^Make reel$')
+    wait('^Your reel$', 120)
+    time.sleep(2)
+    show('Reel of whole clips')
+    tap('^Edit$')
+    tap('^Rotate$')
+    tap('^Make reel$')
+    wait('^Your reel$', 600)
+    time.sleep(2)
+    show('Reel with one clip turned')
+    tap('^Save to Gallery$')
+    wait('^Saved to Gallery$', 60)
+    show('Saved')
+    print('\nThe whole way through worked.')
+
+
+main()

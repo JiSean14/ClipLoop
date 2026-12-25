@@ -2,29 +2,29 @@
 
 Status: flow approved by the user on 25 December 2026. Detailed screens waiting for approval.
 
-From the [approved brief](../../01-shape/output/mvp-brief.md). Drawings of every screen: [light mode](mvp-screens-light.png) and [dark mode](mvp-screens-dark.png), both made from `mvp-screens.html`. Tap-through version: [prototype](mvp-prototype.html), also [online](https://claude.ai/artifact/3Ks2SFQ9S2G9ZZLeAMVKqR) (private to the owner). If a drawing or the prototype and this file disagree, this file wins.
+From the [approved brief](../../01-shape/output/mvp-brief.md). The look to build is the working [prototype](mvp-prototype.html): open the file in a browser. The [light](mvp-screens-light.png) and [dark](mvp-screens-dark.png) drawings show an earlier look and are kept only for history. If the prototype and this file disagree, this file wins.
 
 ## Screens
 
-Three tabs: **Record**, **Sessions**, **Account**.
+The app opens on the camera. There are no tabs: the thumbnail beside the record button opens Sessions, the person icon opens Account, and the minutes button opens Get minutes. Changed on 25 December 2026 after the user asked for a sleeker first screen.
 
 | # | Screen | Purpose | Reached from |
 |---|---|---|---|
-| 1 | Record setup | Choose clip duration, interval gap and session length. See expected clips, storage saved and minutes left. Start | Record tab, opens first |
-| 2 | Recording | Framed camera, countdown or "Recording clip 3", Pause and Stop | Start on 1 |
+| 1 | Record setup | Choose clip duration, interval gap and session length. See expected clips, storage saved and minutes left. Start | Opens first, or the camera icon on 6 |
+| 2 | Recording | Framed camera, countdown or "Recording clip 3", Pause and Stop | Record button on 1 |
 | 3 | Session clips | Mosaic of clips with their times. Select, save to phone, make a reel | Stop on 2, or a session on 6 |
 | 4 | Clip preview | Play one clip, select or delete it | A clip on 3 |
 | 5 | Make a reel | Compile by hand or start from a suggested edit, then edit, save or share | "Make a reel" on 3 |
-| 6 | Sessions | Past sessions as stacked covers, recent clips from all of them, storage used | Sessions tab |
+| 6 | Sessions | Past sessions as stacked covers, recent clips from all of them, storage used | Thumbnail on 1 |
 | 7 | Sign in | Create an account or sign in | Second session, or Get minutes |
 | 8 | Get minutes | Watch an ad, buy a pack, subscribe, restore purchases | Minutes left on 1, or Account |
-| 9 | Account | Minutes and renewal date, subscription, privacy policy, sign out, delete account | Account tab |
+| 9 | Account | Minutes and renewal date, subscription, privacy policy, sign out, delete account | Person icon on 1 or 6 |
 
 ## Main flow
 
 Record setup → Recording → Session clips → save selected clips, or make a reel.
 
-First run opens on Record setup with sensible defaults and no tutorial. Camera and microphone access are asked for on the first Start, and photo access on the first save.
+First run opens on Record setup with sensible defaults and no tutorial. Camera and microphone access are asked for when the person taps "Turn on camera" or the record button, and photo access on the first save.
 
 ## Approved choices
 
@@ -47,14 +47,20 @@ First run opens on Record setup with sensible defaults and no tutorial. Camera a
 
 ### 1. Record setup
 
-Camera preview in a rounded frame with a flip-camera button. Below it, three labeled sliders with stops and the value on the right, then the summary, then the main button. The minutes pill at the top right opens Get minutes.
+The camera preview fills almost the whole screen in a rounded frame, with a thin grid. Over its lower edge sit **one** slider, "One clip every 5 min", with "12 clips, 3 min of video" beside it, and small buttons for sound, grid, light (where the phone has one) and settings.
+
+**Two versions of the controls, not chosen yet.** The prototype switches between a dark rounded box around them and no box, straight on the screen background.
+
+Below the frame: thumbnail of the last session, record button, flip camera. Dragging this area up, tapping its handle or tapping settings raises a panel with all three sliders and the summary. The panel grows out of the controls and keeps their background: dark with the box, the screen's color without it.
+
+**Slider.** A thin ruler line with small ticks, a dot at each choice and a tall yellow marker at the current one. The large value above it changes while dragging.
 
 - Summary: "**12 clips** · 3 min of video", "About 180 MB instead of 3.6 GB". With "Until I stop": "**12 clips an hour**". The size is worked out from the real recording quality; the drawing's numbers are examples.
-- Main button: "Start session". Pill: "10 min left".
+- Main button: a rounded square with a red dot, read out as "Start session". Minutes button: "10 min".
 
 | State | Shows |
 |---|---|
-| Before camera access | Frame with a camera icon and "Your camera preview will show here" |
+| Before camera access | "Set up your shot", "Your video stays on this device." Button "Turn on camera" |
 | Access refused | "Clipterval needs the camera and microphone to record." Button "Open settings". Start is off |
 | Microphone only refused | "Clips will have no sound." Start still works |
 | Uses more than is left | "This session uses 3 min. You have 1 min left, and it will still finish." |
@@ -65,7 +71,7 @@ Camera preview in a rounded frame with a flip-camera button. Below it, three lab
 
 ### 2. Recording
 
-Framed camera on top, solid dark brown panel below with one large number, one line of status, and Pause and Stop side by side. No tabs, no other controls. Works upright and sideways; the direction is fixed when the session starts.
+The camera frame stays exactly where it was. The status is at the top, the large countdown sits over the lower part of the frame, and below it are a row of marks, one per clip, then Pause and Stop. No other controls. Works upright and sideways; the direction is fixed when the session starts.
 
 | State | Large number | Status line |
 |---|---|---|
@@ -84,7 +90,7 @@ Framed camera on top, solid dark brown panel below with one large number, one li
 
 A cover on top shows a frame from the session, "Thursday 25 Dec", "9:00 AM · 12 clips · 180 MB" and Back. Below it, "3 selected" and "Select all", which becomes "Clear" once all are ticked.
 
-Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a pattern: wide and narrow, three equal, narrow and wide. Leftover clips share the last row. Every tile is the same height and at least 96 wide, so the checkbox stays easy to hit. Each has its start time at the bottom left and a checkbox at the top right; clips cut short also show their length. Tapping the checkbox selects, tapping elsewhere opens the preview. The toolbar sits below the tiles and never covers one.
+Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a pattern: one wide and two narrow, two narrow and one wide, then two. Leftover clips share the last row. Every tile is the same height. Tiles may be as narrow as 72 on the smallest phones. Each has its start time at the bottom left and a round checkbox at the top right; clips cut short also show their length. Tapping the checkbox selects, tapping elsewhere opens the preview. The toolbar floats over the bottom edge, and the list scrolls clear of it.
 
 - Main button: "Save 5 to Photos" on iPhone, "Save 5 to Gallery" on Android. Off, reading "Select clips to save", when none are selected.
 - Second button: "Make a reel". Delete icon when clips are selected: "Delete 5 clips? This can't be undone."
@@ -143,7 +149,7 @@ Three steps. Both ways end in the same editor.
 Two parts on one scrolling screen, in the style of the user's camera roll reference.
 
 - **Sessions.** Heading with "4 sessions · 540 MB" and "All". A large cover card for the newest session: a frame from it, "Thursday 25 Dec", time, length, size and "12 clips". Older sessions show as cards stacked behind it, with page dots below. Swiping moves between the 10 newest, tapping opens Session clips.
-- **Recent clips.** Heading with the number of clips and "Select". The same mosaic as Session clips, newest first, with clips from every session. "Select" shows the checkboxes and the Session clips toolbar, without the reel button. A bar above the tabs filters by Week, Month or All, and the list ends above it, so it never hides the last clip.
+- **Recent clips.** Heading with the number of clips and "Select". The same mosaic as Session clips, newest first, with clips from every session. "Select" shows the checkboxes and the Session clips toolbar, without the reel button. A floating bar filters by Week, Month or All, and the list scrolls clear of it, so the last clip is never hidden.
 
 "All" opens a plain list of every session with thumbnail, date, clip count, length and size. A session is deleted from there, after asking.
 
@@ -186,12 +192,14 @@ Delete account: "Delete your account? You'll lose your remaining minutes. Clips 
 
 ## iPhone and Android
 
-- Tabs, sheets, alerts, menus and sliders use each platform's own component. Android's back button on Recording asks the same question as Stop.
+- Sheets, alerts and menus use each platform's own component. The ruler slider is custom and must still work with a screen reader. Android's back button on Recording asks the same question as Stop.
 - "Photos" on iPhone, "Gallery" on Android. Times follow the phone's 12 or 24-hour setting.
 
 ## Look
 
-System font on both platforms. It scales with the user's text size and needs no download, so Inter is not used. New theme values:
+DM Sans on both platforms, bundled with the app (free license) and scaled with the user's text size. Icons: Lucide (free license). New theme values:
+
+**Main color not chosen yet.** The user is comparing sage, coral red `#FF7461`, baby blue `#A3CFF0` and others in the prototype. The `accent` row below is sage. Coral red sits close to the recording color, so recording always shows words as well.
 
 | Value | Light | Dark | Used for |
 |---|---|---|---|
@@ -201,13 +209,13 @@ System font on both platforms. It scales with the user's text size and needs no 
 | `backgroundSelected` | `#E3D5C5` | `#4F443C` | Pills, second buttons, slider tracks |
 | `textSecondary` | `#5F534A` | `#C4B5A6` | Second lines |
 | `border` | `#8A7B6E` | `#94857A` | Checkboxes and controls |
-| `accent` | `#4C6B5C` | `#8FBBA5` | Main buttons, sliders, ticked boxes, active tab |
+| `accent` | `#4C6B5C` | `#8FBBA5` | Main buttons, ticked clips, active filter |
 | `onAccent` | `#FFFFFF` | `#211B17` | Text on `accent` |
 | `record` | `#B93A1E` | `#FF8A6B` | Recording states only |
 | `onRecord` | `#FFFFFF` | `#211B17` | Text on `record` |
-| `panel` | `#332C28` | `#332C28` | Recording screen, with the dark column's other colors |
+| `marker` | `#A8700A` | `#F2C14E` | Slider marker and finished-clip marks. On video, always the dark value |
 
-The palette follows the user's pet camera reference: its cream is the background, and its charcoal is warmed towards brown. Its sage `#6D9A84` gives white text only 3.2:1, so light mode uses a deeper shade of it. Stop is cream with dark text, never green, which would read as "go". On the dimmed screen both buttons are muted. The Apple and Google buttons follow those companies' own button rules. The dimmed waiting screen stays pure black to save battery.
+The palette follows the user's pet camera reference: its cream is the background, and its charcoal is warmed towards brown. Its sage `#6D9A84` gives white text only 3.2:1, so light mode uses a deeper shade of it. Stop uses the text color as its fill, dark in light mode and cream in dark mode, never the main color. On the dimmed screen both buttons are muted. The Apple and Google buttons follow those companies' own button rules. The dimmed waiting screen stays pure black to save battery.
 
 Text on a cover or tile always sits on a dark layer or a solid dark chip, so it stays readable over any footage. The stack of covers has a screen reader label with its position, and "All" reaches every session without swiping.
 
@@ -217,10 +225,10 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 
 ## Acceptance checks
 
-1. On a fresh install, the first screen is Record setup with 15 seconds, 5 minutes and 1 hour, and no permission question appears.
+1. On a fresh install, the first screen is Record setup with 15 seconds, 5 minutes and 1 hour, and no permission question appears until "Turn on camera" or the record button is tapped.
 2. The summary reads 12 clips and 3 min. Changing the gap to 10 minutes makes it 6 clips.
 3. Choosing 60-second clips with a 30-second gap moves the gap to 2 minutes.
-4. The first Start asks for camera and microphone. Refusing the camera shows "Open settings".
+4. "Turn on camera" or the first tap on the record button asks for camera and microphone. Refusing the camera shows "Open settings".
 5. A session of 15 seconds, 30 seconds and 15 minutes saves 30 clips, each 14 to 16 seconds long.
 6. While recording, the screen shows a red pill with the words "Recording clip" and its number. While waiting, it shows the time to the next clip.
 7. Ten seconds into a wait, the preview goes black and the countdown stays. A tap brings the preview back, and it returns by itself for the next clip.

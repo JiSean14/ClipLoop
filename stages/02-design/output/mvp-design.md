@@ -14,7 +14,7 @@ Three tabs: **Record**, **Sessions**, **Account**.
 | 2 | Recording | Framed camera, countdown or "Recording clip 3", Pause and Stop | Start on 1 |
 | 3 | Session clips | Mosaic of clips with their times. Select, save to phone, make a reel | Stop on 2, or a session on 6 |
 | 4 | Clip preview | Play one clip, select or delete it | A clip on 3 |
-| 5 | Reel | Stitch the clips, watch the result, save or share | "Export all as reel" on 3 |
+| 5 | Make a reel | Compile by hand or start from a suggested edit, then edit, save or share | "Make a reel" on 3 |
 | 6 | Sessions | Past sessions as stacked covers, recent clips from all of them, storage used | Sessions tab |
 | 7 | Sign in | Create an account or sign in | Second session, or Get minutes |
 | 8 | Get minutes | Watch an ad, buy a pack, subscribe, restore purchases | Minutes left on 1, or Account |
@@ -87,7 +87,7 @@ A cover on top shows a frame from the session, "Thursday 25 Dec", "9:00 AM · 12
 Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a pattern: wide and narrow, three equal, narrow and wide. Leftover clips share the last row. Every tile is the same height and at least 96 wide, so the checkbox stays easy to hit. Each has its start time at the bottom left and a checkbox at the top right; clips cut short also show their length. Tapping the checkbox selects, tapping elsewhere opens the preview. The toolbar sits below the tiles and never covers one.
 
 - Main button: "Save 5 to Photos" on iPhone, "Save 5 to Gallery" on Android. Off, reading "Select clips to save", when none are selected.
-- Second button: "Export all as reel". Delete icon when clips are selected: "Delete 5 clips? This can't be undone."
+- Second button: "Make a reel". Delete icon when clips are selected: "Delete 5 clips? This can't be undone."
 - After saving: "5 clips saved. Delete them from Clipterval to free up 75 MB?" with "Delete copies" and "Keep". Kept clips show "Saved".
 
 | State | Shows |
@@ -102,14 +102,39 @@ Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a
 
 Full-screen player, dark in both modes like Recording, with time, length, Select and Delete. Swipe, or use the previous and next buttons, to move between clips. If a clip cannot play: "This clip can't be played." with Delete.
 
-### 5. Reel
+### 5. Make a reel
 
-Clips in time order, straight cuts, original sound, no watermark.
+Three steps. Both ways end in the same editor.
+
+**5a. Choose.** Two cards. It uses the selected clips, or the whole session when none are selected, and says which: "Using all 12 clips".
+
+- "Suggested edit": "Picks clear, lively moments and puts them in order. You can change anything." Length: 15, 30 (default) or 60 sec. Button "Make suggested edit".
+- "Compile": "Choose, order and trim the clips yourself." Button "Start with all clips", or "Start with 3 clips".
+
+**5b. Editor.** Preview on top with the shape button, then the reel's length and clip count, a strip of clips in order, and controls for the chosen clip.
+
+- Shape: "Upright 9:16" by default, or "Original". A sideways clip is cropped to its middle, and dragging the preview moves the crop for that clip.
+- Trim: two handles over the clip, with "Using 3.3 of 15 sec". The shortest piece is 1 second. The clip saved in the session never changes.
+- Order: drag in the strip, or use "Earlier" and "Later". "Remove" takes a clip out of the reel only. The plus tile adds clips from the same session. "Undo" steps back.
+- Main button: "Make reel". Leaving asks "Discard this edit?" with "Discard" and "Keep editing".
+
+**5c. Finished reel.** Player, "Save to Photos" or "Save to Gallery", "Share" and "Edit". Straight cuts, original sound, no watermark. Compile and Suggested edit are free for everyone and use no minutes.
+
+**How Suggested edit picks.** Simple rules on the phone, no AI and no upload.
+
+1. Skip parts that are too dark, blurry or shaky.
+2. In each clip, take the 2 to 5 seconds with the most movement and sound. How long depends on the reel length and the number of clips.
+3. Use as many clips as fit the length, spread across the whole session, in time order.
+4. If everything is weak, use the middle of the clips rather than failing. If too few clips are left to fill the length, the reel is shorter, never padded.
 
 | State | Shows |
 |---|---|
-| Making | Progress with "Making your reel, 40%", "Keep the app open", and Cancel |
-| Ready | Player, "Save to Photos" or "Save to Gallery", and "Share" |
+| Choosing moments | "Looking through your clips, 5 of 12" and Cancel |
+| Some clips skipped | In the editor: "9 of 12 clips used. 3 were too dark, blurry or shaky." |
+| All clips weak | "Your clips are dark or shaky, so we used the middle of each." |
+| Fewer than 3 clips | Suggested edit is off: "Needs at least 3 clips." |
+| Not enough video for a length | That length is off |
+| Making | "Making your reel, 40%", "Keep the app open", and Cancel |
 | Failed | "Your reel couldn't be made. Your clips are safe." Button "Try again" |
 | Not enough storage | "Free up 200 MB to make this reel." |
 
@@ -207,7 +232,7 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 13. "Select all" ticks every clip, and "Clear" unticks them. The button shows the number selected.
 14. Saving 3 clips puts exactly those 3 in Photos or Gallery, and photo access is first asked for then.
 15. Choosing "Delete copies" after saving lowers the storage shown on Sessions, and the clips remain in the phone's gallery.
-16. "Export all as reel" makes one video with every clip in time order, with sound, that plays in the phone's gallery.
+16. Compile with no changes makes one video with every clip in time order, with sound, that plays in the phone's gallery.
 17. The first session runs without signing in. Starting a second one opens Sign in, and "Not now" still lets the person view and save clips.
 18. Signing in works with Apple, Google and an email code on each platform that offers them.
 19. A new account shows 10 minutes less the first session's clips. The balance falls by clip time, not session time.
@@ -225,6 +250,13 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 31. With three sessions, swiping the cover shows each one, and tapping it opens that session's clips.
 32. "Recent clips" shows clips from more than one session. "Week" hides clips older than 7 days.
 33. The date on a cover can be read when the footage behind it is bright white.
+34. In the editor, trimming a clip to 3 seconds, moving it first and removing another gives a reel that matches. The session's clips are unchanged.
+35. Every reorder can be done with "Earlier" and "Later", without dragging.
+36. A 30-second suggested edit of a 12-clip session lasts 27 to 33 seconds and opens in the editor.
+37. In a session with 3 clips filmed in the dark, those 3 are left out of the suggested edit, and the screen says so.
+38. Suggested edit works in airplane mode.
+39. A reel from sideways clips is upright by default and fills the frame. "Original" keeps it sideways.
+40. A person with 0 minutes and no subscription can use Compile and Suggested edit, and the minutes left do not change.
 
 ## For 03-architecture
 
@@ -232,4 +264,5 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 - Counting minutes offline, and stopping repeat first sessions by reinstalling.
 - Whether ads need a tracking question on iPhone or a consent form in some countries.
 - Whether Apple allows sign-in to be required for buying minutes.
-- Turning the reel, ads and each package on or off, and leaving them out of a build.
+- Measuring darkness, blur, shake, movement and sound on the phone, and how long 12 clips take on an older phone.
+- Turning Compile, Suggested edit, ads and each package on or off, and leaving them out of a build.

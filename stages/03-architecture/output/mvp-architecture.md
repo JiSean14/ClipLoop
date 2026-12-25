@@ -6,6 +6,30 @@ From the [approved design](../../02-design/output/mvp-design.md). Numbers like "
 
 **In short.** Recording, editing and saving happen on the phone and work offline. A small server knows only who someone is, their minutes and their purchases. It never receives video.
 
+## The system
+
+```mermaid
+flowchart LR
+  subgraph phone["On the phone: works offline"]
+    db[("Phone database<br/>sessions, clips, runs")] --- app["Clipterval app<br/>screens, recorder,<br/>video tools"]
+    files[["Clip files<br/>copied to the gallery on save"]] --- app
+    keys["Secure storage<br/>sign-in tokens"] --- app
+  end
+  app -->|"watch an ad"| ads["AdMob"]
+  app -->|"buy"| rc["RevenueCat,<br/>App Store, Google Play"]
+  app -->|"minutes used"| fn["Server functions"]
+  app -->|"sign in"| auth["Sign-in"]
+  ads -->|"ad finished"| fn
+  rc -->|"purchase changed"| fn
+  subgraph server["Supabase: never receives video"]
+    fn --> sdb[("Server database<br/>accounts, minutes,<br/>purchases")]
+    auth --> sdb
+  end
+  auth --> helpers["Apple, Google,<br/>Resend for email codes"]
+```
+
+The app and the server share one thing: a finished recording run, as its ID, seconds and end time. Everything about sessions and clips stays on the phone.
+
 ## Decisions by the user, 25 December 2026
 
 | Question | Choice | Other option | Cost | Leaving it |
@@ -51,6 +75,67 @@ Kept until the person deletes it or removes the app, unless stated.
 - `clips`: id, session, run, file name, start time, length, width, height, quarter turns, size, cut short, recorded or added from the phone, saved at. Only the file **name** is stored, because the folder's full path changes on iPhone.
 - `runs`: id, session, state, clips expected, seconds recorded, ended at, end reason, owner (an account or "guest"), sent to server. One run is one press of Start. "Record into this session" adds a run to an existing session.
 
+#### Tables and relations on the phone
+
+```mermaid
+erDiagram
+  sessions ||--o{ clips : "holds"
+  sessions |o--o{ runs : "recorded in"
+  runs |o--o{ clips : "produced"
+  clips ||--o| clip_measurements : "measured as"
+  sessions {
+    text id PK
+    text name "empty shows the date"
+    text cover_clip_id FK "can be empty"
+    boolean made_by_user
+    datetime created_at
+  }
+  runs {
+    text id PK "also sent to the server"
+    text session_id FK "empty if session deleted"
+    text owner "account ID or guest"
+    text state "recording, ended"
+    int clips_expected "empty for until I stop"
+    int clips_saved
+    int seconds_recorded
+    text end_reason
+    datetime ended_at
+    datetime sent_at "empty until sent"
+  }
+  clips {
+    text id PK
+    text session_id FK
+    text run_id FK "empty if added from phone"
+    text file_name
+    datetime started_at
+    int length_ms
+    int width
+    int height
+    int quarter_turns "0 to 3"
+    int size_bytes
+    boolean cut_short
+    datetime saved_at "saved to gallery"
+  }
+  clip_measurements {
+    text clip_id PK, FK
+    json samples "light, blur, shake, movement, sound"
+  }
+  balance {
+    text owner PK "account ID or guest"
+    json last_balance
+    datetime updated_at
+  }
+  setup {
+    int clip_seconds
+    int gap_seconds
+    int session_minutes "empty for until I stop"
+  }
+```
+
+- A clip belongs to one session. Moving it changes only its `session_id`; its run stays the same.
+- Deleting a session deletes its clips and files. Its runs stay until the server has them, so minutes are still counted.
+- Reels are not stored. They are built in the editor from clips.
+
 Minutes are counted on the run as each clip is saved, so deleting or moving clips never changes them. Videos added from the phone cost nothing.
 
 ### On the server
@@ -71,6 +156,79 @@ Minutes are counted on the run as each clip is saved, so deleting or moving clip
 No video information, and no location request. Google also sends a name and photo; the server removes both at every sign-in, because nothing uses them. We do not ask Apple for a name. A daily job removes expired rows, and guests unused for 90 days who have no extra minutes or subscription.
 
 **Locked by default.** Our tables and database functions sit in a private schema that Supabase does not offer to the internet. The rights to use them are removed from everyone except our server functions, also for anything added later. Tests prove that the app's public key and an ordinary signed-in person are both refused.
+
+#### Tables and relations on the server
+
+```mermaid
+erDiagram
+  direction LR
+  users ||--|| balances : "has"
+  users ||--o{ free_use : "one per month"
+  users ||--o{ usage : "recorded"
+  users ||--o{ grants : "received"
+  users ||--o{ subscriptions : "pays for"
+  users ||--o{ ad_tickets : "asked for"
+  users ||--o{ merged_guests : "took over"
+  users {
+    uuid id PK "made by Supabase"
+    text email "empty for guests"
+    boolean is_anonymous "true for guests"
+  }
+  balances {
+    uuid user_id PK, FK
+    int extra_seconds "never below 0"
+  }
+  free_use {
+    uuid user_id PK, FK
+    date month PK
+    int seconds_used
+  }
+  usage {
+    uuid user_id PK, FK
+    uuid run_id PK "from the phone"
+    int seconds
+    boolean unlimited "recorded while subscribed"
+    datetime ended_at
+  }
+  grants {
+    uuid id PK
+    uuid user_id FK
+    text kind "pack or ad"
+    int seconds
+    text source_id UK "store or ad transaction"
+    boolean is_test
+    datetime created_at
+    datetime refunded_at
+  }
+  subscriptions {
+    uuid id PK
+    uuid user_id FK
+    text store_id UK
+    text product "monthly or yearly"
+    text store
+    text state
+    datetime starts_at
+    datetime ends_at
+    boolean is_test
+  }
+  ad_tickets {
+    uuid id PK
+    uuid user_id FK
+    datetime created_at
+    datetime used_at
+  }
+  merged_guests {
+    uuid guest_id PK, FK
+    uuid account_id FK
+    datetime merged_at
+  }
+```
+
+- `users` is Supabase's own table; the rest are ours. Every relation points to it, so deleting a user deletes their rows everywhere.
+- `usage.run_id` equals `runs.id` on the phone. User and run together are unique, so sending a run twice counts once.
+- `grants.source_id` and `subscriptions.store_id` are unique, so one purchase or ad cannot count twice.
+- `used_purchases` (one scrambled ID per row) and `settings` (one row) link to nobody, so they are not drawn.
+- `subscriptions` is a copy for quick answers. RevenueCat has the real state.
 
 ### What each company receives
 

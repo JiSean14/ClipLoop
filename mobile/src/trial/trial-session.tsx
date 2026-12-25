@@ -1,7 +1,7 @@
 import * as Brightness from 'expo-brightness';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, AppState, BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, useVideoOutput, type Constraint } from 'react-native-vision-camera';
 
@@ -10,12 +10,12 @@ import { Colors, Spacing } from '@/constants/theme';
 import type { Quality } from '@/recording/quality';
 import type { PauseReason, Plan } from '@/recording/session';
 import type { Trial } from './files';
+import { LockCover } from './lock-cover';
 import { realPhone } from './phone';
 import { TrialRunner, type Snapshot } from './runner';
 import { TrialButton } from './trial-button';
 
 const DIM_BRIGHTNESS = 0.02;
-const UNLOCK_HOLD_MS = 1500;
 
 const PAUSED: Record<PauseReason, string> = {
   user: 'Paused.',
@@ -64,12 +64,6 @@ export function TrialSession({ plan, quality, trial, onDone }: Props) {
   }, [dimmed, runner]);
 
   useEffect(() => {
-    if (!locked) return;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
-    return () => subscription.remove();
-  }, [locked]);
-
-  useEffect(() => {
     if (done) onDone();
   }, [done, onDone]);
 
@@ -116,17 +110,7 @@ export function TrialSession({ plan, quality, trial, onDone }: Props) {
         <Status snapshot={snapshot} locked={locked} />
         {!locked && <Controls snapshot={snapshot} runner={runner} onLock={lock} />}
       </SafeAreaView>
-      {locked && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Screen locked. Activate to unlock"
-          accessibilityActions={[{ name: 'activate' }]}
-          onAccessibilityAction={unlock}
-          delayLongPress={UNLOCK_HOLD_MS}
-          onLongPress={unlock}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
+      {locked && <LockCover onUnlock={unlock} />}
     </View>
   );
 }
@@ -158,9 +142,6 @@ function Status({ snapshot, locked }: { snapshot: Snapshot; locked: boolean }) {
       <ThemedText style={styles.onBlack}>
         {savedClips} saved{dimmed && !locked ? '. Tap to brighten' : ''}
       </ThemedText>
-      {locked && (
-        <ThemedText style={styles.onBlack}>Locked. Hold anywhere to unlock.</ThemedText>
-      )}
     </View>
   );
 }

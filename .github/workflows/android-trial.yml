@@ -13,7 +13,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push waits, so a build someone is waiting for still finishes.
+  cancel-in-progress: false
 
 jobs:
   build:

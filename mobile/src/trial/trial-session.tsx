@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, useCamera, useVideoOutput, type CameraProps, type Constraint } from 'react-native-vision-camera';
 
 import { ThemedText } from '@/components/themed-text';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors, DIMMED, Spacing } from '@/constants/theme';
 import type { Quality } from '@/recording/quality';
 import type { EndReason, PauseReason, Plan } from '@/recording/session';
 import type { Trial } from './files';
@@ -198,7 +198,7 @@ function clock(ms: number) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.dark.background },
-  black: { backgroundColor: Colors.dark.background },
+  black: { backgroundColor: DIMMED },
   controls: { flex: 1, justifyContent: 'space-between', padding: Spacing.four },
   status: { alignItems: 'center', gap: Spacing.two },
   onBlack: { color: Colors.dark.text, textAlign: 'center' },

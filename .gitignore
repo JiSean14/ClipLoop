@@ -1,0 +1,18 @@
+# Secrets, anywhere in the repository. An example file without real values is fine.
+.env*
+!.env.example
+*.p8
+*.p12
+*.pem
+*.key
+*.jks
+*.keystore
+*.mobileprovision
+# Keys that Google downloads as .json
+*service-account*.json
+*service_account*.json
+client_secret*.json
+google-services.json
+GoogleService-Info.plist
+
+.DS_Store

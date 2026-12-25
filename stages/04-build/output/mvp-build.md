@@ -43,7 +43,7 @@ Status: 3-minute check passed on an Honor X9d. Rotation works with rotation lock
 | A new trial hid the older report and clips | Every trial is listed |
 | Stuck clips were missing from the summary | Counted on their own |
 | A failed report line could stop the app | It is skipped, and recording goes on |
-| Clips could go into Google backup | Android backup is off. Phone-to-phone transfer is for `security-reviewer`, before piece 2 ends |
+| Clips could go into Google backup | Android backup is off. Phone-to-phone copying is handled in piece 2 |
 | Saving twice copied clips twice | Saved clips are remembered |
 | A double tap on start could show a false refusal | The second tap is ignored |
 
@@ -90,3 +90,37 @@ Asked for by the user on 25 December 2026, for yoga and pilates: keep each trans
 - iPhone: `video-tools` has no iPhone half yet. It will be written when the Mac is available to build it.
 - Android 10 and older: saving to the gallery may fail, because the trial does not ask for the storage permission.
 - The trial file is signed with a public test key and can never go to a store.
+
+## Piece 2: base
+
+Status: built on 25 December 2026, while the phone tests for piece 1 were still running, because the user asked to go on. It depends on none of those results. Not looked at on a phone yet.
+
+**What it is.** The colors, DM Sans and icons from the design; the phone database; the last setup choices; checks on GitHub; an ignore file for secrets. The trial app now uses these colors and this font.
+
+**Where**
+
+- `mobile/src/constants/theme.ts`, `mobile/src/components/`: colors, font, sizes and text styles.
+- `mobile/src/data/`: the database and how it is updated. Its tests run on a real SQLite database.
+- `mobile/src/recording/setup.ts`: the choices and defaults of Record setup.
+- `mobile/plugins/keep-off-other-phones.js`: leaves the app out of Android's phone-to-phone copying, not only out of backups. For `security-reviewer` to check.
+- `.gitignore` at the top, and `.github/workflows/check.yml`.
+
+**Decisions**
+
+- The database has sessions, clips, runs and setup. `balance` and `clip_measurements` come with pieces 7 and 9, which first use them.
+- If the database cannot be opened, nothing is deleted. The person sees "Something went wrong. Clipterval could not open. Nothing was deleted: your clips are still on this phone." and "Try again". These words are not in the design, so `ux-designer` should check them.
+- Removed: the template's leftover components, pictures and web styles, and `expo-device`, `expo-glass-effect` and `expo-web-browser`, which nothing used. Google sign-in may bring `expo-web-browser` back in piece 7.
+
+**New dependencies**
+
+| Package | Why |
+|---|---|
+| `expo-sqlite` | The phone database |
+| `@expo-google-fonts/dm-sans` | The design's font files, free license |
+| `lucide-react-native`, `react-native-svg` | The design's icons. First used in piece 3 |
+| `@types/node`, for development only | Tests use Node's own SQLite |
+
+**Known gaps**
+
+- The app icon is still Expo's. The design has none, so `ux-designer` should make one before stage 06.
+- iPhone: leaving files out of iCloud backup (`keepOutOfBackup`) waits for the Mac, like the rest of the iPhone half of `video-tools`.

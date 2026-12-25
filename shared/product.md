@@ -2,11 +2,28 @@
 
 Filled in once by `setup`. Every stage treats this as fixed.
 
-- **What it does:** {{ONE_LINER}}
-- **Who it is for:** {{AUDIENCE}}
-- **Business model:** {{BUSINESS_MODEL}}
-- **Accounts, server, sync:** {{BACKEND_NEEDS}}
-- **Look:** {{LOOK}}
-- **App ID (iOS bundle ID and Android package):** {{APP_ID}}
-- **Store accounts:** {{ACCOUNTS}}
-- **Test devices:** {{DEVICES}}
+- **What it does:** ClipLoop records short video clips automatically at set intervals, so creators can film long activities without filling their phone or editing one huge file.
+- **Who it is for:** Content creators filming long activities such as yoga classes, podcasts and events. Today they record everything and are left with massive unedited files and a full phone.
+- **Business model:** Freemium. 30 free minutes of recording, then pay for extra hours or a sign-up package, or watch ads to earn more minutes.
+- **Accounts, server, sync:** No. Data stays on the phone (setup default; the user left this question unanswered).
+- **Look:** Minimalist, distraction-free and high contrast, readable outdoors or across a yoga studio. Soft rounded cards, intuitive icons, clean type. Neutral palette in light and dark, with one warm accent for record states (coral red or vibrant emerald, not chosen yet). No disliked app was named. References:
+  - [Pet camera app](https://dribbble.com/shots/26125776-Pet-Camera-Mobile-iOS-App-Design)
+  - [Camera roll concept](https://dribbble.com/shots/25647570-Camera-Roll-concept-Day-1-31)
+  - [AI drone camera app](https://dribbble.com/shots/27852530-AI-Drone-Camera-Mobile-App-UI-UX)
+- **App ID (iOS bundle ID and Android package):** Not chosen yet. Ask the user; 06-release cannot run without it.
+- **Store accounts:** None yet: no Apple Developer, Google Play Console or Expo account. The user is working through [accounts-checklist.pdf](../setup/accounts-checklist.pdf).
+- **Test devices:** iPhone and Android phone. No Mac was mentioned.
+
+## The user's first feature list
+
+Recorded as given, as raw input for `mvp`. The scope is decided in [01-shape](../stages/01-shape/CONTEXT.md), not here.
+
+1. **Interval recorder setup:** settings for clip duration (such as 15 seconds) and interval gap (such as 5 minutes), estimated total clips and storage saved, and a large "Start Session" button.
+2. **Active recording:** clean viewfinder, a countdown to the next clip or a "Recording Clip 3 of Session" pill, and a floating Stop / Pause bar at the bottom.
+3. **Session gallery and export:** grid of the session's clips with timestamps, previews, multi-select and "Select All". Main action "Download Selected to Device Gallery", second action "Export All as Stitched Reel".
+
+## Open questions
+
+- The name: the user also offered "IntervalCam", and an Apple TV app called ClipLoop is already on the App Store.
+- Whether the 30 free minutes count recorded clip time or the whole session, and whether they renew.
+- With no accounts, how paid hours and used free minutes survive a reinstall or a new phone.

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!-- Source of accounts-checklist.pdf. Edit here, then print to PDF (A4) from Chrome. -->
+<html lang="en"><head><meta charset="utf-8"><title>ClipLoop accounts checklist</title>
+<style>
+@page{size:A4;margin:13mm 16mm}
+body{font:10.5pt/1.45 "Liberation Sans",Arial,sans-serif;color:#1d2327;margin:0}
+h1{font-size:22pt;margin:0 0 4pt}h2{font-size:14pt;margin:15pt 0 3pt;break-after:avoid}
+p{margin:4pt 0}a{color:#a8321f}
+ul{list-style:none;padding:0;margin:6pt 0}
+li{position:relative;padding-left:20pt;margin:0 0 6pt;break-inside:avoid}
+li:before{content:"";position:absolute;left:0;top:2pt;width:9pt;height:9pt;border:1.2pt solid #1d2327;border-radius:2pt}
+table{border-collapse:collapse;width:100%;margin:8pt 0;break-inside:avoid}
+th,td{text-align:left;vertical-align:top;padding:5pt 7pt;border-bottom:.7pt solid #c9ced2}th{background:#f3f4f4}
+.when{color:#555}.sm{font-size:9pt;color:#444}
+</style></head><body>
+<h1>ClipLoop accounts checklist</h1>
+<p>What you need to set up before ClipLoop can reach the App Store and Google Play, in the order you need it. Checked 25 December 2026. Prices and rules change, so confirm each on the linked page before you pay.</p>
+<table><tr><th>Account</th><th>Cost</th><th>When</th><th>Allow for waiting</th></tr>
+<tr><td>Expo</td><td>Free plan: 15 Android and 15 iOS builds a month</td><td>Now</td><td>None</td></tr>
+<tr><td>Google Play Console</td><td>25 USD, once</td><td>Early, because of the tester rule</td><td>Identity checks, plus at least 14 days of testing on a new personal account</td></tr>
+<tr><td>Apple Developer Program</td><td>99 USD a year</td><td>When we need an iPhone build or TestFlight</td><td>Identity checks. Longer for a company</td></tr>
+<tr><td>Google AdMob</td><td>Free</td><td>When we build the ads</td><td>Usually up to 24 hours, rarely 2 weeks</td></tr></table>
+
+<h2>1. Decide first</h2>
+<ul>
+<li><b>Personal or company?</b> Use the same answer for Apple and Google. A personal account is simpler, but shows your legal name publicly, and Google also shows your full address once the app makes money. A company account needs a registered legal entity and a D-U-N-S number, and shows the company's details.</li>
+<li><b>If company:</b> request the free <a href="https://developer.apple.com/help/account/membership/D-U-N-S/">D-U-N-S number</a> now. Apple's page suggests about 7 business days; Google says up to 28 days. Apple also wants a public website and a work email on its domain.</li>
+<li><b>The app's name.</b> An Apple TV app called ClipLoop is already on the App Store, so choose a backup. Search both stores and a trademark register before you settle.</li>
+<li><b>The app ID</b>, such as <i>com.yourname.cliploop</i>. It is permanent after the first store upload.</li>
+<li><b>One email address</b> for all of these accounts. Google shows the developer email publicly, so consider a dedicated one.</li>
+</ul>
+
+<h2>2. Expo <span class="when">(now)</span></h2>
+<ul>
+<li>Create a free account at <a href="https://expo.dev/signup">expo.dev/signup</a>, and turn on two-factor authentication.</li>
+<li>Stay on the free plan. No payment is needed at this point.</li>
+</ul>
+
+<h2>3. Google Play Console <span class="when">(early)</span></h2>
+<ul>
+<li>Have ready: a Google account, government ID, a credit card in your legal name, your legal address, a phone number and an Android phone.</li>
+<li>Sign up at <a href="https://play.google.com/console/signup">play.google.com/console/signup</a>, choose personal or organization, and pay the fee. Choose carefully: Google's help pages disagree on whether the type can be changed later.</li>
+<li>Finish identity verification. On a personal account, also confirm your Android phone with the Play Console app.</li>
+<li><b>Personal accounts: line up testers.</b> You need <a href="https://support.google.com/googleplay/android-developer/answer/14151465">at least 12 people opted in for 14 days in a row</a> before you can ask to publish. Invite about 20, since people drop out. They need Android phones and Google accounts.</li>
+</ul>
+
+<h2>4. Apple Developer Program <span class="when">(before the first iPhone build)</span></h2>
+<ul>
+<li>Turn on two-factor authentication for your Apple Account, and check that its name is your legal name.</li>
+<li>Enroll at <a href="https://developer.apple.com/programs/enroll/">developer.apple.com/programs/enroll</a>. Use a street address, because P.O. boxes are not accepted.</li>
+<li>Wait for approval, then check that you can sign in to <a href="https://appstoreconnect.apple.com">App Store Connect</a>.</li>
+<li><b>If you will sell in the EU:</b> complete the <a href="https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/">trader status</a> form. Traders have a phone number, email and address (individuals may use a P.O. box) shown on their EU App Store pages.</li>
+</ul>
+
+<h2>5. Getting paid <span class="when">(before we test purchases)</span></h2>
+<ul>
+<li><b>Apple:</b> in App Store Connect, <a href="https://developer.apple.com/help/app-store-connect/manage-agreements/sign-and-update-agreements/">sign the Paid Apps Agreement</a>, then add your tax forms and bank account. In-app purchases do not work without it.</li>
+<li><b>Apple:</b> apply for the <a href="https://developer.apple.com/app-store/small-business-program/">Small Business Program</a>, which lowers the commission to 15% if you qualify. It is not automatic.</li>
+<li><b>Google:</b> <a href="https://support.google.com/googleplay/android-developer/answer/7161426">create a payments profile</a>. The bank account must be in the same country as the profile, and the link to your Play account is permanent.</li>
+<li><b>Google:</b> read the <a href="https://support.google.com/googleplay/android-developer/answer/11131145">current service fees</a>, which changed during 2026, and accept the lower-fee terms if you qualify.</li>
+</ul>
+
+<h2>6. Ads <span class="when">(when we build "watch an ad for more minutes")</span></h2>
+<ul>
+<li>Create a <a href="https://support.google.com/admob/answer/15948559">Google AdMob</a> account and add your payment details. Ads cannot run until you do.</li>
+<li>Get a website on your own domain. AdMob needs a file named <a href="https://support.google.com/admob/answer/9363762">app-ads.txt</a> at its root, and your store listings must link to that site. New apps without it get limited ads.</li>
+</ul>
+
+<h2>7. Before the first release</h2>
+<ul>
+<li>A privacy policy page and a support page on that website. Both stores ask for the policy.</li>
+<li>Approve the store listing, screenshots, age rating and privacy answers. We will draft these with you.</li>
+</ul>
+
+<h2>Keep these safe</h2>
+<ul>
+<li>Save passwords, recovery codes and signing keys in a password manager. Never put them in this repository or paste them into a chat.</li>
+</ul>
+<p><b>Tell Claude when you are done:</b> which accounts exist, personal or organization, the app ID and the final name. Do not send passwords, ID documents or bank details.</p>
+<p class="sm">Apple and Expo facts were read on their own pages. Google facts came from search results of Google's help pages, which could not be opened directly. The project's own store rules are in shared/store-rules.md.</p>
+</body></html>

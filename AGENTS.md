@@ -8,7 +8,7 @@ An ICM workspace that takes a mobile app from idea to the App Store and Google P
 |---|---|
 | `stages/` | The pipeline, 01 to 06. One contract (`CONTEXT.md`) and one `output/` each |
 | `shared/` | Stable rules every run follows: product, tech, code, done, stores |
-| `setup/` | One-time questionnaire that fills in `shared/product.md` |
+| `setup/` | One-time questionnaire that fills in `shared/product.md`, and the store accounts checklist (PDF) |
 | `mobile/` | The app itself. It has its own `AGENTS.md`: read it before touching code there |
 | `_core/` | ICM rules and templates, copied from Jake Van Clief's repo. Do not edit |
 | `_meta/` | Decisions about this workspace and where copied files came from |

@@ -43,7 +43,7 @@ def nodes():
 
 
 def show(step):
-    print(f'\n== {step}\n   ' + ' | '.join(words for words, *_ in nodes()), flush=True)
+    print(f'\n== {step} ({time.strftime("%H:%M:%S")})\n   ' + ' | '.join(words for words, *_ in nodes()), flush=True)
     if PICTURES:
         from io import BytesIO
         from PIL import Image
@@ -62,20 +62,21 @@ def fail(message):
     sys.exit(1)
 
 
-def wait(pattern, seconds=30):
+def wait(pattern, seconds=30, last=False):
+    """The first match, or the last: what lies on top comes last."""
     end = time.time() + seconds
     while time.time() < end:
-        for node in nodes():
-            if re.search(pattern, node[0]):
-                return node
-        if APP not in adb('shell', 'pidof', APP) and not adb('shell', 'pidof', APP).strip():
+        found = [node for node in nodes() if re.search(pattern, node[0])]
+        if found:
+            return found[-1 if last else 0]
+        if not adb('shell', 'pidof', APP).strip():
             fail('the app closed')
         time.sleep(1)
     fail(f'"{pattern}" never came')
 
 
-def tap(pattern, seconds=30, at=None):
-    _, x, y, box = wait(pattern, seconds)
+def tap(pattern, seconds=30, at=None, last=False):
+    _, x, y, box = wait(pattern, seconds, last)
     if at is not None:
         x = int(box[0] + (box[2] - box[0]) * at)
     adb('shell', 'input', 'tap', str(x), str(y))
@@ -85,12 +86,15 @@ def tap(pattern, seconds=30, at=None):
 def main():
     show('Record setup')
     tap('^Session settings$')
+    wait('^Close settings$')
+    time.sleep(1)
     show('Settings')
-    tap('^One clip every$', at=0.02)
+    tap('^One clip every, ', at=0.05, last=True)
     if any(words == '1080p' for words, *_ in nodes()):
-        tap('^1080p$')
+        tap('^1080p$', last=True)
     show('Settings changed')
-    tap('^Close settings$')
+    tap('^Close settings$', last=True)
+    time.sleep(2)
     tap('Start session')
     time.sleep(20)
     show('Recording')

@@ -4,7 +4,7 @@ Plan: [mvp-architecture.md](../../03-architecture/output/mvp-architecture.md), "
 
 ## Piece 1: recording trial
 
-Status: 3-minute check passed on an Honor X9d. Rotation works with rotation lock on. 4K is smooth without stabilisation in one 10-second clip, still to be confirmed over more clips. Shake test, one-hour trial and calls still to do.
+Status: 3-minute check passed on an Honor X9d. Rotation works with rotation lock on. 4K is smooth without stabilisation in two 10-second clips, still to be confirmed by a quick check. Shake test (cut short by heat), one-hour trial and calls still to do.
 
 **What it is.** A bare screen with "Quick check, 3 minutes" and "One-hour trial" (15 seconds every 5 minutes, 12 clips). It writes a report with each clip's length, late start, shape and size, and the phone's battery, heat, storage and calls. The report can be shared, and the clips saved to the gallery.
 
@@ -68,7 +68,9 @@ The quality change was reviewed on the same day: no crash or lost-clip path, and
   | Not stabilised, with preview | 30.3 (and a 1.3 s clip, 30.3) | 0 (0) |
   | Not stabilised, no preview | 30.3, 30.3 | 0, 0 |
 
-  1080p, stabilised with preview: 30.3 twice, 0 lost. All six earlier 4K clips, stabilised with preview, also dropped pictures. Without the preview, stabilised 4K still lost a few pictures. So 4K now records without stabilisation. That exact setup has one full clip behind it, on one phone that was already warm (33 C), so the next checks must confirm it. The cost may be shakier walking footage: the "Shake test" records 4K without it, 4K with it but no preview, and 1080p with it, to compare by eye. Heat over a real session is for the one-hour trial to show.
+  1080p, stabilised with preview: 30.3 twice, 0 lost. All six earlier 4K clips, stabilised with preview, also dropped pictures. Without the preview, stabilised 4K still lost a few pictures. So 4K now records without stabilisation. That exact setup had one full clip behind it, on one phone that was already warm (33 C). The cost may be shakier walking footage: the "Shake test" records 4K without it, 4K with it but no preview, and 1080p with it, to compare by eye. Heat over a real session is for the one-hour trial to show.
+- **First shake test, same day, started warm at 37 C and stopped by heat after two of three clips:** 4K without stabilisation, with preview, was smooth again (30.3 frames a second, 0 lost). 4K stabilised without preview was not (23.4 after the first second, 60 lost in 6.7 s) and reached "serious" heat during the clip. So hiding the preview does not reliably fix stabilised 4K, at least on a hot phone. How shaky clip 1 looks is still for the user to say.
+- **Heat rule while testing:** keep pausing at "serious" (user, 25 December 2026). Look at it again after the one-hour trial.
 - **The phone can do it.** On the same Honor X9d, a 10-second 4K clip from Honor's own camera app, filmed in a dim room, had 29.4 frames a second and 2 uneven pictures, one of them at the very start. (Timing measured on a copy shrunk to 720p when it was sent; the user confirmed it was filmed in 4K.) So smooth 4K at 30 is the standard to match on this phone, and dropping to 1080p is a last resort.
 - **Size is far above plan:** 4K takes about 475 MB a minute, against 60 planned (1080p at full quality about 185; the old limited 1080p was 82). The one-hour trial needs about 1.4 GB. The clips were short, so measure again on the hour before changing the storage estimates.
 - **Rotation works on Android:** upright and both sideways directions were detected with rotation lock on, and the direction changed between two clips. The user confirmed on 25 December 2026 that the clips look right in the gallery. First evidence for checks 45 to 47.

@@ -15,7 +15,12 @@ Filled in once by `setup`. Every stage treats this as fixed.
     - Colors: near-white screens, near-black control panels, and small yellow highlights on the selected item. No color values or font names were shown.
     - Layout: camera image in a large rounded frame, with a dark translucent strip of small tools over its lower edge and a separate dark panel below for last shot, shutter and camera flip. The gallery is a tight grid of rounded thumbnails in mixed widths, under a large album card, with a floating filter bar (Month, Years, All) at the bottom.
     - Watch out: its designer calls it a creative exploration, "not a final UX solution". Labels and tool icons are very small, and the floating bar covers thumbnails.
-  - [AI drone camera app](https://dribbble.com/shots/27852530-AI-Drone-Camera-Mobile-App-UI-UX)
+  - [AI drone camera app](https://dribbble.com/shots/27852530-AI-Drone-Camera-Mobile-App-UI-UX): seen in the user's image.
+    - Colors: very light gray screens, white cards, solid black for main buttons and selected tabs, and a small orange "Active" tag. No color values or font names were shown.
+    - Layout, setup: camera preview on top, option cards, then labeled sliders with the value on the right, and a full-width black "Start" button at the bottom.
+    - Layout, gallery: equal two-column grid of rounded cards, each with a thumbnail, play button, title and length, under a row of filter tabs.
+    - Layout, camera: full-screen image with solid white round buttons along the edges.
+    - Watch out: many controls sit on the camera image, against the minimal clutter the user asked for. Each slider has its own color, against the single accent. Gray secondary text is small and light.
 - **App ID (iOS bundle ID and Android package):** Not chosen yet. Ask the user; 06-release cannot run without it.
 - **Store accounts:** None yet: no Apple Developer, Google Play Console or Expo account. The user is working through [accounts-checklist.pdf](../setup/accounts-checklist.pdf).
 - **Test devices:** iPhone and Android phone. No Mac was mentioned.

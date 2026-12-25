@@ -18,7 +18,7 @@ Status: built, not yet tried on a phone.
 **Decisions**
 
 - The user chose on 25 December 2026 to decide the app ID and Expo account later. The trial uses `com.clipterval.trial` and is built by GitHub. The final app will install separately.
-- A call pauses the session when it is answered, not while it rings, so one missed call does not end an unattended session. The design says "call"; the designer should confirm.
+- A call pauses the session when it is answered, not while it rings, so one missed call does not end an unattended session. Approved by the user on 25 December 2026. The design still says only "call", so its owner should update "2. Recording" and check 10.
 - `video-tools` reads the battery, so `expo-battery` is not installed yet.
 - The template's tabs and Explore screen went now instead of in piece 2, because the trial needs the whole screen.
 

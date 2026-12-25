@@ -1,0 +1,149 @@
+import * as Brightness from 'expo-brightness';
+import { useKeepAwake } from 'expo-keep-awake';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Camera, CommonResolutions, useVideoOutput } from 'react-native-vision-camera';
+
+import { ThemedText } from '@/components/themed-text';
+import { Colors, Spacing } from '@/constants/theme';
+import type { PauseReason, Plan } from '@/recording/session';
+import type { Trial } from './files';
+import { realPhone } from './phone';
+import { TrialRunner, type Snapshot } from './runner';
+import { TrialButton } from './trial-button';
+
+const CONSTRAINTS = [{ fps: 30 }];
+const DIM_BRIGHTNESS = 0.02;
+
+const PAUSED: Record<PauseReason, string> = {
+  user: 'Paused.',
+  call: 'Paused because of a call.',
+  left: 'Paused because the app was interrupted.',
+  heat: 'Your phone is too hot. Let it cool, then tap Resume.',
+};
+
+type Props = { plan: Plan; trial: Trial; onDone: () => void };
+
+export function TrialSession({ plan, trial, onDone }: Props) {
+  useKeepAwake();
+  const output = useVideoOutput({
+    targetResolution: CommonResolutions.FHD_16_9,
+    targetBitRate: 8_000_000,
+    enableAudio: true,
+  });
+  const [runner] = useState(() => new TrialRunner(realPhone(output, trial), plan));
+  const snapshot = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
+  const { dimmed, cameraOn, done } = snapshot;
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      runner.note(`App: ${state}`);
+      if (state !== 'active') runner.pause('left');
+    });
+    return () => subscription.remove();
+  }, [runner]);
+
+  useEffect(() => {
+    if (!dimmed) return;
+    const report = (error: unknown) => runner.note(`Brightness: ${String(error)}`);
+    Brightness.setBrightnessAsync(DIM_BRIGHTNESS).catch(report);
+    return () => {
+      Brightness.restoreSystemBrightnessAsync().catch(report);
+    };
+  }, [dimmed, runner]);
+
+  useEffect(() => {
+    if (done) onDone();
+  }, [done, onDone]);
+
+  return (
+    <View style={styles.screen}>
+      <Camera
+        style={StyleSheet.absoluteFill}
+        device="back"
+        isActive={cameraOn}
+        outputs={[output]}
+        constraints={CONSTRAINTS}
+        resizeMode="contain"
+        onStarted={() => runner.note('Camera on')}
+        onStopped={() => runner.note('Camera off')}
+        onError={(error) => runner.note(`Camera error: ${error.message}`)}
+        onInterruptionStarted={(reason) => runner.note(`Camera interrupted: ${reason}`)}
+        onInterruptionEnded={() => runner.note('Camera interruption ended')}
+      />
+      {dimmed && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Brighten the screen"
+          onPress={runner.brighten}
+          style={[StyleSheet.absoluteFill, styles.black]}
+        />
+      )}
+      <SafeAreaView style={styles.controls} pointerEvents="box-none">
+        <Status snapshot={snapshot} />
+        <Controls snapshot={snapshot} runner={runner} />
+      </SafeAreaView>
+    </View>
+  );
+}
+
+function Status({ snapshot }: { snapshot: Snapshot }) {
+  const { session, now, savedClips, dimmed } = snapshot;
+  const { phase, totalClips, plan } = session;
+  const [large, small] = (() => {
+    switch (phase.kind) {
+      case 'waiting':
+        return [clock(phase.startsAt - now), `Clip ${phase.clip} of ${totalClips} starts in`];
+      case 'recording':
+        return [
+          clock(phase.startedAt + plan.clipMs - now),
+          `Recording clip ${phase.clip} of ${totalClips}`,
+        ];
+      case 'paused':
+        return ['Paused', PAUSED[phase.reason]];
+      case 'finished':
+        return ['Done', 'Closing the last clip'];
+    }
+  })();
+  return (
+    <View style={styles.status} pointerEvents="none">
+      <ThemedText style={styles.onBlack}>{small}</ThemedText>
+      <ThemedText type="title" style={styles.onBlack}>
+        {large}
+      </ThemedText>
+      <ThemedText style={styles.onBlack}>
+        {savedClips} saved{dimmed ? '. Tap to brighten' : ''}
+      </ThemedText>
+    </View>
+  );
+}
+
+function Controls({ snapshot, runner }: { snapshot: Snapshot; runner: TrialRunner }) {
+  const { kind } = snapshot.session.phase;
+  if (snapshot.dimmed || kind === 'finished') return null;
+  return (
+    <View style={styles.buttons}>
+      {kind === 'paused' ? (
+        <TrialButton label="Resume" onPress={runner.resume} />
+      ) : (
+        <TrialButton label="Pause" onPress={() => runner.pause('user')} />
+      )}
+      <TrialButton label="Stop" onPress={runner.stop} />
+    </View>
+  );
+}
+
+function clock(ms: number) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.dark.background },
+  black: { backgroundColor: Colors.dark.background },
+  controls: { flex: 1, justifyContent: 'space-between', padding: Spacing.four },
+  status: { alignItems: 'center', gap: Spacing.two },
+  onBlack: { color: Colors.dark.text, textAlign: 'center' },
+  buttons: { gap: Spacing.three },
+});

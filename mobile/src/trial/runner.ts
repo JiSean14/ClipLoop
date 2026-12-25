@@ -1,0 +1,256 @@
+import type { ClipInfo, PhoneReading } from '@/modules/video-tools';
+import {
+  screenState,
+  startSession,
+  step,
+  type EndReason,
+  type PauseReason,
+  type Plan,
+  type Session,
+  type SessionEvent,
+} from '@/recording/session';
+
+/** 8 megabits a second of video plus sound, rounded up. */
+const BYTES_PER_CLIP_SECOND = 1_100_000;
+export const SPARE_BYTES = 500_000_000;
+const TICK_MS = 250;
+const SAMPLE_EVERY_MS = 60_000;
+/** How long a clip may take to start, or to end after its time, before we give up on it. */
+const PATIENCE_MS = 10_000;
+
+export type Recording = {
+  /** Settles when the file is closed. Rejects if the camera failed. */
+  finished: Promise<{ reason: string }>;
+  stop(): Promise<void>;
+};
+
+/** Everything the runner needs from the phone, so a test can stand in for it. */
+export type Phone = {
+  now(): number;
+  read(): PhoneReading;
+  freeBytes(): number;
+  record(clip: number, maxSeconds: number): Promise<Recording>;
+  readClip(clip: number): Promise<ClipInfo & { bytes: number }>;
+  log(line: string): void;
+};
+
+export type Snapshot = {
+  session: Session;
+  now: number;
+  dimmed: boolean;
+  cameraOn: boolean;
+  savedClips: number;
+  /** True once every clip is closed and the summary is written. */
+  done: boolean;
+};
+
+export function bytesNeeded(plan: Plan): number {
+  const clips = Math.floor(plan.sessionMs / plan.gapMs);
+  return ((clips * plan.clipMs) / 1000) * BYTES_PER_CLIP_SECOND + SPARE_BYTES;
+}
+
+type Active = { clip: number; askedAt: number; startedAt?: number; recording?: Recording; stopping: boolean };
+
+export class TrialRunner {
+  private snapshot: Snapshot;
+  private listeners = new Set<() => void>();
+  private timer: ReturnType<typeof setInterval>;
+  private touchedAt = 0;
+  private active: Active | null = null;
+  private openClips = new Set<Promise<void>>();
+  private lastSampleAt = -Infinity;
+  private lastHeat = '';
+  private lastCall = '';
+  private lengths: number[] = [];
+  private delays: number[] = [];
+  private bytes = 0;
+  private failures = 0;
+  private hottest: number | null = null;
+  private readonly startedAt: number;
+  private readonly startBattery: number | null;
+
+  constructor(
+    private readonly phone: Phone,
+    private readonly plan: Plan,
+  ) {
+    const now = phone.now();
+    const session = startSession(plan, now);
+    this.startedAt = now;
+    this.startBattery = phone.read().batteryPercent;
+    this.snapshot = { session, now, ...screenState(session.phase, 0, now), savedClips: 0, done: false };
+    this.log(
+      `Start: ${session.totalClips} clips of ${plan.clipMs / 1000} s, one every ${plan.gapMs / 1000} s`,
+    );
+    this.timer = setInterval(this.tick, TICK_MS);
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+  getSnapshot = () => this.snapshot;
+
+  pause = (reason: PauseReason) => this.send({ type: 'pause', reason });
+  resume = () => this.send({ type: 'resume' });
+  stop = () => this.end('stopped');
+  brighten = () => {
+    this.touchedAt = this.phone.now();
+    this.publish();
+  };
+  note = (text: string) => this.log(text);
+
+  private end(reason: EndReason) {
+    this.send({ type: 'end', reason });
+  }
+
+  private tick = () => {
+    this.watchPhone();
+    this.watchClip();
+    this.send({ type: 'tick' });
+  };
+
+  private send(event: SessionEvent) {
+    const before = this.snapshot.session;
+    const session = step(before, event, this.phone.now());
+    if (session === before) return this.publish();
+
+    this.snapshot = { ...this.snapshot, session };
+    const { phase } = session;
+    if (phase.kind === 'paused') this.log(`Paused: ${phase.reason}`);
+    if (event.type === 'resume') this.log('Resumed');
+    if (phase.kind === 'finished') this.log(`Session ended: ${phase.reason}`);
+
+    // Pause and Stop end the current clip early and keep it.
+    if (before.phase.kind === 'recording' && phase.kind !== 'recording') this.stopClip();
+    if (phase.kind === 'recording' && before.phase.kind !== 'recording') {
+      const planned = before.phase.kind === 'waiting' ? before.phase.startsAt : phase.startedAt;
+      this.beginClip(phase.clip, planned);
+    }
+    if (phase.kind === 'finished') void this.finish();
+    this.publish();
+  }
+
+  private beginClip(clip: number, plannedAt: number) {
+    const clipSeconds = this.plan.clipMs / 1000;
+    if (this.phone.freeBytes() < SPARE_BYTES + clipSeconds * BYTES_PER_CLIP_SECOND) {
+      this.end('full');
+      return;
+    }
+    const active: Active = { clip, askedAt: this.phone.now(), stopping: false };
+    this.active = active;
+    const work = this.recordClip(active, plannedAt, clipSeconds).finally(() => {
+      this.openClips.delete(work);
+      if (this.active === active) this.active = null;
+      this.send({ type: 'clipEnded', clip });
+    });
+    this.openClips.add(work);
+  }
+
+  private async recordClip(active: Active, plannedAt: number, clipSeconds: number) {
+    const name = `Clip ${active.clip}`;
+    try {
+      const recording = await this.phone.record(active.clip, clipSeconds);
+      active.recording = recording;
+      active.startedAt = this.phone.now();
+      const delay = active.startedAt - plannedAt;
+      this.delays.push(delay);
+      // Pause or Stop was tapped while the camera was still starting.
+      if (active.stopping) this.askToStop(recording);
+
+      const { reason } = await recording.finished;
+      const info = await this.phone.readClip(active.clip);
+      this.lengths.push(info.seconds);
+      this.bytes += info.bytes;
+      this.snapshot = { ...this.snapshot, savedClips: this.snapshot.savedClips + 1 };
+      this.log(
+        `${name}: ${info.seconds.toFixed(1)} s, ${reason}, started ${(delay / 1000).toFixed(1)} s late, ` +
+          `${info.width}x${info.height} turned ${info.rotation}, ${info.videoType}, ` +
+          `${info.hasSound ? 'sound' : 'NO SOUND'}, ${(info.bytes / 1e6).toFixed(0)} MB`,
+      );
+    } catch (error) {
+      this.failures += 1;
+      this.log(`${name} FAILED: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  private stopClip() {
+    if (!this.active || this.active.stopping) return;
+    this.active.stopping = true;
+    if (this.active.recording) this.askToStop(this.active.recording);
+  }
+
+  private askToStop(recording: Recording) {
+    // It rejects if the clip ended by itself a moment earlier, which is fine.
+    recording.stop().catch((error) => this.log(`Stop: ${String(error)}`));
+  }
+
+  /** A camera that never answers must not end the whole session. */
+  private watchClip() {
+    const { active } = this;
+    if (!active) return;
+    const deadline =
+      active.startedAt === undefined
+        ? active.askedAt + PATIENCE_MS
+        : active.startedAt + this.plan.clipMs + PATIENCE_MS;
+    if (this.phone.now() < deadline) return;
+    this.log(`Clip ${active.clip} is stuck, moving on`);
+    this.stopClip();
+    this.active = null;
+    this.send({ type: 'clipEnded', clip: active.clip });
+  }
+
+  private watchPhone() {
+    const now = this.phone.now();
+    const reading = this.phone.read();
+    if (reading.batteryCelsius !== null) {
+      this.hottest = Math.max(this.hottest ?? reading.batteryCelsius, reading.batteryCelsius);
+    }
+    if (now - this.lastSampleAt >= SAMPLE_EVERY_MS) {
+      this.lastSampleAt = now;
+      this.log(
+        `Phone: battery ${reading.batteryPercent ?? '?'}%${reading.charging ? ' charging' : ''}, ` +
+          `${reading.batteryCelsius ?? '?'} C, heat ${reading.heat}, ` +
+          `${(this.phone.freeBytes() / 1e9).toFixed(1)} GB free`,
+      );
+    }
+    if (reading.heat !== this.lastHeat) this.log(`Heat: ${(this.lastHeat = reading.heat)}`);
+    if (reading.call !== this.lastCall) this.log(`Call: ${(this.lastCall = reading.call)}`);
+
+    const { kind } = this.snapshot.session.phase;
+    if (kind !== 'waiting' && kind !== 'recording') return;
+    if (reading.call === 'active') this.pause('call');
+    else if (reading.heat === 'serious' || reading.heat === 'critical') this.pause('heat');
+  }
+
+  private async finish() {
+    clearInterval(this.timer);
+    const giveUp = new Promise<void>((resolve) => setTimeout(resolve, PATIENCE_MS));
+    await Promise.race([Promise.allSettled(this.openClips), giveUp]);
+    const battery = this.phone.read().batteryPercent;
+    const range = (values: number[], digits: number) =>
+      values.length === 0
+        ? 'none'
+        : `${Math.min(...values).toFixed(digits)} to ${Math.max(...values).toFixed(digits)} s`;
+    this.log('--- Summary ---');
+    this.log(`Saved ${this.lengths.length} of ${this.snapshot.session.totalClips} clips, ${this.failures} failed`);
+    this.log(`Lengths: ${range(this.lengths, 1)}`);
+    this.log(`Late starts: ${range(this.delays.map((ms) => ms / 1000), 1)}`);
+    this.log(`Size: ${(this.bytes / 1e6).toFixed(0)} MB`);
+    this.log(`Battery: ${this.startBattery ?? '?'}% to ${battery ?? '?'}%, hottest ${this.hottest ?? '?'} C`);
+    this.snapshot = { ...this.snapshot, done: true };
+    this.publish();
+  }
+
+  private log(text: string) {
+    const seconds = Math.max(0, Math.floor((this.phone.now() - this.startedAt) / 1000));
+    const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
+    this.phone.log(`${minutes}:${String(seconds % 60).padStart(2, '0')}  ${text}`);
+  }
+
+  private publish() {
+    const now = this.phone.now();
+    const { phase } = this.snapshot.session;
+    this.snapshot = { ...this.snapshot, now, ...screenState(phase, this.touchedAt, now) };
+    this.listeners.forEach((listener) => listener());
+  }
+}

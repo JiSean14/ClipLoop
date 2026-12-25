@@ -1,98 +1,129 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { Paths } from 'expo-file-system';
+import { useCallback, useState } from 'react';
+import { Alert, Linking, ScrollView, Share, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useCameraPermission, useMicrophonePermission } from 'react-native-vision-camera';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import type { Plan } from '@/recording/session';
+import {
+  createTrial,
+  deleteAllTrials,
+  latestTrial,
+  readLog,
+  saveToGallery,
+  type Trial,
+} from '@/trial/files';
+import { bytesNeeded } from '@/trial/runner';
+import { TrialButton } from '@/trial/trial-button';
+import { TrialSession } from '@/trial/trial-session';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
+const MINUTE = 60_000;
+const HOUR: Plan = { clipMs: 15_000, gapMs: 5 * MINUTE, sessionMs: 60 * MINUTE };
+const QUICK: Plan = { clipMs: 5_000, gapMs: 30_000, sessionMs: 3 * MINUTE };
+
+/** Build step 1: a bare screen to try long recording on a real phone. Step 4 replaces it. */
+export default function TrialScreen() {
+  const camera = useCameraPermission();
+  const microphone = useMicrophonePermission();
+  const [running, setRunning] = useState<{ plan: Plan; trial: Trial } | null>(null);
+  const [last, setLast] = useState(latestTrial);
+  const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [refused, setRefused] = useState(false);
+
+  const onDone = useCallback(() => {
+    setLast(latestTrial());
+    setRunning(null);
+  }, []);
+
+  if (running) return <TrialSession {...running} onDone={onDone} />;
+
+  const start = async (plan: Plan) => {
+    try {
+      const allowed =
+        (camera.hasPermission || (await camera.requestPermission())) &&
+        (microphone.hasPermission || (await microphone.requestPermission()));
+      setRefused(!allowed);
+      if (!allowed) {
+        setMessage('The trial needs the camera and the microphone.');
+        return;
+      }
+      if (Paths.availableDiskSpace < bytesNeeded(plan)) {
+        setMessage(`Free up ${(bytesNeeded(plan) / 1e9).toFixed(1)} GB first.`);
+        return;
+      }
+      setMessage('');
+      setRunning({ plan, trial: createTrial() });
+    } catch (error) {
+      setMessage(`Could not start: ${String(error)}`);
+    }
+  };
+
+  const save = async (trial: Trial) => {
+    setSaving(true);
+    try {
+      const { saved, unreadable } = await saveToGallery(trial);
+      setMessage(`${saved} clips saved to the gallery. ${unreadable} could not be read.`);
+    } catch (error) {
+      setMessage(`Could not save: ${String(error)}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const share = (trial: Trial) =>
+    Share.share({ message: readLog(trial) }).catch((error) =>
+      setMessage(`Could not share: ${String(error)}`),
     );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+
+  const askToDelete = () =>
+    Alert.alert('Delete all trials?', 'Clips you saved to the gallery stay there.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          deleteAllTrials();
+          setLast(null);
+          setMessage('Deleted.');
+        },
+      },
+    ]);
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
+    <ThemedView style={styles.screen}>
+      <SafeAreaView style={styles.screen}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <ThemedText type="subtitle">Recording trial</ThemedText>
+          <TrialButton label="Quick check, 3 minutes" onPress={() => start(QUICK)} />
+          <TrialButton label="One-hour trial" onPress={() => start(HOUR)} />
+          {message !== '' && <ThemedText accessibilityLiveRegion="polite">{message}</ThemedText>}
+          {refused && <TrialButton label="Open settings" onPress={() => Linking.openSettings()} />}
+          {last && (
+            <>
+              <ThemedText type="subtitle">Last trial</ThemedText>
+              <TrialButton label="Share report" onPress={() => share(last)} />
+              <TrialButton
+                label={saving ? 'Saving' : 'Save clips to gallery'}
+                disabled={saving}
+                onPress={() => save(last)}
+              />
+              <TrialButton label="Delete all trials" disabled={saving} onPress={askToDelete} />
+              <ThemedText type="code" selectable>
+                {readLog(last)}
+              </ThemedText>
+            </>
+          )}
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  screen: { flex: 1 },
+  content: { padding: Spacing.four, gap: Spacing.three },
 });

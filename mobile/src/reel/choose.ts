@@ -27,6 +27,8 @@ export type Choice = {
   moments: Moment[];
   /** Clips that were too dark, blurry or shaky. */
   weak: number;
+  /** Clips the phone could not look through. They are left out too. */
+  unread: number;
   allWeak: boolean;
 };
 
@@ -41,14 +43,17 @@ type Rated = { clip: Clip; looks: Look[]; best: number };
 
 /** `clips` in time order, from one or more sessions. */
 export function choose(clips: readonly Measured[], length: Length): Choice {
-  const rated = rate(clips);
+  const readable = clips.filter(({ measured }) => measured !== null && measured.atMs.length > 0);
+  // With nothing to go by, the middle of each still makes an edit.
+  const rated = rate(readable.length > 0 ? readable : clips);
   const strong = rated.filter(({ clip, looks }) => bestWindow(clip, looks, SHORTEST_MS) !== null);
   const allWeak = strong.length === 0;
   const used = spread(allWeak ? rated : strong, Math.floor((length * 1000) / SHORTEST_MS));
   const lengths = shareOut(used.map(({ clip }) => clip.lengthMs), length * 1000);
   return {
     allWeak,
-    weak: rated.length - strong.length,
+    weak: readable.length > 0 ? rated.length - strong.length : 0,
+    unread: clips.length - readable.length,
     moments: used.map(({ clip, looks }, index) => {
       const lengthMs = lengths[index];
       const middle = Math.round((clip.lengthMs - lengthMs) / 2);
@@ -100,9 +105,11 @@ function shakeAt({ shiftX, shiftY }: Measurements, index: number): number {
 function bestWindow(clip: Clip, looks: readonly Look[], wanted: number): number | null {
   const lengthMs = Math.min(wanted, clip.lengthMs);
   let best: { atMs: number; life: number } | null = null;
-  for (const { atMs } of looks) {
+  // The first picture can come a little after 0.
+  for (const atMs of [0, ...looks.map((look) => look.atMs)]) {
     if (atMs + lengthMs > clip.lengthMs + 1) break;
     const inside = looks.filter((look) => look.atMs >= atMs && look.atMs < atMs + lengthMs);
+    if (inside.length === 0) continue;
     const good = inside.filter((look) => look.good).length / inside.length;
     const life = inside.reduce((sum, look) => sum + look.life, 0) / inside.length;
     if (good >= GOOD_PART && (!best || life > best.life)) best = { atMs, life };

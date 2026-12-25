@@ -28,6 +28,18 @@ test('a reel is as large as its largest clip', () => {
   expect(frameOf(reel(small))).toEqual({ width: 1080, height: 1920 });
 });
 
+test('a clip that is not 16:9 keeps its full size', () => {
+  const size = (width: number, height: number) => ({ width, height });
+  const alone = (width: number, height: number) => frameOf(reel(clip('a', true, size(width, height))));
+  expect(alone(1920, 1440)).toEqual(size(2560, 1440));
+  expect(alone(1440, 1920)).toEqual(size(1440, 2560));
+  expect(alone(1080, 1080)).toEqual(size(1080, 1920));
+  // Turned, it is as large.
+  expect(frameOf(turnAll(reel(clip('a', true, size(1920, 1440)))))).toEqual(size(1440, 2560));
+  // More than phones can write.
+  expect(alone(4000, 3000)).toEqual(size(4000, 2250));
+});
+
 test('trimming stays inside the clip and leaves a second', () => {
   const items = reel(clip('a'));
   const [cut] = trim(trim(items, 'a', 'fromMs', 4000), 'a', 'toMs', 7000);
@@ -62,5 +74,6 @@ test('only whole clips of one shape and turn are copied without encoding', () =>
 });
 
 test('the room needed follows the clip with the most data', () => {
-  expect(bytesFor(reel(clip('a'), clip('b', false, { bytes: 30e6 })))).toBeCloseTo(84e6, -5);
+  expect(bytesFor(reel(clip('a'), clip('b', false, { bytes: 30e6 })))).toBeCloseTo(63e6, -5);
+  expect(bytesFor(reel(clip('a'), clip('b', true)))).toBeCloseTo(63e6, -5);
 });

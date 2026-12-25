@@ -18,15 +18,16 @@ export function turnedFile(name: string) {
   return new File(turned, name);
 }
 
-/** Reels are not kept in the app, so making a new one removes the last. */
+/** Reels are not kept in the app, so making a new one removes the others. */
 export function newReelFile(name: string) {
-  removeReels();
+  if (reels.exists) reels.delete();
   reels.create({ intermediates: true });
   return new File(reels, name);
 }
 
-export function removeReels() {
-  if (reels.exists) reels.delete();
+export function removeReel(uri: string) {
+  const file = new File(uri);
+  if (file.exists) file.delete();
 }
 
 type Named = Pick<Clip, 'id' | 'fileName' | 'turns'>;
@@ -75,6 +76,8 @@ export function deleteFiles(clips: readonly Pick<Clip, 'id' | 'fileName'>[]) {
   }
 }
 
+const ONE_DAY = 86_400_000;
+
 let tidied = false;
 
 /**
@@ -113,7 +116,9 @@ async function tidyClips(db: Database) {
     }
     const info = await VideoTools.readClip(pathOf(file)).catch(() => null);
     if (!info) {
-      file.delete(); // It was still being written, so it does not play.
+      // Most likely it was still being written. But the phone can also fail to read a good clip for
+      // a moment, so it goes only when it still does not play a day later.
+      if (Date.now() - Number(startedAt) > ONE_DAY) file.delete();
       continue;
     }
     try {

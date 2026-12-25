@@ -3,7 +3,7 @@ import { usePreventRemove } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
-import { removeReels } from '@/data/clip-files';
+import { removeReel } from '@/data/clip-files';
 import type { Clip } from '@/data/library';
 import { AddClips } from './add-clips';
 import { Editor } from './editor';
@@ -13,7 +13,7 @@ import { Preview } from './preview';
 import { itemOf, type Items } from './reel';
 import { useReel } from './use-reel';
 
-type Step = { at: 'edit' | 'add' | 'preview' | 'make' } | { at: 'done'; uri: string; kept: boolean };
+type Step = { at: 'edit' | 'add' | 'preview' | 'make' } | { at: 'done'; uri: string; saved: boolean; shared: boolean };
 
 type Props = { title: string; note: string; first: Items };
 
@@ -23,13 +23,14 @@ export function ReelScreen({ title, note, first }: Props) {
   const [chosen, setChosen] = useState(first[0]?.key);
   const [step, setStep] = useState<Step>({ at: 'edit' });
   const [leaving, setLeaving] = useState(false);
-  const shared = useRef(false);
+  /** The file to remove on leaving. */
+  const unshared = useRef<string | null>(null);
   const toEdit = () => setStep({ at: 'edit' });
 
   // An app the reel was shared to may still be reading it. Then the next reel or opening removes it.
-  useEffect(() => () => void (!shared.current && removeReels()), []);
+  useEffect(() => () => void (unshared.current && removeReel(unshared.current)), []);
 
-  const safe = step.at === 'done' && step.kept;
+  const safe = step.at === 'done' && step.saved;
   usePreventRemove(!safe && !leaving, ({ repeat }) => {
     if (step.at !== 'edit' && step.at !== 'done') return toEdit();
     const leave = () => {
@@ -37,7 +38,7 @@ export function ReelScreen({ title, note, first }: Props) {
       repeat();
     };
     if (step.at === 'done') {
-      Alert.alert('Discard this reel?', 'It is not saved or shared yet.', [
+      Alert.alert('Discard this reel?', `It is not saved on this phone${step.shared ? '' : ' or shared'} yet.`, [
         { text: 'Keep it', style: 'cancel' },
         { text: 'Discard', style: 'destructive', onPress: leave },
       ]);
@@ -68,7 +69,10 @@ export function ReelScreen({ title, note, first }: Props) {
         <Making
           items={reel.items}
           onCancel={toEdit}
-          onDone={(uri) => setStep({ at: 'done', uri, kept: false })}
+          onDone={(uri) => {
+            unshared.current = uri;
+            setStep({ at: 'done', uri, saved: false, shared: false });
+          }}
         />
       );
     case 'done':
@@ -76,9 +80,10 @@ export function ReelScreen({ title, note, first }: Props) {
         <Finished
           uri={step.uri}
           onEdit={toEdit}
-          onKept={(how) => {
-            if (how === 'shared') shared.current = true;
-            setStep({ ...step, kept: true });
+          onSaved={() => setStep({ ...step, saved: true })}
+          onShared={() => {
+            unshared.current = null;
+            setStep({ ...step, shared: true });
           }}
         />
       );

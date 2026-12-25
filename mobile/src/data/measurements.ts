@@ -8,14 +8,27 @@ import type { Clip } from './library';
 const short = (measured: Measurements) =>
   JSON.stringify(measured, (_, value) => (typeof value === 'number' ? Math.round(value * 10000) / 10000 : value));
 
+function read(samples: string): Measurements | null {
+  try {
+    return JSON.parse(samples) as Measurements;
+  } catch {
+    return null; // Then it is measured again.
+  }
+}
+
 /** What a clip looks like over time, measured once. Null when the clip cannot be read. */
-export async function measurementsOf(db: Database, clip: Clip): Promise<Measurements | null> {
+export async function measurementsOf(
+  db: Database,
+  clip: Clip,
+  job: number,
+): Promise<Measurements | null> {
   const row = await db.getFirstAsync<{ samples: string }>(
     'SELECT samples FROM clip_measurements WHERE clip_id = ?',
     [clip.id],
   );
-  if (row) return JSON.parse(row.samples) as Measurements;
-  const measured = await VideoTools.measureClip(pathOf(videoFile(clip.fileName))).catch(() => null);
+  const known = row && read(row.samples);
+  if (known) return known;
+  const measured = await VideoTools.measureClip(pathOf(videoFile(clip.fileName)), job).catch(() => null);
   if (measured) {
     // Without it the next try only takes longer.
     await db

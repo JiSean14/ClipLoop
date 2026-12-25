@@ -22,7 +22,7 @@ const mockTools = {
 };
 const mockCreate = jest.fn();
 const mockShare = jest.fn();
-const mockRemoveReels = jest.fn();
+const mockRemoveReel = jest.fn();
 const mockSpace = { bytes: 50e9 };
 
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
@@ -47,7 +47,7 @@ jest.mock('expo-video', () => {
 jest.mock('@/data/clip-files', () => ({
   videoFile: (name: string) => ({ uri: `file:///clips/${name}` }),
   newReelFile: () => ({ uri: 'file:///cache/reel.mp4' }),
-  removeReels: () => mockRemoveReels(),
+  removeReel: (uri: string) => mockRemoveReel(uri),
   stillOf: async () => null,
   extraTurn: (turns: number) => (turns % 4) * 90,
 }));
@@ -117,7 +117,7 @@ afterEach(() => {
 test('whole clips are joined in time order without encoding', async () => {
   await open('ids=c,a');
   await press('Make reel');
-  expect(mockTools.joinClips).toHaveBeenCalledWith(['/clips/a.mp4', '/clips/c.mp4'], '/cache/reel.mp4', 0);
+  expect(mockTools.joinClips).toHaveBeenCalledWith(['/clips/a.mp4', '/clips/c.mp4'], '/cache/reel.mp4', 0, expect.any(Number));
   expect(mockTools.makeReel).not.toHaveBeenCalled();
   await press('Save to Photos');
   expect(mockCreate).toHaveBeenCalledWith('file:///cache/reel.mp4');
@@ -141,7 +141,7 @@ test('an edit is trimmed, ordered and turned, and Undo steps back', async () => 
       { path: '/clips/b.mp4', fromMs: 0, toMs: 15_000, turn: 0 },
       { path: '/clips/a.mp4', fromMs: 0, toMs: 14_500, turn: 90 },
     ],
-    '/cache/reel.mp4', 2160, 3840,
+    '/cache/reel.mp4', 2160, 3840, expect.any(Number),
   );
 });
 
@@ -179,17 +179,38 @@ test('back from the preview returns to the edit without a question', async () =>
   expect(screen.getByLabelText('Clip 2 of 2, 15 sec').props.accessibilityState.selected).toBe(true);
 });
 
-test('a reel that is not kept asks before it goes', async () => {
+test('a reel that is not saved asks before it goes, also after sharing', async () => {
   await open('ids=a,b');
   await press('Make reel');
   await press('Back');
   expect(alert.mock.lastCall?.[0]).toBe('Discard this reel?');
   await press('Share');
   await press('Back');
-  expect(alert).toHaveBeenCalledTimes(1);
+  // The phone does not tell whether sharing was called off.
+  expect(alert.mock.lastCall?.[1]).toBe('It is not saved on this phone yet.');
+  await answer('Discard');
   expect(screen.getByText('Session clips')).toBeTruthy();
   // The other app may still be reading it.
-  expect(mockRemoveReels).not.toHaveBeenCalled();
+  expect(mockRemoveReel).not.toHaveBeenCalled();
+});
+
+test('a saved reel can be left, and its copy in the app goes', async () => {
+  await open('ids=a,b');
+  await press('Make reel');
+  await press('Save to Photos');
+  await press('Back');
+  expect(alert).not.toHaveBeenCalled();
+  expect(mockRemoveReel).toHaveBeenCalledWith('file:///cache/reel.mp4');
+});
+
+test('clips that cannot be copied are encoded instead', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  mockTools.joinClips.mockRejectedValue(new Error('Unsupported kind of sound'));
+  await open('ids=a,b');
+  await press('Make reel');
+  expect(mockTools.makeReel).toHaveBeenCalled();
+  expect(screen.getByText('Your reel')).toBeTruthy();
+  warn.mockRestore();
 });
 
 test('progress, Cancel, and a failure that can be tried again', async () => {
@@ -203,8 +224,10 @@ test('progress, Cancel, and a failure that can be tried again', async () => {
   expect(screen.getByText('Compile')).toBeTruthy();
 
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  mockTools.makeReel.mockRejectedValueOnce(new Error('Broken'));
   await press('Make reel');
   await act(async () => fail(new Error('Broken')));
+  await settle();
   expect(screen.getByText("Your reel couldn't be made. Your clips are safe.")).toBeTruthy();
   mockTools.joinClips.mockResolvedValue(true);
   await press('Try again');
@@ -216,7 +239,7 @@ test('a full phone says how much to free up', async () => {
   mockSpace.bytes = 100e6;
   await open('ids=a,b');
   await press('Make reel');
-  expect(screen.getByText('Free up 380 MB to make this reel.')).toBeTruthy();
+  expect(screen.getByText('Free up 310 MB to make this reel.')).toBeTruthy();
   expect(mockTools.joinClips).not.toHaveBeenCalled();
 });
 

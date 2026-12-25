@@ -13,12 +13,13 @@ const GALLERY = Platform.OS === 'ios' ? 'Photos' : 'Gallery';
 
 type Props = {
   uri: string;
-  /** Saved or handed to another app, so leaving loses nothing. */
-  onKept: (how: 'saved' | 'shared') => void;
+  onSaved: () => void;
+  /** The phone does not say whether the person went through with it. */
+  onShared: () => void;
   onEdit: () => void;
 };
 
-export function Finished({ uri, onKept, onEdit }: Props) {
+export function Finished({ uri, onSaved, onShared, onEdit }: Props) {
   const player = useVideoPlayer(uri, (made) => made.play());
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -29,7 +30,7 @@ export function Finished({ uri, onKept, onEdit }: Props) {
     setBusy(false);
     if (result === 'saved') {
       setSaved(true);
-      onKept('saved');
+      onSaved();
     } else if (result === 'refused') {
       Alert.alert('Allow photo access to save your reel.', undefined, [
         { text: 'Not now', style: 'cancel' },
@@ -44,7 +45,7 @@ export function Finished({ uri, onKept, onEdit }: Props) {
     player.pause();
     try {
       await shareAsync(uri, { mimeType: 'video/mp4', UTI: 'public.mpeg-4' });
-      onKept('shared');
+      onShared();
     } catch {
       Alert.alert('Sharing did not work.', 'Save the reel, then share it from there.');
     } finally {

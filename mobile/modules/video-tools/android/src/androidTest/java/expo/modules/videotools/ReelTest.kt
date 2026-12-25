@@ -50,7 +50,7 @@ class ReelTest {
   private fun make(width: Int, height: Int, vararg pieces: Piece) {
     val done = CompletableFuture<Result<Unit>>()
     instrumentation.runOnMainSync {
-      ReelMaker(context).start(pieces.toList(), target.path, width, height) { done.complete(it) }
+      ReelMaker(context).start(pieces.toList(), needsOf(pieces.toList()), target.path, width, height) { done.complete(it) }
     }
     done.get(90, TimeUnit.SECONDS).getOrThrow()
   }
@@ -147,12 +147,39 @@ class ReelTest {
   }
 
   @Test
+  fun soundIsAsRichAsTheRichestClip() {
+    // The first is mono and the second stereo, at 200 thousand bits a second.
+    make(180, 320, piece("tall"), piece("stereo"))
+    val extractor = MediaExtractor()
+    extractor.setDataSource(target.path)
+    val sound = (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
+      .first { it.getString(MediaFormat.KEY_MIME)!!.startsWith("audio/") }
+    extractor.release()
+    assertEquals(2, sound.getInteger(MediaFormat.KEY_CHANNEL_COUNT))
+    assertEquals(48_000, sound.getInteger(MediaFormat.KEY_SAMPLE_RATE))
+    val needs = needsOf(listOf(piece("tall"), piece("stereo")))
+    assertTrue("Asked for ${needs.soundRate}", needs.soundRate >= 200_000)
+    assertTrue("Asked for ${needs.videoRate}", needs.videoRate >= 1_000_000)
+  }
+
+  @Test
+  fun aPlaceWrittenTheWayIphonesDoIsLeftOut() {
+    assertTrue(File(clip("placed")).readBytes().contains("+01.3000+103.8000"))
+    make(180, 320, piece("placed", 0, 1000))
+    val made = target.readBytes()
+    assertFalse(made.contains("+01.3000+103.8000"))
+    assertFalse(made.contains("location"))
+  }
+
+  private fun ByteArray.contains(words: String) = String(this, Charsets.ISO_8859_1).contains(words)
+
+  @Test
   fun makingCanBeStopped() {
     val pieces = List(5) { piece("lively") }
     val done = CompletableFuture<Result<Unit>>()
     instrumentation.runOnMainSync {
       val maker = ReelMaker(context)
-      maker.start(pieces, target.path, 320, 180) { done.complete(it) }
+      maker.start(pieces, needsOf(pieces), target.path, 320, 180) { done.complete(it) }
       maker.cancel()
     }
     assertTrue(done.get(20, TimeUnit.SECONDS).isFailure)

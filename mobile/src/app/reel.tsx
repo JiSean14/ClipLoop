@@ -52,9 +52,13 @@ function Suggested({ session }: { session: string | undefined }) {
   );
 }
 
-function noteOf({ allWeak, weak, moments }: Choice, clips: number) {
+function noteOf({ allWeak, weak, unread, moments }: Choice, clips: number) {
+  if (unread === clips) return 'We could not look through your clips, so we used the middle of each.';
   if (allWeak) return 'Your clips are dark or shaky, so we used the middle of each.';
-  const used = `${moments.length} of ${clips} clips used.`;
-  if (weak === 0) return used;
-  return `${used} ${weak} ${weak === 1 ? 'was' : 'were'} too dark, blurry or shaky.`;
+  const were = (many: number) => `${many} ${many === 1 ? 'was' : 'were'}`;
+  return [
+    `${moments.length} of ${clips} clips used.`,
+    ...(weak > 0 ? [`${were(weak)} too dark, blurry or shaky.`] : []),
+    ...(unread > 0 ? [`${unread} could not be read.`] : []),
+  ].join(' ');
 }

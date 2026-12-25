@@ -9,6 +9,8 @@ import java.io.File
 import java.nio.ByteBuffer
 
 private const val SMALLEST_BUFFER = 4 * 1024 * 1024
+/** Beyond 4 GB Android's own writer may lose its place in the file. Media3's does not. */
+private const val LARGEST_FILE = 3_900_000_000L
 private val VIDEO_NUMBERS = listOf(MediaFormat.KEY_WIDTH, MediaFormat.KEY_HEIGHT)
 private val SOUND_NUMBERS = listOf(MediaFormat.KEY_SAMPLE_RATE, MediaFormat.KEY_CHANNEL_COUNT)
 
@@ -63,7 +65,7 @@ private fun fits(a: Source, b: Source): Boolean {
 /**
  * Puts whole clips after each other without encoding, so nothing is lost. `extraTurn` changes only the
  * note that says which way is up, in degrees clockwise. Returns false, having made
- * nothing, when the clips differ too much to share one file.
+ * nothing, when the clips differ too much to share one file, or are too large for it.
  */
 fun joinClips(
   paths: List<String>,
@@ -72,6 +74,7 @@ fun joinClips(
   onProgress: (Double) -> Unit,
   cancelled: () -> Boolean
 ): Boolean {
+  if (paths.sumOf { File(it).length() } > LARGEST_FILE) return false
   val sources = mutableListOf<Source>()
   var muxer: MediaMuxer? = null
   var finished = false

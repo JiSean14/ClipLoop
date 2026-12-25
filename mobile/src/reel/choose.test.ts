@@ -60,9 +60,21 @@ test('dark, blurry and shaky clips are left out and counted', () => {
     { clip: twelve[9], measured: null },
   ];
   const choice = choose(twelve.map((one) => bad.find((b) => b.clip === one) ?? measured(one)), 30);
-  expect(choice.weak).toBe(4);
+  expect(choice).toMatchObject({ weak: 3, unread: 1, allWeak: false });
   expect(used(choice)).toEqual(['c0', 'c1', 'c3', 'c4', 'c6', 'c8', 'c10', 'c11']);
   expect(seconds(choice)).toBeCloseTo(30);
+});
+
+test('when no clip can be looked through, the middle of each is used', () => {
+  const choice = choose(twelve.slice(0, 3).map((one) => ({ clip: one, measured: null })), 15);
+  expect(choice).toMatchObject({ weak: 0, unread: 3, moments: [{ fromMs: 5000 }, {}, {}] });
+});
+
+test('a short clip is used from its start, also when its first picture comes a little late', () => {
+  const late = measured(clip('c0', { lengthMs: 1500 }));
+  late.measured!.atMs = late.measured!.atMs.map((at) => at + 33);
+  const choice = choose([late, ...twelve.slice(1, 3).map((one) => measured(one))], 15);
+  expect(choice).toMatchObject({ weak: 0, moments: [{ fromMs: 0, toMs: 1500 }, {}, {}] });
 });
 
 test('a steady pan is not a shake', () => {

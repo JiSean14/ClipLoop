@@ -20,6 +20,12 @@ android {
   }
   // The same build as the app's, so testing on a virtual phone does not build everything twice.
   testBuildType "release"
+  buildTypes {
+    release {
+      // Android installs only signed apps, also for tests. This is the public test key.
+      signingConfig signingConfigs.debug
+    }
+  }
   sourceSets {
     main {
       java.srcDirs += isTrial ? 'src/trial/java' : 'src/plain/java'

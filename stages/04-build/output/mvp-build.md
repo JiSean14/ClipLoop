@@ -220,10 +220,10 @@ Status: built on 25 December 2026. Not run on a real phone yet. The screens were
 
 **Decisions**
 
-- **Quality:** whole clips of the same kind, even all turned the same way, are copied into the reel without encoding, so nothing is lost. A trimmed reel, or one of mixed clips, is encoded once: at the size of its largest clip, with at least 1.25 times the data of its richest. If the phone cannot do that, it fails instead of quietly making a poorer reel.
+- **Quality:** whole clips of the same kind, even all turned the same way, are copied into the reel without encoding, so nothing is lost. A trimmed reel, or one of mixed clips, is encoded once: at the size of its largest clip, with at least 1.25 times the picture and sound data of its richest. If the phone cannot do that, it fails instead of quietly making a poorer reel. A clip of the other shape is shown whole with black around it, so it does get smaller. A 4:3 video larger than 4K is the other exception, because phones cannot write a frame that large.
 - **Preview:** two players take turns, so there is no gap between clips. A phone that cannot hold two videos open uses one, with short gaps.
 - **Where it was filmed** is left out of every reel.
-- **The reel file** is removed when its screen closes. After sharing it stays until the next reel or opening, because the other app may still be reading it.
+- **The reel file** is removed when its screen closes. After sharing it stays until the next reel or opening, because the other app may still be reading it. Android does not say whether sharing was called off, so only saving ends the question on leaving.
 - **Added videos** now get the date they were filmed, when the file says it.
 
 **When a moment is too dark, blurry or shaky.** The limits come from five real clips, and copies of them made worse on purpose. They are lenient.
@@ -249,3 +249,21 @@ They should be checked again with real yoga clips.
 - Looking through many 4K clips can take minutes the first time. It is remembered after that.
 - The edit is lost if the phone closes the app while it is open. The design says reels are not kept.
 - Not in the design, for `ux-designer` to check: "Discard this reel? It is not saved or shared yet.", "Add more clips for a longer edit.", "Back to the edit".
+- HDR videos added from the phone lose their HDR when a reel is encoded. The app's own clips have none. **The user should decide** whether that matters.
+- Whole clips over 4 GB together, about 8 minutes of 4K, are encoded instead of copied.
+
+**Review, 25 December 2026**
+
+`code-reviewer` found 3 high, 7 medium and 11 low findings in the reels and in the earlier fixes. All are fixed except HDR, above.
+
+| Found | Now |
+|---|---|
+| Sound in an edited reel was cut to 128 kbps, and a first clip in mono made the whole reel mono | Sound follows the richest clip, with tests |
+| Clips that are not 16:9 were made smaller | The frame is large enough for them at full size |
+| The place in videos from an iPhone could stay in the reel | Only the date is kept, with a test. `security-reviewer` should look again |
+| Preview could jump to a wrong clip | Old times from a player are ignored after a jump |
+| Calling off "Share" counted as keeping the reel | It still asks before leaving |
+| Clips that could not be read were called too dark, blurry or shaky | They are counted by themselves |
+| Clips that could not be copied never became a reel | They are encoded instead |
+| A good clip could be deleted after one failed reading on opening | It gets another try for a day |
+| An old video added to a session moved the session down the list | A session has the date of its first recorded clip |

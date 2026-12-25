@@ -9,6 +9,8 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
@@ -20,6 +22,7 @@ import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.CancellationException
 import kotlin.math.roundToInt
 
 class VideoToolsModule : Module() {
@@ -29,8 +32,8 @@ class VideoToolsModule : Module() {
   private var bodyFinder: BodyFinder? = null
   private val reelMaker by lazy { ReelMaker(context) }
 
-  /** For the work that runs on the module's own thread: joining and measuring. */
-  @Volatile private var stopWork = false
+  /** Every job up to this one was cancelled, also those that have not started. */
+  @Volatile private var stoppedJob = 0
   @Volatile private var joined = 0.0
 
   override fun definition() = ModuleDefinition {
@@ -56,38 +59,49 @@ class VideoToolsModule : Module() {
       makePicture(source, target, extraTurn)
     }
 
-    AsyncFunction("measureClip") { path: String ->
-      stopWork = false
-      measureClip(path) { stopWork }
+    AsyncFunction("measureClip") { path: String, job: Int ->
+      measureClip(path) { job <= stoppedJob }
     }
 
-    AsyncFunction("joinClips") { paths: List<String>, target: String, extraTurn: Int ->
-      stopWork = false
+    AsyncFunction("joinClips") { paths: List<String>, target: String, extraTurn: Int, job: Int ->
       joined = 0.0
-      joinClips(paths, target, extraTurn, { joined = it }, { stopWork })
+      joinClips(paths, target, extraTurn, { joined = it }, { job <= stoppedJob })
     }
 
-    AsyncFunction("makeReel") { pieces: List<Piece>, target: String, width: Int, height: Int, promise: Promise ->
+    AsyncFunction("makeReel") { pieces: List<Piece>, target: String, width: Int, height: Int, job: Int, promise: Promise ->
       joined = 0.0
-      reelMaker.start(pieces, target, width, height) { result ->
-        result.fold(
-          { promise.resolve(null) },
-          { promise.reject(CodedException("ERR_MAKE_REEL", it.message ?: it.toString(), it)) }
-        )
+      // It opens every clip, so it runs here and not on the main thread, where Media3 must start.
+      val needs = needsOf(pieces)
+      Handler(Looper.getMainLooper()).post {
+        val done = { result: Result<Unit> ->
+          result.fold(
+            { promise.resolve(null) },
+            { promise.reject(CodedException("ERR_MAKE_REEL", it.message ?: it.toString(), it)) }
+          )
+        }
+        if (job <= stoppedJob) {
+          done(Result.failure(CancellationException("Cancelled")))
+        } else {
+          try {
+            reelMaker.start(pieces, needs, target, width, height, done)
+          } catch (error: Exception) {
+            done(Result.failure(error))
+          }
+        }
       }
-    }.runOnQueue(Queues.MAIN)
+    }
 
     AsyncFunction("reelProgress") {
       maxOf(joined, reelMaker.progress())
     }.runOnQueue(Queues.MAIN)
 
-    AsyncFunction("stopWork") {
-      stopWork = true
+    AsyncFunction("stopWork") { job: Int ->
+      stoppedJob = maxOf(stoppedJob, job)
       reelMaker.cancel()
     }.runOnQueue(Queues.MAIN)
 
     OnDestroy {
-      stopWork = true
+      stoppedJob = Int.MAX_VALUE
       bodyFinder?.close()
       bodyFinder = null
     }

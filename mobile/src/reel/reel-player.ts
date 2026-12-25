@@ -17,6 +17,9 @@ type Slot<P> = {
   index: number;
   /** Counts loads, so that a late one does not touch a newer. */
   load: number;
+  loading: boolean;
+  /** Where it was sent, until it says it is there. Before that it can still tell an old time. */
+  sent: { toMs: number; at: number } | null;
 };
 
 export type PlayerState = {
@@ -32,6 +35,8 @@ export type PlayerState = {
 
 /** How often a player says where it is, and so how far past the end of a piece it can run. */
 const TICK_SECONDS = 0.05;
+/** After this a player is believed, wherever it says it is. */
+const LONGEST_JUMP_MS = 1500;
 
 /**
  * Plays the pieces of a reel after each other from the original clips. Two players take turns: while
@@ -102,7 +107,7 @@ export class ReelPlayer<P extends Player = Player> {
     this.items = items;
     this.pause();
     const { fromMs } = items[this.state.index];
-    this.slots[this.state.front].player.currentTime = showMs / 1000;
+    this.send(this.slots[this.state.front], showMs / 1000);
     this.set({ atMs: startOf(items, this.state.index) + showMs - fromMs });
   }
 
@@ -121,11 +126,11 @@ export class ReelPlayer<P extends Player = Player> {
 
   private makeSlot(at: 0 | 1): Slot<P> {
     const player = this.makePlayer();
-    const slot: Slot<P> = { player, index: -1, load: 0 };
+    const slot: Slot<P> = { player, index: -1, load: 0, loading: false, sent: null };
     player.timeUpdateEventInterval = TICK_SECONDS;
     player.addListener('timeUpdate', ({ currentTime }) => this.moved(at, currentTime * 1000));
     player.addListener('playToEnd', () => {
-      if (at === this.state.front && this.state.playing) this.next();
+      if (at === this.state.front && this.state.playing && !slot.loading && !slot.sent) this.next();
     });
     player.addListener('statusChange', ({ status }) => {
       if (status === 'error') this.failed(at);
@@ -134,20 +139,22 @@ export class ReelPlayer<P extends Player = Player> {
   }
 
   private failed(at: 0 | 1) {
-    if (at === this.state.front) {
-      this.set({ broken: true, playing: false });
-    } else {
-      this.slots[at].index = -1;
-      this.alone = true;
-    }
+    // Empty again, so that coming back to this clip tries once more.
+    this.slots[at].index = -1;
+    if (at === this.state.front) this.set({ broken: true, playing: false });
+    else this.alone = true;
   }
 
   private moved(at: 0 | 1, clipMs: number) {
     const { front, index, playing } = this.state;
     const item = this.items[index];
-    if (this.closed || at !== front || !playing || !item || this.slots[at].index !== index) return;
-    // Just after a jump the player can still tell the old time.
-    if (clipMs < item.fromMs - 500) return;
+    const slot = this.slots[at];
+    if (this.closed || at !== front || !playing || !item || slot.index !== index || slot.loading) return;
+    if (slot.sent) {
+      const there = Math.abs(clipMs - slot.sent.toMs) < 400;
+      if (!there && Date.now() - slot.sent.at < LONGEST_JUMP_MS) return;
+      slot.sent = null;
+    }
     if (clipMs >= item.toMs - TICK_SECONDS * 500) return this.next();
     this.set({ atMs: startOf(this.items, index) + Math.max(0, clipMs - item.fromMs) });
   }
@@ -179,17 +186,25 @@ export class ReelPlayer<P extends Player = Player> {
     if (this.slots[back].index !== index) void this.fill(back as 0 | 1, index, 0);
   }
 
+  private send(slot: Slot<P>, seconds: number) {
+    slot.sent = { toMs: seconds * 1000, at: Date.now() };
+    if (!slot.loading) slot.player.currentTime = seconds;
+  }
+
   private async fill(at: 0 | 1, index: number, offsetMs: number) {
     const slot = this.slots[at];
     const { clip, fromMs } = this.items[index];
     const seconds = (fromMs + offsetMs) / 1000;
     if (slot.index === index) {
       // Waiting at the right place already: another jump would only cost time.
-      if (Math.abs(slot.player.currentTime - seconds) > 0.02) slot.player.currentTime = seconds;
+      const near = !slot.loading && Math.abs(slot.player.currentTime - seconds) <= 0.02;
+      if (!near) this.send(slot, seconds);
       return;
     }
     slot.index = index;
     slot.load += 1;
+    slot.loading = true;
+    slot.sent = { toMs: seconds * 1000, at: 0 };
     const { load } = slot;
     slot.player.pause();
     try {
@@ -199,7 +214,9 @@ export class ReelPlayer<P extends Player = Player> {
       return;
     }
     if (this.closed || load !== slot.load) return;
-    slot.player.currentTime = seconds;
+    slot.loading = false;
+    // It may have been sent elsewhere while it was loading.
+    this.send(slot, slot.sent.toMs / 1000);
     this.set({});
   }
 }

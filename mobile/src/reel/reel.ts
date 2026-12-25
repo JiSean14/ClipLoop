@@ -28,8 +28,10 @@ export const totalMs = (items: Items) => items.reduce((sum, item) => sum + lengt
 /** Where an item begins in the finished reel. */
 export const startOf = (items: Items, index: number) => totalMs(items.slice(0, index));
 
-const isWide = ({ clip: { width, height }, turns }: ReelItem) =>
-  turns % 2 === 0 ? width > height : height > width;
+/** As it is seen, after its turns. */
+const sizeOf = ({ clip: { width, height }, turns }: ReelItem) =>
+  turns % 2 === 0 ? { width, height } : { width: height, height: width };
+const isWide = (item: ReelItem) => sizeOf(item).width > sizeOf(item).height;
 
 /** 16:9 or 9:16, whichever most of its clips are. On a tie the first clip decides. */
 export function shapeOf(items: Items): 'wide' | 'tall' {
@@ -39,13 +41,23 @@ export function shapeOf(items: Items): 'wide' | 'tall' {
   return wide > tall ? 'wide' : 'tall';
 }
 
-/** As large as the largest clip, so no clip of the reel's shape is made smaller. */
+/** Phones cannot write much more than this. Only a clip that is longer itself makes a longer reel. */
+const LONGEST_SIDE = 3840;
+
+/** Large enough for every clip of the reel's shape at its full size, also when it is not 16:9. */
 export function frameOf(items: Items) {
-  const longer = Math.max(...items.map(({ clip }) => Math.max(clip.width, clip.height)));
+  const wide = shapeOf(items) === 'wide';
+  const longest = Math.max(...items.map(({ clip }) => Math.max(clip.width, clip.height)));
+  const needed = items.map((item) => {
+    const { width, height } = sizeOf(item);
+    const [along, across] = wide ? [width, height] : [height, width];
+    return along >= across ? Math.max(along, (across * 16) / 9) : 0;
+  });
+  const longer = Math.max(longest, Math.min(LONGEST_SIDE, Math.max(...needed)));
   // Video sizes must be even.
   const even = (size: number) => 2 * Math.round(size / 2);
   const [long, short] = [even(longer), even((longer * 9) / 16)];
-  return shapeOf(items) === 'wide' ? { width: long, height: short } : { width: short, height: long };
+  return wide ? { width: long, height: short } : { width: short, height: long };
 }
 
 /**
@@ -70,10 +82,10 @@ export function turnsForCopy(items: Items): number | null {
   return alike && fills ? first.turns : null;
 }
 
-/** Room the finished reel needs, a little high on purpose. */
+/** Room the finished reel needs. `ReelMaker` writes at most twice the data of its richest clip. */
 export function bytesFor(items: Items): number {
   const rates = items.map(({ clip }) => clip.bytes / Math.max(1, clip.lengthMs));
-  return Math.max(...rates) * totalMs(items) * 1.4;
+  return Math.max(...rates) * totalMs(items) * (turnsForCopy(items) === null ? 2.1 : 1.05);
 }
 
 const change = (items: Items, key: string, to: (item: ReelItem) => ReelItem) =>

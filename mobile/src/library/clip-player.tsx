@@ -63,7 +63,7 @@ export function ClipPlayer({ clip, place, previous, next, onDeleted }: Props) {
   };
   /** Back to its session, with this clip ticked. */
   const select = () =>
-    router.dismissTo({ pathname: '/sessions/[id]', params: { id: clip.sessionId, pick: clip.id } });
+    router.dismissTo({ pathname: '/sessions/[id]', params: { id: clip.sessionId, pick: clip.id, at: String(Date.now()) } });
   const askToDelete = () =>
     Alert.alert('Delete this clip?', "This can't be undone.", [
       { text: 'Cancel', style: 'cancel' },

@@ -21,9 +21,12 @@ class Fake implements Player {
     this.currentTime = 0;
   };
   addListener(name: string, listener: (event: never) => void) { this.listeners[name] = listener; }
+  tell(seconds: number) { this.listeners.timeUpdate({ currentTime: seconds } as never); }
+  /** Plays on from where it was sent. */
   at(seconds: number) {
+    this.tell(this.currentTime);
     this.currentTime = seconds;
-    this.listeners.timeUpdate({ currentTime: seconds } as never);
+    this.tell(seconds);
   }
 }
 const clip = (id: string): Clip => ({
@@ -71,6 +74,31 @@ test('jumping to any point', async () => {
   player.go(0);
   await settle();
   expect(player.get()).toMatchObject({ index: 0, atMs: 0, playing: false });
+});
+
+test('an old time that arrives after a jump changes nothing', async () => {
+  const { player, fakes: [one, two] } = await start(2);
+  player.play();
+  one.at(3.5);
+  player.go(0);
+  const front = player.get().front === 0 ? one : two;
+  front.tell(8);
+  front.listeners.playToEnd({} as never);
+  await settle();
+  front.tell(8);
+  front.listeners.playToEnd({} as never);
+  expect(player.get()).toMatchObject({ index: 0, atMs: 0, playing: true });
+  front.at(2.5);
+  expect(player.get()).toMatchObject({ index: 0, atMs: 500 });
+});
+
+test('a jump into a clip that is still loading ends up at the right point', async () => {
+  const { player, fakes } = await start();
+  player.seek(5500);
+  player.seek(8500);
+  await settle();
+  const { index, front } = player.get();
+  expect([index, fakes[front].source, fakes[front].currentTime]).toEqual([2, 'c', 3.5]);
 });
 
 test('a phone that cannot hold two videos open still plays them all', async () => {

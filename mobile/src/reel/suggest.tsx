@@ -19,6 +19,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { sessionTitle } from '@/library/session-screen';
 import VideoTools from '@/modules/video-tools';
 import { choose, FEWEST_CLIPS, LENGTHS, lengthsFor, type Choice, type Length, type Measured } from './choose';
+import { newJob } from './job';
 import { Progress } from './making';
 
 type Props = {
@@ -165,26 +166,42 @@ function Looking({ clips, onCancel, onDone }: LookingProps) {
   useKeepAwake();
   const db = useSQLiteContext();
   const [at, setAt] = useState(0);
+  const [failed, setFailed] = useState(false);
   const done = useRef(onDone);
 
   useEffect(() => {
     let current = true;
+    const job = newJob();
     const look = async () => {
       const measured: Measured[] = [];
       for (const clip of clips) {
-        measured.push({ clip, measured: await measurementsOf(db, clip) });
+        const found = await measurementsOf(db, clip, job);
         if (!current) return;
+        measured.push({ clip, measured: found });
         setAt(measured.length);
       }
       done.current(measured);
     };
-    void look();
+    look().catch((error) => {
+      console.warn('Could not look through the clips', error);
+      if (current) setFailed(true);
+    });
     return () => {
       current = false;
-      void VideoTools.stopWork().catch(() => {});
+      void VideoTools.stopWork(job).catch(() => {});
     };
   }, [db, clips]);
 
+  if (failed) {
+    return (
+      <Screen title="Suggested edit">
+        <View style={styles.failed}>
+          <ThemedText style={styles.centered}>We could not look through your clips. They are safe.</ThemedText>
+          <Button label="Try again" onPress={onCancel} />
+        </View>
+      </Screen>
+    );
+  }
   return (
     <Screen title="Suggested edit">
       <Progress
@@ -221,5 +238,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   centered: { textAlign: 'center' },
+  failed: { flex: 1, justifyContent: 'center', padding: Spacing.four, gap: Spacing.three },
   bottom: { padding: Spacing.three, gap: Spacing.two },
 });

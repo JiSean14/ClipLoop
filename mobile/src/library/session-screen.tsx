@@ -30,9 +30,11 @@ type Props = {
   id: string;
   /** A clip to tick, chosen in the player. */
   pick?: string;
+  /** Differs each time, so the same clip can be chosen twice. */
+  pickedAt?: string;
 };
 
-export function SessionScreen({ id, pick }: Props) {
+export function SessionScreen({ id, pick, pickedAt }: Props) {
   const db = useSQLiteContext();
   const router = useRouter();
   const { fontScale } = useWindowDimensions();
@@ -41,7 +43,7 @@ export function SessionScreen({ id, pick }: Props) {
     clips: await clipsOf(database, id),
     end: await unseenEnd(database, id),
   }));
-  const selection = useSelection(found?.clips ?? [], pick);
+  const selection = useSelection(found?.clips ?? [], pick, pickedAt);
   const [adding, setAdding] = useState(false);
 
   if (!found) return <Loading />;

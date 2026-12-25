@@ -74,15 +74,15 @@ type VideoToolsModule = {
   cutClip(source: string, target: string, fromMs: number, toMs: number, extraTurn: Turn): Promise<number>;
   /** Saves a small still from the middle of the video, turned by `extraTurn` more. */
   makePicture(source: string, target: string, extraTurn: Turn): Promise<void>;
-  measureClip(path: string): Promise<Measurements>;
-  /** Puts whole clips after each other without losing quality, all turned by `extraTurn`. False when they differ too much for that. */
-  joinClips(paths: string[], target: string, extraTurn: Turn): Promise<boolean>;
+  measureClip(path: string, job: number): Promise<Measurements>;
+  /** Puts whole clips after each other without losing quality, all turned by `extraTurn`. False when they differ too much for that, or are too large. */
+  joinClips(paths: string[], target: string, extraTurn: Turn, job: number): Promise<boolean>;
   /** Encodes the pieces into one video, each whole on black. Never smaller than asked: it rejects instead. */
-  makeReel(pieces: Piece[], target: string, width: number, height: number): Promise<void>;
+  makeReel(pieces: Piece[], target: string, width: number, height: number, job: number): Promise<void>;
   /** Of `joinClips` or `makeReel`, 0 to 1. */
   reelProgress(): Promise<number>;
-  /** Ends `measureClip`, `joinClips` and `makeReel`, which then reject. */
-  stopWork(): Promise<void>;
+  /** Ends this job and older ones, started or not. They then reject. See `newJob`. */
+  stopWork(job: number): Promise<void>;
 };
 
 export default requireNativeModule<VideoToolsModule>('VideoTools');

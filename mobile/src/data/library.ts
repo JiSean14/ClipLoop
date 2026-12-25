@@ -22,7 +22,7 @@ export type SessionSummary = {
   id: string;
   name: string | null;
   madeByUser: boolean;
-  /** The earliest clip's time, or when an empty session was made. */
+  /** Of the first recorded clip, so an older video added later does not move it. Else of the first clip. */
   date: number;
   clips: number;
   lengthMs: number;
@@ -227,7 +227,7 @@ type SessionRow = {
 // The first clip takes over when the chosen cover was moved away or deleted.
 const SUMMARY = `
   SELECT s.id, s.name, s.made_by_user,
-    coalesce(min(c.started_at), s.created_at) AS date,
+    coalesce(min(iif(c.run_id IS NULL, NULL, c.started_at)), min(c.started_at), s.created_at) AS date,
     count(c.id) AS clips, coalesce(sum(c.length_ms), 0) AS length_ms, coalesce(sum(c.size_bytes), 0) AS bytes,
     cover.id AS cover_id, cover.file_name AS cover_file, cover.quarter_turns AS cover_turns
   FROM sessions s

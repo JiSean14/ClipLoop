@@ -3,11 +3,11 @@ import { useState } from 'react';
 import type { Clip } from '@/data/library';
 
 /** Ticked clips, with `pick` ticked from outside. Clips that are gone or out of view no longer count. */
-export function useSelection(clips: readonly Clip[], pick?: string) {
+export function useSelection(clips: readonly Clip[], pick?: string, pickedAt = pick) {
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set(pick ? [pick] : []));
-  const [picked, setPicked] = useState(pick);
-  if (pick !== picked) {
-    setPicked(pick);
+  const [picked, setPicked] = useState(pickedAt);
+  if (pickedAt !== picked) {
+    setPicked(pickedAt);
     if (pick) setIds(new Set([...ids, pick]));
   }
   const chosen = clips.filter(({ id }) => ids.has(id));

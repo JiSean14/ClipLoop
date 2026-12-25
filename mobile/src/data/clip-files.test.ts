@@ -66,6 +66,16 @@ test('after a crash, finished clips are listed and the unfinished one is removed
   expect(left()).toEqual(['run_1000-0.jpg', 'run_1000.mp4', 'run_2000.mp4']);
 });
 
+test('a clip that cannot be read today gets another try before it is removed', async () => {
+  const now = Date.now();
+  mockFiles.set(`run_${now}.mp4`, false);
+  await openAgain();
+  expect(left()).toEqual([`run_${now}.mp4`]);
+  mockFiles.set(`run_${now}.mp4`, true);
+  await openAgain();
+  expect(await library.recentClips(db)).toHaveLength(1);
+});
+
 test('a clip that was not listed while recording is found after a normal end', async () => {
   await library.addClip(db, 'run', clip('run_1000'));
   await library.endRun(db, 'run', 'complete', 9000);

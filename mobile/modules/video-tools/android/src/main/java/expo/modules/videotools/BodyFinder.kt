@@ -12,6 +12,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.pose.Pose
 import com.google.mlkit.vision.pose.PoseDetection
 import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -37,10 +38,13 @@ class BodyFinder {
         if (!surface.holder.surface.isValid || surface.width == 0 || surface.height == 0) {
           return@post done(Result.success(null))
         }
-        val scale = LONGER_SIDE.toDouble() / max(surface.width, surface.height)
+        // CameraX gives the view the camera's own sideways size and stretches it into shape.
+        val width = surface.width * abs(surface.scaleX.toDouble())
+        val height = surface.height * abs(surface.scaleY.toDouble())
+        val scale = LONGER_SIDE / max(width, height)
         val picture = Bitmap.createBitmap(
-          (surface.width * scale).roundToInt().coerceAtLeast(1),
-          (surface.height * scale).roundToInt().coerceAtLeast(1),
+          (width * scale).roundToInt().coerceAtLeast(1),
+          (height * scale).roundToInt().coerceAtLeast(1),
           Bitmap.Config.ARGB_8888
         )
         PixelCopy.request(surface, picture, { result ->

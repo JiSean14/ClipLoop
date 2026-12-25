@@ -2,7 +2,7 @@ import { Paths } from 'expo-file-system';
 import type { CameraVideoOutput } from 'react-native-vision-camera';
 
 import VideoTools from '@/modules/video-tools';
-import { addToLog, clipFile, moveFile, partFile, pathOf, type Trial } from './files';
+import { addToLog, clipFile, moveFile, partFile, pathOf, wholeFile, type Trial } from './files';
 import type { Phone, Recording } from './runner';
 import type { TrackerPhone } from './tracker-runner';
 
@@ -34,6 +34,7 @@ export function trackerPhone(output: CameraVideoOutput, trial: Trial): TrackerPh
       await VideoTools.cutClip(pathOf(partFile(trial, part)), pathOf(file), fromMs, toMs);
       return { ...(await VideoTools.readClip(pathOf(file))), bytes: file.size };
     },
+    keepWhole: (part, clip) => partFile(trial, part).moveSync(wholeFile(trial, clip)),
     discard: (part) => {
       const file = partFile(trial, part);
       if (file.exists) file.delete();

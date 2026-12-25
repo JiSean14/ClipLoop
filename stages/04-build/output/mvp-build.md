@@ -79,10 +79,12 @@ The quality change was reviewed on the same day: no crash or lost-clip path, and
 
 Asked for by the user on 25 December 2026, for yoga and pilates: keep each transition into a pose, not only the held pose, and leave no long video behind. An experiment inside the trial app, not part of the approved plan. If it works, it starts at 01-shape before it becomes a feature. Not tried on a phone yet.
 
-- **How:** the camera keeps recording. Five times a second a small copy of the picture on the screen goes to a body tracker on the phone. When the person leaves a held pose and settles again, the piece around it is copied out without encoding, from 1 second before to 1.5 seconds after, and the rest is deleted. With no movement, the recording is renewed every 30 seconds while the person holds still.
+- **How:** the camera keeps recording. Five times a second a small copy of the picture on the screen goes to a body tracker on the phone. When the person leaves a held pose and settles again, the piece around it is copied out without encoding, from 1 second before to 2 seconds after, and the rest is deleted. With no movement, the recording is renewed every 30 seconds while the person holds still.
 - **Where:** `mobile/src/recording/movement.ts` (the rules), `mobile/src/trial/tracker-*.ts*`, and `BodyFinder.kt` and `ClipCutter.kt` in `video-tools`.
 - **Known limits:** a clip may start up to a second early. Nothing is recorded for a moment between recordings, and the report shows how long. One person at a time. Android only.
 - **The report shows** how often the body was seen, how long each look took, movements, lost pictures, heat, and speeds while holding, to set the rules from.
+- **Reviewed the same day,** before any phone test: 3 high, 7 medium and 3 low findings, all fixed, with tests where logic changed. The main ones: the picture given to the tracker was probably squashed; very slow transitions were dropped; and hiding for 2 to 3 seconds, as in a fold, lost the clip. The fixes were not reviewed again.
+- **A hold must last about 3 seconds** to count as settled. Shorter would mistake a slow move for a hold. Flowing without holds is saved in pieces of 20 seconds.
 - **New dependency:** `com.google.mlkit:pose-detection` (Google ML Kit, beta), for finding joints. It runs on the phone and sends no pictures, but Google says ML Kit [collects device, app and performance information](https://developers.google.com/ml-kit/android-data-disclosure). Before it becomes a feature, `security-reviewer` decides whether to accept that or use a tracker without it.
 
 **Known gaps**
@@ -108,8 +110,14 @@ Status: built on 25 December 2026, while the phone tests for piece 1 were still 
 **Decisions**
 
 - The database has sessions, clips, runs and setup. `balance` and `clip_measurements` come with pieces 7 and 9, which first use them.
-- If the database cannot be opened, nothing is deleted. The person sees "Something went wrong. Clipterval could not open. Nothing was deleted: your clips are still on this phone." and "Try again". These words are not in the design, so `ux-designer` should check them.
+- If the database cannot be opened, nothing is deleted. The person sees "Something stopped working", the error's own message and "Try again". The same screen covers any screen that fails. These words are not in the design, so `ux-designer` should check them.
 - Removed: the template's leftover components, pictures and web styles, and `expo-device`, `expo-glass-effect` and `expo-web-browser`, which nothing used. Google sign-in may bring `expo-web-browser` back in piece 7.
+
+**Review, 25 December 2026**
+
+`code-reviewer` found nothing that stops the app from opening: 2 medium and 5 low findings. All are fixed, except the digits above. The important one: a later database update that remakes the sessions table would have deleted every clip row. Updates now run with links between tables off and check them afterwards, with a test. The fixes were not reviewed again.
+
+For piece 3: round lengths before saving, because the tables refuse fractions. For piece 7: `expo-secure-store` may set its own copying rules, so check that ours are still used.
 
 **New dependencies**
 
@@ -122,5 +130,6 @@ Status: built on 25 December 2026, while the phone tests for piece 1 were still 
 
 **Known gaps**
 
+- **Countdown digits:** DM Sans has no digits of equal width, which the design asks for. Piece 3 draws each digit in a box of fixed width.
 - The app icon is still Expo's. The design has none, so `ux-designer` should make one before stage 06.
 - iPhone: leaving files out of iCloud backup (`keepOutOfBackup`) waits for the Mac, like the rest of the iPhone half of `video-tools`.

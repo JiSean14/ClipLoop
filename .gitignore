@@ -8,7 +8,8 @@
 *.jks
 *.keystore
 *.mobileprovision
-# Keys that Google downloads as .json
+credentials.json
+# Keys that Google downloads as .json. Put "service-account" in the name of each one you make.
 *service-account*.json
 *service_account*.json
 client_secret*.json

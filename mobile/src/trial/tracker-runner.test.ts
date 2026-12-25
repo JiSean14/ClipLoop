@@ -27,7 +27,8 @@ function pretendPhone() {
   const lines: string[] = [];
   const kept: { part: number; clip: number; from: number; to: number }[] = [];
   const files = new Set<number>();
-  const state = { reading: cool, freeBytes: 200e9, arms: 0, seen: true, closes: true };
+  const whole: number[] = [];
+  const state = { reading: cool, freeBytes: 200e9, arms: 0, seen: true, closes: true, starts: true };
   let open = 0;
   const phone: TrackerPhone = {
     now: () => Date.now(),
@@ -44,7 +45,7 @@ function pretendPhone() {
       let close: (result: { reason: string }) => void = () => {};
       const finished = new Promise<{ reason: string }>((resolve) => { close = resolve; });
       return {
-        started: new Promise((resolve) => setTimeout(resolve, 200)),
+        started: new Promise((resolve) => { if (state.starts) setTimeout(resolve, 200); }),
         finished,
         stop: async () => {
           if (!state.closes) return;
@@ -62,6 +63,7 @@ function pretendPhone() {
         longestGapMs: 33, unevenPictures: 0, bytes: 40e6,
       };
     },
+    keepWhole: (part) => { files.delete(part); whole.push(part); },
     discard: (part) => { files.delete(part); },
     log: (line) => { lines.push(line); },
   };
@@ -69,7 +71,7 @@ function pretendPhone() {
   const raiseArms = async () => {
     for (let step = 0; step < 10; step += 1) { state.arms += 0.04; await run(200); }
   };
-  return { phone, state, kept, files, run, raiseArms, log: () => lines.join('\n') };
+  return { phone, state, kept, files, whole, run, raiseArms, log: () => lines.join('\n') };
 }
 
 function begin(phone: TrackerPhone) {
@@ -90,7 +92,7 @@ test('only the piece around a movement is kept', async () => {
   expect(runner.getSnapshot().state).toBe('moving');
   await run(6000);
   expect(kept).toHaveLength(1);
-  // It moved for 2 s. Around it: 1 s before, 1.5 s after, and what the tracker needs to notice.
+  // It moved for 2 s. Around it: 1 s before, 2 s after, and what the tracker needs to notice.
   expect(kept[0].to - kept[0].from).toBeGreaterThanOrEqual(4500);
   expect(kept[0].to - kept[0].from).toBeLessThanOrEqual(6500);
   expect(kept[0].from).toBeGreaterThan(5000);
@@ -157,7 +159,7 @@ test('a recording that never closes ends the session and is reported', async () 
 });
 
 test('a full phone ends it, and a failed clip is counted', async () => {
-  const { phone, state, run, raiseArms, log } = pretendPhone();
+  const { phone, state, whole, run, raiseArms, log } = pretendPhone();
   phone.keep = async () => { throw new Error('cannot copy'); };
   const runner = begin(phone);
   await run(8000);
@@ -167,4 +169,51 @@ test('a full phone ends it, and a failed clip is counted', async () => {
   expect(runner.getSnapshot().done).toBe(true);
   expect(log()).toContain('Not enough space');
   expect(log()).toContain('Saved 0 of 1 movements, 1 failed');
+  expect(whole).toHaveLength(1);
+});
+
+test.each([100, 1500, 3500])('a pause %i ms after settling does not mix up the poses before and after', async (ms) => {
+  const { phone, state, kept, run, raiseArms, log } = pretendPhone();
+  const runner = begin(phone);
+  await run(8000);
+  await raiseArms();
+  await run(ms);
+  runner.pause('user');
+  await run(60_000);
+  state.arms = 0;
+  runner.resume();
+  await run(10_000);
+  expect(kept).toHaveLength(1);
+  for (const { from, to } of kept) expect(to).toBeGreaterThan(from);
+  expect(log()).not.toContain('FAILED');
+});
+
+test('a recording that does not start is tried again, and three in a row end the session', async () => {
+  const { phone, state, files, run, log } = pretendPhone();
+  state.starts = false;
+  const runner = begin(phone);
+  await run(11_000);
+  state.starts = true;
+  await run(6000);
+  expect(runner.getSnapshot()).toMatchObject({ state: 'still', done: false });
+  state.starts = false;
+  await run(90_000);
+  expect(runner.getSnapshot()).toMatchObject({ done: true, cameraFree: true });
+  expect(files.size).toBe(0);
+  expect(log()).not.toContain('CRASH');
+});
+
+test('an unexpected error while watching still closes the recording', async () => {
+  const { phone, state, run, log } = pretendPhone();
+  const runner = begin(phone);
+  await run(5000);
+  phone.read = () => { throw new Error('no sensors'); };
+  await run(5000);
+  phone.read = () => state.reading;
+  await run(5000);
+  expect(log()).toContain('Watching failed: no sensors');
+  expect(log()).not.toContain('CRASH');
+  runner.stop();
+  await run(3000);
+  expect(runner.getSnapshot()).toMatchObject({ done: true, cameraFree: true });
 });

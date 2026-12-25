@@ -2,8 +2,9 @@
 
 /** In parts of the picture's longer side. `sure` is 0 to 1. */
 export type Joint = { x: number; y: number; sure: number };
+type Joints = readonly Joint[];
 /** Null when nobody is in the picture. */
-export type Look = { at: number; joints: readonly Joint[] | null };
+export type Look = { at: number; joints: Joints | null };
 
 export type Movement = {
   from: number;
@@ -12,32 +13,33 @@ export type Movement = {
   end: 'settled' | 'long' | 'lost' | 'cut';
   /** Furthest the body got from the pose it left. 1 is the length of the body. */
   change: number;
-  /** In body lengths a second. */
-  topSpeed: number;
 };
 
 export type Watching =
   | { kind: 'looking' }
-  /** `quietAt` is when the body was last still in this pose. */
-  | { kind: 'still'; pose: readonly Joint[]; quietAt: number }
-  | { kind: 'moving'; from: number; pose: readonly Joint[]; change: number; topSpeed: number };
+  /** `quietAt` is when the body was last close to this pose. */
+  | { kind: 'still'; pose: Joints; quietAt: number }
+  | { kind: 'moving'; from: number; pose: Joints; change: number };
 
-/** First guesses, to be set from real yoga and pilates. */
+/** First guesses, to be set from real yoga and pilates. Changes are in body lengths. */
 export const RULES = {
-  /** Closer than this to the held pose is still. */
-  quietChange: 0.05,
-  /** Judged by distance, not speed, because a move in yoga can be very slow. */
+  /** Closer than this to the held pose is still in it. */
+  quietChange: 0.06,
+  /** Further than this is on the way out. Judged by distance, because a move can be very slow. */
   startChange: 0.12,
-  stillSpeed: 0.05,
   /** A smaller change is breathing or a wobble, not a new pose. */
   smallestChange: 0.2,
-  /** Stillness this long counts as having settled. */
-  settleMs: 1000,
+  /** Settled is hardly any change over this long. Shorter would mistake a slow move for a hold. */
+  settleMs: 2500,
   longestMs: 20_000,
   lostAfterMs: 3000,
-  /** Speed is measured over at least this long, so a slow move stands out from jitter. */
-  compareMs: 1000,
+  /** Looks this close together are averaged, because every single one is a little off. */
+  averageMs: 600,
+  /** Hidden joints for this long mean the body has turned, which is a new pose too. */
+  turnedAfterMs: 1000,
 };
+
+export const worthKeeping = (movement: Movement) => movement.change >= RULES.smallestChange;
 
 /** Nose, shoulders, elbows, wrists, hips, knees and ankles, as the body tracker numbers them. */
 export const BODY = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
@@ -45,16 +47,15 @@ const SURE = 0.5;
 const FEWEST_JOINTS = 6;
 /** Moving one arm or leg is a change of pose too, so the joints that moved most decide. */
 const DECIDING_JOINTS = 4;
-/** Older pictures say little about the speed now. */
-const OLDEST_COMPARE_MS = 2000;
+const REMEMBER_MS = RULES.settleMs + 2 * RULES.averageMs;
 
 const isSure = (joint: Joint | undefined): joint is Joint => joint !== undefined && joint.sure >= SURE;
 
-export const hasBody = (joints: readonly Joint[] | null): joints is readonly Joint[] =>
+export const hasBody = (joints: Joints | null): joints is Joints =>
   joints !== null && BODY.filter((index) => isSure(joints[index])).length >= FEWEST_JOINTS;
 
 /** Null when too few joints are seen in both. */
-export function changeBetween(a: readonly Joint[], b: readonly Joint[]): number | null {
+export function changeBetween(a: Joints, b: Joints): number | null {
   const pairs = BODY.flatMap((index) => {
     const [before, after] = [a[index], b[index]];
     return isSure(before) && isSure(after) ? [{ before, after }] : [];
@@ -72,71 +73,92 @@ export function changeBetween(a: readonly Joint[], b: readonly Joint[]): number 
   return moved.reduce((sum, distance) => sum + distance, 0) / moved.length / size;
 }
 
-function lengthOf(joints: readonly Joint[]) {
+function lengthOf(joints: Joints) {
   const span = (values: number[]) => Math.max(...values) - Math.min(...values);
   return Math.hypot(span(joints.map(({ x }) => x)), span(joints.map(({ y }) => y)));
 }
 
+/** A joint counts as seen when it was seen in at least half of the looks. */
+function average(looks: readonly Joints[]): Joints {
+  return (looks[0] ?? []).map((_, index) => {
+    const seen = looks.map((joints) => joints[index]).filter(isSure);
+    if (seen.length === 0 || seen.length * 2 < looks.length) return { x: 0, y: 0, sure: 0 };
+    const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+    return { x: mean(seen.map(({ x }) => x)), y: mean(seen.map(({ y }) => y)), sure: 1 };
+  });
+}
+
 export class MovementWatcher {
   watching: Watching = { kind: 'looking' };
-  /** Body lengths a second, or null when it cannot be measured. */
-  speed: number | null = null;
-  private seen: { at: number; joints: readonly Joint[] }[] = [];
-  private stillSince: number | null = null;
+  /** Change over the last `settleMs`, or null when it cannot be measured. */
+  drift: number | null = null;
+  private seen: { at: number; joints: Joints }[] = [];
 
-  /** Give it every look in order. Returns a movement when one has just ended. */
+  /** Give it every look in order. Returns each movement as it ends, also those too small to keep. */
   add({ at, joints }: Look): Movement | null {
-    this.speed = null;
+    this.drift = null;
     if (!hasBody(joints)) return this.nobody(at);
 
-    this.seen = this.seen.filter((look) => at - look.at <= OLDEST_COMPARE_MS);
-    const before = this.seen.filter((look) => at - look.at >= RULES.compareMs).at(-1);
-    this.seen.push({ at, joints });
-    const change = before ? changeBetween(before.joints, joints) : null;
-    if (!before || change === null) return this.tooLong(at);
-    const speed = (change / (at - before.at)) * 1000;
-    this.speed = speed;
-
-    this.stillSince = speed < RULES.stillSpeed ? (this.stillSince ?? at) : null;
-    const settled = this.stillSince !== null && at - this.stillSince >= RULES.settleMs;
+    this.seen = [...this.seen.filter((look) => at - look.at <= REMEMBER_MS), { at, joints }];
+    const pose = this.averageOf(at - RULES.averageMs, at) ?? joints;
+    const settled = this.hasSettled(at, pose);
 
     const now = this.watching;
     switch (now.kind) {
       case 'looking':
         // Walking into view is not a change of pose, so wait for the first one.
-        if (settled) this.watching = { kind: 'still', pose: joints, quietAt: at };
+        if (settled) this.watching = { kind: 'still', pose, quietAt: at };
         return null;
       case 'still': {
-        const away = changeBetween(now.pose, joints);
-        if (away === null) return null;
-        if (away < RULES.quietChange) this.watching = { ...now, quietAt: at };
-        if (away >= RULES.startChange) {
-          this.watching = { kind: 'moving', from: now.quietAt, pose: now.pose, change: away, topSpeed: speed };
+        const away = changeBetween(now.pose, pose);
+        if (away === null) {
+          if (at - now.quietAt >= RULES.turnedAfterMs) {
+            this.watching = { kind: 'moving', from: now.quietAt, pose: now.pose, change: RULES.smallestChange };
+          }
+        } else if (away >= RULES.startChange) {
+          this.watching = { kind: 'moving', from: now.quietAt, pose: now.pose, change: away };
+        } else if (away < RULES.quietChange) {
+          this.watching = { ...now, quietAt: at };
+        } else if (settled) {
+          // The hold has shifted a little. Follow it, or the next movement would seem to start here.
+          this.watching = { kind: 'still', pose, quietAt: at };
         }
         return null;
       }
       case 'moving': {
-        const moving = {
-          ...now,
-          change: Math.max(now.change, changeBetween(now.pose, joints) ?? 0),
-          topSpeed: Math.max(now.topSpeed, speed),
-        };
-        this.watching = moving;
+        this.watching = { ...now, change: Math.max(now.change, changeBetween(now.pose, pose) ?? 0) };
         if (!settled) return this.tooLong(at);
-        const movement = this.finish('settled', this.stillSince ?? at);
-        this.watching = { kind: 'still', pose: joints, quietAt: at };
+        const movement = this.finish('settled', at - RULES.settleMs);
+        this.watching = { kind: 'still', pose, quietAt: at };
         return movement;
       }
     }
   }
 
-  /** Ends a movement early, for Pause and Stop. */
+  /** Forgets everything, for Pause and Stop. Returns the movement that was under way. */
   cut(at: number): Movement | null {
     const movement = this.finish('cut', at);
     this.watching = { kind: 'looking' };
     this.seen = [];
-    this.stillSince = null;
     return movement;
+  }
+
+  private averageOf(from: number, to: number): Joints | null {
+    const looks = this.seen.filter((look) => look.at >= from && look.at <= to);
+    return looks.length === 0 ? null : average(looks.map(({ joints }) => joints));
+  }
+
+  private hasSettled(at: number, pose: Joints): boolean {
+    const start = at - RULES.settleMs;
+    const before = this.averageOf(start - RULES.averageMs, start);
+    this.drift = before && changeBetween(before, pose);
+    if (this.drift === null || this.drift >= RULES.quietChange) return false;
+    // Out and back again also ends where it began, so nothing in between may be far away.
+    return this.seen.every((look) => {
+      if (look.at < start) return true;
+      const away = changeBetween(look.joints, pose);
+      return away !== null && away < RULES.startChange;
+    });
   }
 
   private nobody(at: number): Movement | null {
@@ -144,23 +166,22 @@ export class MovementWatcher {
     if (lastSeen !== undefined && at - lastSeen < RULES.lostAfterMs) return this.tooLong(at);
     const movement = this.finish('lost', lastSeen ?? at);
     this.watching = { kind: 'looking' };
-    this.stillSince = null;
+    this.seen = [];
     return movement;
   }
 
   private tooLong(at: number): Movement | null {
     if (this.watching.kind !== 'moving' || at - this.watching.from < RULES.longestMs) return null;
-    const { pose, topSpeed } = this.watching;
+    const { pose } = this.watching;
     const movement = this.finish('long', at);
-    const latest = this.seen.at(-1)?.joints ?? pose;
-    this.watching = { kind: 'moving', from: at, pose: latest, change: 0, topSpeed };
+    this.watching = { kind: 'moving', from: at, pose: this.seen.at(-1)?.joints ?? pose, change: 0 };
     return movement;
   }
 
-  /** Null when there was no movement, or too small a one. The caller sets what comes next. */
+  /** The caller sets what comes next. */
   private finish(end: Movement['end'], to: number): Movement | null {
     if (this.watching.kind !== 'moving') return null;
-    const { from, change, topSpeed } = this.watching;
-    return change >= RULES.smallestChange ? { from, to, end, change, topSpeed } : null;
+    const { from, change } = this.watching;
+    return { from, to: Math.max(from, to), end, change };
   }
 }

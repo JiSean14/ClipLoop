@@ -1,34 +1,40 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-export function ProblemScreen({ onRetry }: { onRetry: () => void }) {
+type Props = { error: Error; onRetry: () => void };
+
+export function ProblemScreen({ error, onRetry }: Props) {
   const theme = useTheme();
   return (
     <ThemedView style={styles.screen}>
-      <ThemedText type="subtitle" accessibilityRole="header" style={styles.centered}>
-        Something went wrong
-      </ThemedText>
-      <ThemedText style={styles.centered}>
-        Clipterval could not open. Nothing was deleted: your clips are still on this phone.
-      </ThemedText>
-      <Pressable
-        accessibilityRole="button"
-        onPress={onRetry}
-        style={[styles.button, { backgroundColor: theme.accent }]}>
-        <ThemedText type="strong" themeColor="onAccent">
-          Try again
+      <ScrollView contentContainerStyle={styles.content}>
+        <ThemedText type="subtitle" accessibilityRole="header" style={styles.centered}>
+          Something stopped working
         </ThemedText>
-      </Pressable>
+        <ThemedText style={styles.centered}>Try again. If it keeps happening, send us this message:</ThemedText>
+        <ThemedText type="code" selectable style={styles.centered}>
+          {error.message}
+        </ThemedText>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onRetry}
+          style={[styles.button, { backgroundColor: theme.accent }]}>
+          <ThemedText type="strong" themeColor="onAccent">
+            Try again
+          </ThemedText>
+        </Pressable>
+      </ScrollView>
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, justifyContent: 'center', padding: Spacing.four, gap: Spacing.three },
+  screen: { flex: 1 },
+  content: { flexGrow: 1, justifyContent: 'center', padding: Spacing.four, gap: Spacing.three },
   centered: { textAlign: 'center' },
   button: {
     minHeight: TouchTarget.normal,

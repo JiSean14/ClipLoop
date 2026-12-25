@@ -40,16 +40,22 @@ export default function TrialScreen() {
   const [lockOn, setLockOn] = useState(false);
   const [refused, setRefused] = useState(false);
   const starting = useRef(false);
+  /** Starting again while a recording is still open would crash the app. */
+  const cameraStuck = useRef(false);
 
   const onTrackerDone = useCallback((cameraFree: boolean) => {
     setTrials(allTrials());
-    if (!cameraFree) setMessage(CAMERA_STUCK);
+    if (!cameraFree) {
+      cameraStuck.current = true;
+      setMessage(CAMERA_STUCK);
+    }
     setRunning(null);
   }, []);
 
   const onDone = useCallback((reason: EndReason, cameraFree: boolean) => {
     setTrials(allTrials());
     if (!cameraFree) {
+      cameraStuck.current = true;
       setMessage(CAMERA_STUCK);
     } else if (reason === 'cutShort') {
       setMessage('Ended early: the last clip was interrupted. The report says why.');
@@ -81,6 +87,10 @@ export default function TrialScreen() {
 
   const start = async (needed: number, run: (trial: Trial) => Running) => {
     if (starting.current) return;
+    if (cameraStuck.current) {
+      setMessage(CAMERA_STUCK);
+      return;
+    }
     starting.current = true;
     try {
       const allowed =

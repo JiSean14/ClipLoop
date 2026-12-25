@@ -92,4 +92,7 @@ test('the movement tracker opens, and a stuck camera is explained', async () => 
   expect(screen.queryByText('Recording trial')).toBeNull();
   await act(async () => mockEndTracker?.(false));
   expect(screen.getByText(/Close the app fully/)).toBeTruthy();
+  // Recording over it would crash the app.
+  await fireEvent.press(screen.getByText('Movement tracker'));
+  expect(screen.getByText('Recording trial')).toBeTruthy();
 });

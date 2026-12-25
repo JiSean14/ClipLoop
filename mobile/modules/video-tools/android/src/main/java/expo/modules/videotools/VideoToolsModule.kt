@@ -13,6 +13,7 @@ import android.os.PowerManager
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlin.math.roundToInt
@@ -35,7 +36,8 @@ class VideoToolsModule : Module() {
           { promise.reject(CodedException("ERR_FIND_BODY", it.message ?: it.toString(), it)) }
         )
       }
-    }
+      // Its own queue: on the shared one it would wait while a clip is being copied.
+    }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("cutClip") { source: String, target: String, fromMs: Double, toMs: Double ->
       cutClip(source, target, fromMs, toMs)

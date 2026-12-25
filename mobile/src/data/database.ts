@@ -13,7 +13,7 @@ export type Database = Pick<
  * again. Times are milliseconds since 1970. Tables for minutes and suggested edits come with those
  * pieces.
  */
-const MIGRATIONS = [
+export const MIGRATIONS: readonly string[] = [
   `
   CREATE TABLE sessions (
     id TEXT PRIMARY KEY NOT NULL,
@@ -70,17 +70,31 @@ const MIGRATIONS = [
 
 /** Runs before any screen shows. A failure changes nothing and never deletes data. */
 export async function openForUse(db: Database): Promise<void> {
-  // Links between tables are only enforced when this is on, and it cannot change in a transaction.
-  await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  await db.execAsync('PRAGMA journal_mode = WAL');
+  await update(db, MIGRATIONS);
+}
+
+/** Only the app's own list is used, except in tests. */
+export async function update(db: Database, migrations: readonly string[]): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   if (!row) throw new Error('Could not read the version of the database');
-  if (row.user_version > MIGRATIONS.length) {
+  if (row.user_version > migrations.length) {
     throw new Error('The database was made by a newer version of the app');
   }
-  if (row.user_version === MIGRATIONS.length) return;
 
-  await db.withTransactionAsync(async () => {
-    for (const migration of MIGRATIONS.slice(row.user_version)) await db.execAsync(migration);
-    await db.execAsync(`PRAGMA user_version = ${MIGRATIONS.length}`);
-  });
+  // Changing a table can mean making it again. With links on, dropping the old sessions table
+  // would delete every clip. This cannot be switched inside a transaction.
+  await db.execAsync('PRAGMA foreign_keys = OFF');
+  try {
+    if (row.user_version < migrations.length) {
+      await db.withTransactionAsync(async () => {
+        for (const migration of migrations.slice(row.user_version)) await db.execAsync(migration);
+        const broken = await db.getAllAsync('PRAGMA foreign_key_check');
+        if (broken.length > 0) throw new Error(`The update broke ${broken.length} links between tables`);
+        await db.execAsync(`PRAGMA user_version = ${migrations.length}`);
+      });
+    }
+  } finally {
+    await db.execAsync('PRAGMA foreign_keys = ON');
+  }
 }

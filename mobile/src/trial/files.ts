@@ -44,11 +44,21 @@ export const partFile = (trial: Trial, part: number) => new File(trial.folder, `
 export const moveFile = (trial: Trial, clip: number) =>
   new File(trial.folder, `move-${String(clip).padStart(2, '0')}.mp4`);
 
-/** A crash or a failed copy can leave long recordings behind. */
+/** A recording that could not be cut is kept whole, so the movement is not lost. */
+export const wholeFile = (trial: Trial, clip: number) =>
+  new File(trial.folder, `whole-${String(clip).padStart(2, '0')}.mp4`);
+
+/** A crash can leave long recordings behind. */
 export function deleteLeftovers() {
-  for (const { folder } of allTrials()) {
-    for (const entry of folder.list()) {
-      if (entry instanceof File && entry.name.startsWith(PART)) entry.delete();
+  for (const trial of allTrials()) {
+    for (const entry of trial.folder.list()) {
+      if (!(entry instanceof File) || !entry.name.startsWith(PART)) continue;
+      try {
+        entry.delete();
+      } catch (error) {
+        // Old files must not stop a new trial.
+        addToLog(trial, `Could not delete ${entry.name}: ${String(error)}`);
+      }
     }
   }
 }

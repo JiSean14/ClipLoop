@@ -1,7 +1,7 @@
 import * as Brightness from 'expo-brightness';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, AppState, BackHandler, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, useVideoOutput, type Constraint } from 'react-native-vision-camera';
 
@@ -15,6 +15,7 @@ import { TrialRunner, type Snapshot } from './runner';
 import { TrialButton } from './trial-button';
 
 const DIM_BRIGHTNESS = 0.02;
+const UNLOCK_HOLD_MS = 1500;
 
 const PAUSED: Record<PauseReason, string> = {
   user: 'Paused.',
@@ -40,6 +41,10 @@ export function TrialSession({ plan, quality, trial, onDone }: Props) {
   const [runner] = useState(() => new TrialRunner(realPhone(output, trial), plan, quality));
   const snapshot = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
   const { dimmed, cameraOn, done } = snapshot;
+  const [lockOn, setLockOn] = useState(false);
+  const { kind } = snapshot.session.phase;
+  // A paused session needs its Resume button, so the lock waits until recording goes on.
+  const locked = lockOn && (kind === 'waiting' || kind === 'recording');
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -59,8 +64,24 @@ export function TrialSession({ plan, quality, trial, onDone }: Props) {
   }, [dimmed, runner]);
 
   useEffect(() => {
+    if (!locked) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => subscription.remove();
+  }, [locked]);
+
+  useEffect(() => {
     if (done) onDone();
   }, [done, onDone]);
+
+  const unlock = () => {
+    setLockOn(false);
+    runner.brighten();
+    runner.note('Unlocked');
+  };
+  const lock = () => {
+    setLockOn(true);
+    runner.note('Locked');
+  };
 
   return (
     <View style={styles.screen}>
@@ -92,14 +113,25 @@ export function TrialSession({ plan, quality, trial, onDone }: Props) {
         />
       )}
       <SafeAreaView style={styles.controls} pointerEvents="box-none">
-        <Status snapshot={snapshot} />
-        <Controls snapshot={snapshot} runner={runner} />
+        <Status snapshot={snapshot} locked={locked} />
+        {!locked && <Controls snapshot={snapshot} runner={runner} onLock={lock} />}
       </SafeAreaView>
+      {locked && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Screen locked. Activate to unlock"
+          accessibilityActions={[{ name: 'activate' }]}
+          onAccessibilityAction={unlock}
+          delayLongPress={UNLOCK_HOLD_MS}
+          onLongPress={unlock}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
     </View>
   );
 }
 
-function Status({ snapshot }: { snapshot: Snapshot }) {
+function Status({ snapshot, locked }: { snapshot: Snapshot; locked: boolean }) {
   const { session, now, savedClips, dimmed } = snapshot;
   const { phase, totalClips, plan } = session;
   const [large, small] = (() => {
@@ -124,13 +156,18 @@ function Status({ snapshot }: { snapshot: Snapshot }) {
         {large}
       </ThemedText>
       <ThemedText style={styles.onBlack}>
-        {savedClips} saved{dimmed ? '. Tap to brighten' : ''}
+        {savedClips} saved{dimmed && !locked ? '. Tap to brighten' : ''}
       </ThemedText>
+      {locked && (
+        <ThemedText style={styles.onBlack}>Locked. Hold anywhere to unlock.</ThemedText>
+      )}
     </View>
   );
 }
 
-function Controls({ snapshot, runner }: { snapshot: Snapshot; runner: TrialRunner }) {
+type ControlsProps = { snapshot: Snapshot; runner: TrialRunner; onLock: () => void };
+
+function Controls({ snapshot, runner, onLock }: ControlsProps) {
   const { kind } = snapshot.session.phase;
   if (snapshot.dimmed || kind === 'finished') return null;
   return (
@@ -138,7 +175,10 @@ function Controls({ snapshot, runner }: { snapshot: Snapshot; runner: TrialRunne
       {kind === 'paused' ? (
         <TrialButton label="Resume" onPress={runner.resume} />
       ) : (
-        <TrialButton label="Pause" onPress={() => runner.pause('user')} />
+        <>
+          <TrialButton label="Lock" onPress={onLock} />
+          <TrialButton label="Pause" onPress={() => runner.pause('user')} />
+        </>
       )}
       <TrialButton label="Stop" onPress={() => askToStop(runner)} />
     </View>

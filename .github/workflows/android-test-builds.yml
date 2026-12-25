@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['mobile/**', '.github/workflows/android-test-builds.yml']
+    paths: ['mobile/**', '.github/workflows/android-test-builds.yml', '.github/scripts/open-on-android.sh']
 
 permissions:
   contents: read
@@ -19,11 +19,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        app: [trial, full]
+        include:
+          - { app: trial, id: com.clipterval.trial, words: Quick check }
+          - { app: full, id: com.clipterval.preview, words: One clip every }
     env:
       # Read by mobile/app.config.js.
       APP_VARIANT: ${{ matrix.app }}
@@ -43,7 +45,12 @@ jobs:
           java-version: 17
       - run: npm ci
       - run: npx expo prebuild --platform android --no-install
-      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+      # Without R8, which leaves out code that seems unused. The likely reason a build with ML Kit did not open:
+      # https://github.com/firebase/firebase-android-sdk/issues/7367
+      # Before a store build R8 must go back on, with rules that keep what ML Kit needs.
+      - run: >-
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+          -Pandroid.enableMinifyInReleaseBuilds=false -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g" --no-daemon
         working-directory: mobile/android
       - uses: actions/upload-artifact@v7
         with:
@@ -51,3 +58,8 @@ jobs:
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Open it on a virtual phone
+        timeout-minutes: 15
+        run: >-
+          ../.github/scripts/open-on-android.sh
+          android/app/build/outputs/apk/release/app-release.apk ${{ matrix.id }} '${{ matrix.words }}'

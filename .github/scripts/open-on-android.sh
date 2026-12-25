@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Installs a test app on a virtual phone, opens it, and fails if it closes or shows an error.
+# Usage: open-on-android.sh app.apk com.example.app "Words on its first screen"
+set -uo pipefail
+apk=$1 id=$2 words=$3
+image='system-images;android-34;google_apis;x86_64' # This one also runs apps made for ARM phones.
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+
+echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+yes 2>/dev/null | sdkmanager --install emulator "$image" >/dev/null
+echo no | avdmanager create avd --force -n phone -k "$image" -d pixel_6
+emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >emulator.log 2>&1 &
+timeout 300 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done' ||
+  { echo 'The virtual phone did not start'; tail -40 emulator.log; exit 1; }
+adb shell getprop ro.product.cpu.abilist
+sleep 15
+
+adb install -g "$apk" || exit 1
+adb logcat -c
+adb shell monkey -p "$id" -c android.intent.category.LAUNCHER 1 >/dev/null
+for _ in $(seq 1 12); do
+  sleep 5
+  adb shell uiautomator dump /sdcard/screen.xml >/dev/null 2>&1
+  screen=$(adb shell cat /sdcard/screen.xml 2>/dev/null)
+  grep -q "$words" <<<"$screen" && break
+done
+echo "On the screen: $(grep -oE '(text|content-desc)="[^"]+"' <<<"$screen" | tr '\n' ' ')"
+adb shell pidof "$id" >/dev/null && alive=yes || alive=no
+if [ $alive = yes ] && grep -q "$words" <<<"$screen"; then
+  echo 'The app opened.'
+  exit 0
+fi
+echo "The app did not open. Still running: $alive"
+adb logcat -d -b crash | tail -80
+adb logcat -d '*:E' | tail -80
+exit 1

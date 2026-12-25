@@ -47,17 +47,15 @@ First run opens on Record setup with sensible defaults and no tutorial. Camera a
 
 ### 1. Record setup
 
-The camera preview fills almost the whole screen in a rounded frame, with a thin grid. Over its lower edge sit **one** slider, "One clip every 5 min", with "12 clips, 3 min of video" beside it, and small buttons for shape, sound, grid, light (where the phone has one) and settings.
+The camera preview fills almost the whole screen in a rounded frame, with a thin grid. Over its lower edge sit **one** slider, "One clip every 5 min", with "12 clips, 3 min of video" beside it, and small buttons for sound, grid, light (where the phone has one) and settings.
 
 **Two versions of the controls, not chosen yet.** The prototype switches between a dark rounded box around them and no box, straight on the screen background.
 
 Below the frame: thumbnail of the last session, record button, flip camera. Dragging this area up, tapping its handle or tapping settings raises a panel with all three sliders and the summary. The panel grows out of the controls and keeps their background: dark with the box, the screen's color without it.
 
-**Shape.** The first button reads "9:16" (vertical) or "16:9" (horizontal). Turning the phone sideways picks horizontal by itself, and turning it back picks vertical. The real app must also do this when the phone's rotation lock is on.
+**Upright or sideways.** There is no shape button, because the user does not want the picture cropped. Holding the phone upright records vertical video, holding it sideways records horizontal, and the camera's whole picture is always kept. The real app must do this even when the phone's rotation lock is on.
 
-- **Phone sideways:** the whole camera screen turns with the phone. The record button stays on the same physical edge of the phone, so it is on the right after turning left and on the left after turning right. The slider sits on one line along the bottom of the picture.
-- **Tapping "9:16" while upright:** the camera screen turns by itself and says "Now turn your phone to the left". This also covers a phone with its rotation lock on. The full picture is recorded, not a cropped band. The button is hidden while the phone is really sideways, because turning the phone does the same thing.
-- Only the camera screen turns this way. Sessions and the other screens follow the phone.
+The camera screen turns with the phone. The record button stays on the same physical edge, so it is on the right after turning left and on the left after turning right. The slider sits on one line along the bottom of the picture.
 
 **Slider.** A thin ruler line with small ticks, a dot at each choice and a tall yellow marker at the current one. The large value above it changes while dragging.
 
@@ -77,7 +75,7 @@ Below the frame: thumbnail of the last session, record button, flip camera. Drag
 
 ### 2. Recording
 
-The camera frame stays exactly where it was. The status is at the top, the large countdown sits over the lower part of the frame, and below it are a row of marks, one per clip, then Pause and Stop. No other controls. Works upright and sideways; the shape is fixed when the session starts, even if the phone is turned. Sideways, Pause and Stop stack in the column on the right.
+The camera frame stays exactly where it was. The status is at the top, the large countdown sits over the lower part of the frame, and below it are a row of marks, one per clip, then Pause and Stop. No other controls. Works upright and sideways; each clip keeps the direction it started in, and turning the phone changes the next clip. Sideways, Pause and Stop stack in the column on the right.
 
 | State | Large number | Status line |
 |---|---|---|
@@ -94,19 +92,19 @@ The camera frame stays exactly where it was. The status is at the top, the large
 
 ### 3. Session clips
 
-A cover on top shows a frame from the session, "Thursday 25 Dec", "9:00 AM · 12 clips · 180 MB", Back and "Edit". A named session shows its name, with the date below. Below it, "3 selected" and "Select all", which becomes "Clear" once all are ticked.
+A cover on top shows a frame from the session, "Thursday 25 Dec", "9:00 AM · 12 clips · 180 MB", Back and "Add clips", which records more into this session. A named session shows its name, with the date below. Tapping the name, or the pencil beside it, opens "Edit session". Below it, "3 selected" and "Select all", which becomes "Clear" once all are ticked.
 
 Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a pattern: one wide and two narrow, two narrow and one wide, then two. Leftover clips share the last row. Every tile is the same height. Tiles may be as narrow as 72 on the smallest phones. Each has its start time at the bottom left and a round checkbox at the top right; clips cut short also show their length, and horizontal clips show a small wide rectangle. Tapping the checkbox selects, tapping elsewhere opens the preview. The toolbar floats over the bottom edge, and the list scrolls clear of it.
 
 - Heading "Select clips" with "Select all". With nothing selected, the floating bar shows "Suggested edit". Once a clip is selected, it shows "Compile 2", "Move", "Save" and "Delete" instead. Delete asks: "Delete 5 clips? This can't be undone."
-- **Move** opens "Move 2 clips to": "New session", then every other session. Clips keep their time and are placed in time order. A session left with no clips is removed. "New session" is not offered when every clip in a session is selected.
-- **Edit** opens "Edit session": name (up to 40 letters, empty goes back to the date), cover picture, "Rotate all clips", "Move all clips to another session", which joins the two, and "Delete session".
+- **Move** opens "Move 2 clips to": "New session", then every other session. Clips keep their time and are placed in time order. A session left with no clips is removed, unless the user created it. "New session" is not offered when every clip in a session is selected.
+- **Edit session** has: name (up to 40 letters, empty goes back to the date), cover picture, "Rotate all clips", "Move all clips to another session", which joins the two, and "Delete session".
 - After saving: "5 clips saved. Delete them from Clipterval to free up 75 MB?" with "Delete copies" and "Keep". Kept clips show "Saved".
 
 | State | Shows |
 |---|---|
 | Loading | Plain tiles in the same pattern |
-| Empty | "No clips in this session." Button "Record again" |
+| Empty | "No clips yet." Buttons "Record into this session", "Move clips here" and "Add videos from this device" |
 | Photo access refused | "Allow photo access to save your clips." Button "Open settings" |
 | Saving fails part way | "3 of 5 clips saved. Your phone is full." The unsaved clips stay selected |
 | Ended by a crash | "This session ended early. 5 clips are saved." |
@@ -124,9 +122,10 @@ Both ways end in the same editor. "Suggested edit" sits directly on Session clip
 - "Suggested edit": "Choose one or more sessions. We pick the clear, lively moments and put them in order." Length: 15, 30 (default) or 60 sec. Button "Make suggested edit".
 - "Compile": "Choose, order and trim the clips yourself."
 
-**5b. Editor.** Preview on top with the shape button, then the reel's length and clip count, a strip of clips in order, and controls for the chosen clip.
+**5b. Editor.** Preview on top, "Rotate reel" below it, then the reel's length and clip count, a strip of clips in order, and controls for the chosen clip.
 
-- Shape: "Vertical 9:16" or "Horizontal 16:9". It starts as the shape most of the clips have. Clips of the other shape are cropped to their middle, and dragging the preview moves the crop for that clip.
+- Shape: the reel is 16:9 or 9:16, whichever most of its clips are. On a tie, the first clip decides. Nothing is ever cropped: a clip of the other shape is shown whole, with black around it.
+- **Rotate reel** turns every clip a quarter turn, so a 16:9 reel becomes 9:16 and back. "Rotate", beside "Remove", turns only the chosen clip. Neither changes the clips in the session.
 - Trim: two handles over the clip, with "Using 3.3 of 15 sec". The shortest piece is 1 second. The clip saved in the session never changes.
 - Order: drag in the strip, or use "Earlier" and "Later". "Remove" takes a clip out of the reel only. The plus tile adds clips from any session, grouped by session. "Undo" steps back.
 - Main button: "Make reel". Leaving asks "Discard this edit?" with "Discard" and "Keep editing".
@@ -156,7 +155,7 @@ Both ways end in the same editor. "Suggested edit" sits directly on Session clip
 
 Three parts on one scrolling screen, in the style of the user's camera roll reference.
 
-- **Sessions.** Heading with "4 sessions · 540 MB" and "All". A large cover card for the newest session: a frame from it, "Thursday 25 Dec", time, length, size and "12 clips". Older sessions show as cards stacked behind it, with page dots below. Swiping moves between the 10 newest, tapping opens Session clips.
+- **Sessions.** Heading with "4 sessions · 540 MB", "New" and "All". "New" asks for a name, which can be left empty, and opens the new session. While recording into a chosen session, the camera screen shows its name at the top. A large cover card for the newest session: a frame from it, "Thursday 25 Dec", time, length, size and "12 clips". Older sessions show as cards stacked behind it, with page dots below. Swiping moves between the 10 newest, tapping opens Session clips.
 - **Make a reel.** One card, "Suggested edit". It opens with the session on the front cover ticked.
 - **Recent clips.** "Select" lets the user pick clips, from more than one session if they like, then "Compile", "Move", "Save" or "Delete" them. The heading shows the number of clips. The same mosaic as Session clips, newest first, with clips from every session. "Select" shows the checkboxes and the Session clips toolbar, without the reel button. A floating bar filters by Week, Month or All, and the list scrolls clear of it, so the last clip is never hidden.
 
@@ -272,16 +271,18 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 36. A 30-second suggested edit of a 12-clip session lasts 27 to 33 seconds and opens in the editor.
 37. In a session with 3 clips filmed in the dark, those 3 are left out of the suggested edit, and the screen says so.
 38. Suggested edit works in airplane mode.
-39. A reel made from horizontal clips starts as "Horizontal 16:9", and one from vertical clips as "Vertical 9:16". Changing the shape fills the new frame, with no black bars.
+39. A reel of horizontal clips is 16:9. "Rotate reel" makes it 9:16 with the whole picture still visible, and a second tap makes it 16:9 again.
 40. A person with 0 minutes and no subscription can use Compile and Suggested edit, and the minutes left do not change.
 41. Ticking two sessions in Suggested edit gives a reel with clips from both, in time order.
 42. Moving 2 clips to another session lowers the first by 2 and raises the other by 2, and both clips still play.
 43. Moving clips to "New session" creates it and offers a name. Moving every clip out of a session removes that session.
 44. A renamed session shows its new name on Sessions, "All" and Session clips, also after the app is closed and reopened.
 45. A clip recorded with the phone sideways is a 16:9 video, and one recorded upright is 9:16. Both play the right way up in the phone's gallery.
-46. Turning the phone during a session does not change the shape of the clips.
-47. With rotation lock on, tapping "9:16" turns the camera screen, and clips recorded with the phone turned left are 16:9 and the right way up.
+46. Turning the phone between two clips changes the shape of the next clip only. Every clip plays the right way up.
+47. With rotation lock on, clips recorded with the phone sideways are 16:9 and the right way up.
 48. Tapping "Rotate" once turns the clip a quarter turn in the preview, its thumbnail, a reel and the file saved to the gallery, at full length and with sound.
+49. "New" creates a session with the typed name. It stays in the list with no clips, also after the app is reopened.
+50. "Record into this session" adds the new clips to that session and does not create another one.
 
 ## For 03-architecture
 

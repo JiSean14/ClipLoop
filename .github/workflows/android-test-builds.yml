@@ -6,10 +6,11 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['mobile/**', '.github/workflows/android-test-builds.yml', '.github/scripts/*']
+    paths: ['mobile/**', '.github/workflows/android-test-builds.yml']
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -93,41 +94,8 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-  # On its own machine: a build leaves no room for a virtual phone. This can also run again without a new build.
+  # On its own machine: a build leaves no room for a virtual phone.
   phone:
     needs: build
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { app: trial, id: com.clipterval.trial, words: Quick check }
-          - { app: full, id: com.clipterval.preview, words: One clip every }
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
-        with:
-          name: clipterval-${{ matrix.app }}
-          path: app
-      - name: Open it on a virtual phone
-        timeout-minutes: 20
-        run: .github/scripts/open-on-android.sh app/app-release.apk ${{ matrix.id }} '${{ matrix.words }}'
-      - name: Use the full app on it
-        if: matrix.app == 'full'
-        timeout-minutes: 25
-        run: pip install --quiet --break-system-packages pillow && .github/scripts/use-full-app.py pictures
-      - uses: actions/download-artifact@v7
-        if: ${{ !cancelled() && matrix.app == 'full' }}
-        with:
-          name: video-tools-tests
-          path: tests
-      - name: Try the video tools on it
-        if: ${{ !cancelled() && matrix.app == 'full' }}
-        timeout-minutes: 15
-        run: |
-          adb install -g -t tests/*.apk
-          runner=$(adb shell pm list instrumentation | tr -d '\r' | sed -n 's/^instrumentation:\(expo.modules.videotools[^ ]*\).*/\1/p' | head -1)
-          adb shell am instrument -w -r "$runner" | tee tests.log
-          grep -q '^OK (' tests.log
+    uses: ./.github/workflows/android-phone-check.yml

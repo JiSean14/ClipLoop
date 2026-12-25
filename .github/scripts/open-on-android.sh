@@ -5,6 +5,13 @@ set -uo pipefail
 apk=$1 id=$2 words=$3
 image='system-images;android-34;google_apis;x86_64' # This one also runs apps made for ARM phones.
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+echo "$ANDROID_HOME/platform-tools" >>"$GITHUB_PATH" # For the steps after this one.
+# Without this one tool saves the phone where the other does not look.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
+
+# The phone's storage needs more room than the machine has free.
+sudo rm -rf /usr/share/dotnet /usr/share/swift /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache "$ANDROID_HOME/ndk"
 
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -12,6 +19,7 @@ sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 yes 2>/dev/null | sdkmanager --install emulator "$image" >/dev/null
 df -h /
 echo no | avdmanager create avd --force -n phone -k "$image" -d pixel_6
+df -h / && emulator -list-avds
 emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >emulator.log 2>&1 &
 timeout 300 adb wait-for-device shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done' ||
   { echo 'The virtual phone did not start'; tail -40 emulator.log; exit 1; }

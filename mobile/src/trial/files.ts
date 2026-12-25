@@ -2,6 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { Asset } from 'expo-media-library';
 
 import VideoTools from '@/modules/video-tools';
+import { pathOf } from '@/recording/file-path';
 
 /** Each trial has a folder with its clips and a text log, written line by line so a crash loses nothing. */
 const root = new Directory(Paths.document, 'trials');
@@ -62,9 +63,6 @@ export function deleteLeftovers() {
     }
   }
 }
-
-/** The camera and `video-tools` take plain paths, not `file://` addresses. */
-export const pathOf = (file: File) => decodeURIComponent(file.uri.replace(/^file:\/\//, ''));
 
 export type SaveResult = { saved: number; already: number; failed: number };
 

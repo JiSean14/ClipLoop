@@ -10,9 +10,9 @@ import { Colors, DIMMED, Spacing } from '@/constants/theme';
 import type { Quality } from '@/recording/quality';
 import type { EndReason, PauseReason, Plan } from '@/recording/session';
 import type { Trial } from './files';
-import { LockCover } from './lock-cover';
+import { LockCover } from '@/recording/lock-cover';
 import { realPhone } from './phone';
-import { TrialRunner, type Snapshot } from './runner';
+import { SessionRunner, type Snapshot } from '@/recording/runner';
 import { TrialButton } from './trial-button';
 
 const DIM_BRIGHTNESS = 0.02;
@@ -46,7 +46,7 @@ export function TrialSession(props: Props) {
     { fps: quality.fps },
     { videoStabilizationMode: quality.stabilise ? 'standard' : 'off' },
   ];
-  const [runner] = useState(() => new TrialRunner(realPhone(output, trial, part), plan, quality));
+  const [runner] = useState(() => new SessionRunner(realPhone(output, trial, part), plan, quality));
   const snapshot = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
   const { dimmed, cameraOn, done, cameraFree } = snapshot;
   const { phase } = snapshot.session;
@@ -163,7 +163,7 @@ function Status({ snapshot, locked }: { snapshot: Snapshot; locked: boolean }) {
   );
 }
 
-type ControlsProps = { snapshot: Snapshot; runner: TrialRunner; onLock: () => void };
+type ControlsProps = { snapshot: Snapshot; runner: SessionRunner; onLock: () => void };
 
 function Controls({ snapshot, runner, onLock }: ControlsProps) {
   const { kind } = snapshot.session.phase;
@@ -183,7 +183,7 @@ function Controls({ snapshot, runner, onLock }: ControlsProps) {
   );
 }
 
-function askToStop(runner: TrialRunner) {
+function askToStop(runner: SessionRunner) {
   const { savedClips } = runner.getSnapshot();
   Alert.alert('End this session?', `Your ${savedClips} clips are saved.`, [
     { text: 'Keep recording', style: 'cancel' },

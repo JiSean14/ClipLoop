@@ -10,7 +10,7 @@ import {
   SAMPLE_EVERY_MS,
   SPARE_BYTES,
   type Recording,
-} from './runner';
+} from '@/recording/runner';
 
 /** What each clip keeps around the movement. */
 const BEFORE_MS = 1000;

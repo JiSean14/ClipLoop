@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import TrialScreen from '@/app/index';
+import TrialScreen from '@/trial-app/index';
 import type { EndReason } from '@/recording/session';
 
 type SessionProps = {

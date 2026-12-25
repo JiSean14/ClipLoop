@@ -39,8 +39,12 @@ class VideoToolsModule : Module() {
       // Its own queue: on the shared one it would wait while a clip is being copied.
     }.runOnQueue(Queues.MAIN)
 
-    AsyncFunction("cutClip") { source: String, target: String, fromMs: Double, toMs: Double ->
-      cutClip(source, target, fromMs, toMs)
+    AsyncFunction("cutClip") { source: String, target: String, fromMs: Double, toMs: Double, extraTurn: Int ->
+      cutClip(source, target, fromMs, toMs, extraTurn)
+    }
+
+    AsyncFunction("makePicture") { source: String, target: String, extraTurn: Int ->
+      makePicture(source, target, extraTurn)
     }
 
     OnDestroy {

@@ -2,8 +2,10 @@ import { Paths } from 'expo-file-system';
 import type { CameraVideoOutput } from 'react-native-vision-camera';
 
 import VideoTools from '@/modules/video-tools';
-import { addToLog, clipFile, moveFile, partFile, pathOf, wholeFile, type Trial } from './files';
-import type { Phone, Recording } from './runner';
+import { record } from '@/recording/camera-recording';
+import { pathOf } from '@/recording/file-path';
+import type { Phone } from '@/recording/runner';
+import { addToLog, clipFile, moveFile, partFile, wholeFile, type Trial } from './files';
 import type { TrackerPhone } from './tracker-runner';
 
 /** Connects the runner to the real camera, sensors and storage. */
@@ -14,7 +16,7 @@ export function realPhone(output: CameraVideoOutput, trial: Trial, part: number)
     read: () => VideoTools.readPhone(),
     freeBytes: () => Paths.availableDiskSpace,
     record: (clip, maxSeconds) => record(output, pathOf(clipFile(trial, clip, part)), maxSeconds),
-    readClip: async (clip) => {
+    saveClip: async (clip) => {
       const file = clipFile(trial, clip, part);
       return { ...(await VideoTools.readClip(pathOf(file))), bytes: file.size };
     },
@@ -31,7 +33,7 @@ export function trackerPhone(output: CameraVideoOutput, trial: Trial): TrackerPh
     record: (part, maxSeconds) => record(output, pathOf(partFile(trial, part)), maxSeconds),
     keep: async (part, clip, fromMs, toMs) => {
       const file = moveFile(trial, clip);
-      await VideoTools.cutClip(pathOf(partFile(trial, part)), pathOf(file), fromMs, toMs);
+      await VideoTools.cutClip(pathOf(partFile(trial, part)), pathOf(file), fromMs, toMs, 0);
       return { ...(await VideoTools.readClip(pathOf(file))), bytes: file.size };
     },
     keepWhole: (part, clip) => partFile(trial, part).moveSync(wholeFile(trial, clip)),
@@ -41,21 +43,4 @@ export function trackerPhone(output: CameraVideoOutput, trial: Trial): TrackerPh
     },
     log: (line) => addToLog(trial, line),
   };
-}
-
-async function record(
-  output: CameraVideoOutput,
-  filePath: string,
-  maxDuration: number,
-): Promise<Recording> {
-  const recorder = await output.createRecorder({ filePath, maxDuration });
-  let finish: (result: { reason: string }) => void = () => {};
-  let fail: (error: Error) => void = () => {};
-  const finished = new Promise<{ reason: string }>((resolve, reject) => {
-    finish = resolve;
-    fail = reject;
-  });
-  const started = recorder.startRecording((_path, reason) => finish({ reason }), fail);
-  // Handed over before the camera has started, so a recording that never starts can be stopped.
-  return { started, finished, stop: () => recorder.stopRecording() };
 }

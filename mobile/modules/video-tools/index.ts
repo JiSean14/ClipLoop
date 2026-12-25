@@ -49,10 +49,12 @@ type VideoToolsModule = {
    */
   findBody(turn: Turn): Promise<Body | null>;
   /**
-   * Copies part of a video without losing quality. It may begin up to about a second early.
+   * Copies part of a video without losing quality, and turns it by `extraTurn` more. It may begin up to about a second early.
    * Returns where it really begins, in milliseconds.
    */
-  cutClip(source: string, target: string, fromMs: number, toMs: number): Promise<number>;
+  cutClip(source: string, target: string, fromMs: number, toMs: number, extraTurn: Turn): Promise<number>;
+  /** Saves a small still from the middle of the video, turned by `extraTurn` more. */
+  makePicture(source: string, target: string, extraTurn: Turn): Promise<void>;
 };
 
 export default requireNativeModule<VideoToolsModule>('VideoTools');

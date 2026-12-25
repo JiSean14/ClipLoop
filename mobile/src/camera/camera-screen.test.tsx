@@ -1,0 +1,269 @@
+import '../../test-support/animations';
+
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { Stack } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+import type { ReactNode } from 'react';
+import { Text } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
+import { CameraScreen } from '@/camera/camera-screen';
+import type { Database } from '@/data/database';
+import { openForUse } from '@/data/database';
+import { allSessions, clipsOf } from '@/data/library';
+import { loadSetup } from '@/data/setup';
+import { testDatabase } from '../../test-support/database';
+
+let mockDb: Database;
+const mockPhone = {
+  allowed: true, answer: true, freeBytes: 90e9, battery: 0.8, call: 'none', held: 'up', openRecordings: 0, stopWorks: true,
+};
+const mockCamera = jest.fn();
+const mockOutput = jest.fn();
+
+jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
+jest.mock('expo-keep-awake', () => ({ useKeepAwake: () => {} }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${Math.random().toString(36).slice(2)}` }));
+jest.mock('expo-brightness', () => ({
+  setBrightnessAsync: async () => {}, restoreSystemBrightnessAsync: async () => {},
+}));
+jest.mock('expo-battery', () => ({
+  BatteryState: { CHARGING: 2, FULL: 3 },
+  usePowerState: () => ({ batteryLevel: mockPhone.battery, batteryState: 1 }),
+}));
+jest.mock('expo-file-system', () => ({
+  Paths: { get availableDiskSpace() { return mockPhone.freeBytes; } },
+  Directory: class { exists = true; },
+  File: class { uri = 'file:///clip'; exists = true; size = 118e6; },
+}));
+jest.mock('@/modules/video-tools', () => ({
+  __esModule: true,
+  default: {
+    readPhone: () => ({ heat: 'normal', batteryPercent: 80, batteryCelsius: 30, charging: false, call: mockPhone.call }),
+    readClip: async () => ({
+      seconds: 14.98, width: 3840, height: 2160, rotation: 90, videoType: 'video/avc', hasSound: true,
+      framesPerSecond: 30, longestGapMs: 33, unevenPictures: 0, steadyFramesPerSecond: 30, lostPictures: 0,
+    }),
+    makePicture: async () => {},
+  },
+}));
+jest.mock('react-native-vision-camera', () => {
+  const { useState } = jest.requireActual<typeof import('react')>('react');
+  const usePermission = () => {
+    const [state, setState] = useState(mockPhone.allowed ? 'yes' : 'unasked');
+    return {
+      hasPermission: state === 'yes',
+      canRequestPermission: state === 'unasked',
+      requestPermission: async () => { setState(mockPhone.answer ? 'yes' : 'no'); return mockPhone.answer; },
+    };
+  };
+  return {
+    useOrientation: () => mockPhone.held,
+    useCameraPermission: usePermission,
+    useMicrophonePermission: usePermission,
+    useCameraDevice: () => ({
+      hasTorch: true, supportsFPS: (fps: number) => fps <= 30,
+      getSupportedResolutions: () => [{ width: 3840, height: 2160 }],
+    }),
+    Camera: (props: unknown) => { mockCamera(props); return null; },
+    useVideoOutput: (options: unknown) => {
+      mockOutput(options);
+      return {
+        createRecorder: async ({ maxDuration }: { maxDuration: number }) => {
+          let finish = () => {};
+          return {
+            startRecording: async (done: (path: string, reason: string) => void) => {
+              if (mockPhone.openRecordings > 0) throw new Error('CRASH: two recordings');
+              mockPhone.openRecordings += 1;
+              finish = () => { mockPhone.openRecordings -= 1; finish = () => {}; done('clip', 'end'); };
+              setTimeout(() => finish(), maxDuration * 1000);
+            },
+            stopRecording: async () => { if (mockPhone.stopWorks) finish(); },
+          };
+        },
+      };
+    },
+  };
+});
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual<object>('react-native-safe-area-context'),
+  SafeAreaView: ({ children }: { children: ReactNode }) => children,
+}));
+
+const wait = async (ms: number) => {
+  const step = ms > 60_000 ? 10_000 : 1000;
+  for (let left = ms; left > 0; left -= step) {
+    await act(async () => { await jest.advanceTimersByTimeAsync(Math.min(left, step)); });
+  }
+};
+const press = async (label: string) => {
+  await fireEvent.press(screen.queryByLabelText(label) ?? screen.getByText(label));
+  await wait(50);
+};
+const open = async () => {
+  await renderRouter({
+    _layout: () => (
+      <GestureHandlerRootView>
+        <Stack />
+      </GestureHandlerRootView>
+    ),
+    index: CameraScreen,
+    'sessions/index': () => <Text>All sessions</Text>,
+    'sessions/[id]/index': () => <Text>Session clips</Text>,
+    account: () => <Text>Account screen</Text>,
+    minutes: () => <Text>Minutes screen</Text>,
+  });
+  await wait(100);
+};
+const isOn = () => (mockCamera.mock.lastCall?.[0] as { isActive: boolean }).isActive;
+
+beforeEach(async () => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+  Object.assign(mockPhone, {
+    allowed: true, answer: true, freeBytes: 90e9, battery: 0.8, call: 'none', held: 'up', openRecordings: 0, stopWorks: true,
+  });
+  mockDb = testDatabase();
+  await openForUse(mockDb);
+});
+afterEach(() => {
+  jest.clearAllTimers();
+  jest.useRealTimers();
+});
+
+test('nothing is asked on opening, and turning on the camera asks', async () => {
+  mockPhone.allowed = false;
+  await open();
+  expect(screen.getByText('Your video stays on this device.')).toBeTruthy();
+  expect(screen.getByText('12 clips')).toBeTruthy();
+  expect(mockCamera).not.toHaveBeenCalled();
+  await press('Turn on camera');
+  expect(screen.queryByText('Turn on camera')).toBeNull();
+  expect(isOn()).toBe(true);
+});
+
+test('refusing the camera explains it and turns Start off', async () => {
+  Object.assign(mockPhone, { allowed: false, answer: false });
+  await open();
+  await press('Start session');
+  expect(screen.getByText('Open settings')).toBeTruthy();
+  expect(screen.getByLabelText('Start session')).toBeDisabled();
+});
+
+test('the sliders push each other, change the summary, and are remembered', async () => {
+  await open();
+  await press('Session settings');
+  const slide = (label: string, actionName: string) =>
+    fireEvent(screen.getAllByLabelText(label).at(-1)!, 'accessibilityAction', { nativeEvent: { actionName } });
+  await slide('One clip every', 'increment');
+  await wait(50);
+  expect(screen.getAllByText('6 clips').length).toBeGreaterThan(0);
+  await press('1080p');
+  await wait(50);
+  expect(await loadSetup(mockDb)).toMatchObject({ gapSeconds: 600, quality: '1080p30' });
+  expect(mockOutput).toHaveBeenLastCalledWith(expect.objectContaining({ targetResolution: { width: 1080, height: 1920 } }));
+});
+
+test('60 frames is not offered on a camera that cannot do it', async () => {
+  await open();
+  await press('Session settings');
+  expect(screen.getByRole('radio', { name: '4K' })).toBeChecked();
+  expect(screen.queryByText('4K, 60 frames')).toBeNull();
+});
+
+test('a whole session records, saves each clip and opens it', async () => {
+  await open();
+  await mockDb.runAsync('INSERT OR REPLACE INTO setup (id, clip_seconds, gap_seconds, session_minutes) VALUES (1, 15, 300, 15)', []);
+  await screen.unmount();
+  await open();
+  await press('Start session');
+  expect(screen.getByText('First clip starts in')).toBeTruthy();
+  await wait(11_000);
+  expect(screen.getByText('Recording clip 1 of 3')).toBeTruthy();
+  await wait(16_000);
+  expect(screen.getByText('1 of 3 saved')).toBeTruthy();
+  await wait(12_000);
+  expect(screen.getByText(/Tap to brighten/)).toBeTruthy();
+  expect(isOn()).toBe(false);
+  await wait(600_000);
+  expect(screen.getByText('Session clips')).toBeTruthy();
+  const [session] = await allSessions(mockDb);
+  expect(session).toMatchObject({ clips: 3 });
+  // Upright, although the camera writes every file sideways.
+  expect((await clipsOf(mockDb, session.id))[0]).toMatchObject({ width: 2160, height: 3840, cutShort: false });
+  expect(await mockDb.getFirstAsync('SELECT state, end_reason FROM runs')).toMatchObject({ state: 'ended', end_reason: 'complete' });
+});
+
+test('Stop asks first, and keeps the clip that was cut short', async () => {
+  await open();
+  await press('Start session');
+  await wait(15_000);
+  await press('Stop');
+  expect(screen.getByText('End this session?')).toBeTruthy();
+  await press('Keep recording');
+  expect(screen.getByText('Recording clip 1 of 12')).toBeTruthy();
+  await press('Stop');
+  await press('End session');
+  await wait(1000);
+  expect(screen.getByText('Session clips')).toBeTruthy();
+  const [session] = await allSessions(mockDb);
+  expect((await clipsOf(mockDb, session.id))[0].cutShort).toBe(true);
+});
+
+test('stopping before the first clip leaves no session behind', async () => {
+  await open();
+  await press('Start session');
+  await wait(3000);
+  await press('Stop');
+  await press('End session');
+  await wait(1000);
+  expect(screen.getByText('No clips were saved this time.')).toBeTruthy();
+  expect(await allSessions(mockDb)).toEqual([]);
+});
+
+test('an answered call pauses and says why, a lock cannot hide Resume', async () => {
+  await open();
+  await press('Start session');
+  await press('Lock the screen');
+  expect(screen.queryByText('Stop')).toBeNull();
+  mockPhone.call = 'ringing';
+  await wait(1000);
+  expect(screen.getByText('Hold to unlock')).toBeTruthy();
+  mockPhone.call = 'active';
+  await wait(1000);
+  expect(screen.getByText('Paused because of a call.')).toBeTruthy();
+  mockPhone.call = 'none';
+  await press('Resume');
+  expect(screen.getByText('First clip starts in')).toBeTruthy();
+});
+
+test('a clip that never closes blocks the next session', async () => {
+  await open();
+  await press('Start session');
+  await wait(12_000);
+  mockPhone.stopWorks = false;
+  await press('Stop');
+  await press('End session');
+  await wait(11_000);
+  expect(screen.getByText(/camera is stuck/)).toBeTruthy();
+  expect(screen.getByLabelText('Start session')).toBeDisabled();
+});
+
+test('too little space stops the start, a low battery does not', async () => {
+  mockPhone.battery = 0.1;
+  await open();
+  expect(screen.getByText('Low battery. Plug in for long sessions.')).toBeTruthy();
+  expect(screen.getByLabelText('Start session')).toBeEnabled();
+  await screen.unmount();
+  mockPhone.freeBytes = 1e9;
+  await open();
+  expect(screen.getByText(/Free up 1.1 GB/)).toBeTruthy();
+  expect(screen.getByLabelText('Start session')).toBeDisabled();
+});
+
+test('the camera is off while another screen covers it', async () => {
+  await open();
+  expect(isOn()).toBe(true);
+  await press('Account');
+  expect(isOn()).toBe(false);
+});

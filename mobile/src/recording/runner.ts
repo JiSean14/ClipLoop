@@ -32,7 +32,8 @@ export type Phone = {
   freeBytes(): number;
   /** Only one recording may be open at a time: the camera crashes the app on a second. */
   record(clip: number, maxSeconds: number): Promise<Recording>;
-  readClip(clip: number): Promise<ClipInfo & { bytes: number }>;
+  /** Called once the file is closed. Rejects if the clip does not play. */
+  saveClip(clip: number, cutShort: boolean): Promise<ClipInfo & { bytes: number }>;
   log(line: string): void;
 };
 
@@ -49,7 +50,9 @@ export type Snapshot = {
 };
 
 export function bytesNeeded(plan: Plan, setups: readonly Quality[]): number {
-  const clipSeconds = (Math.floor(plan.sessionMs / plan.gapMs) * plan.clipMs) / 1000;
+  // A session without an end must fit for an hour.
+  const sessionMs = Number.isFinite(plan.sessionMs) ? plan.sessionMs : 3_600_000;
+  const clipSeconds = (Math.floor(sessionMs / plan.gapMs) * plan.clipMs) / 1000;
   return setups.reduce((sum, { bytesPerSecond }) => sum + clipSeconds * bytesPerSecond, SPARE_BYTES);
 }
 
@@ -80,7 +83,7 @@ type Active = {
   stuck: boolean;
 };
 
-export class TrialRunner {
+export class SessionRunner {
   private snapshot: Snapshot;
   private listeners = new Set<() => void>();
   private timer: ReturnType<typeof setInterval>;
@@ -198,7 +201,7 @@ export class TrialRunner {
       this.delays.push(delay);
 
       const { reason } = await recording.finished;
-      const info = await this.phone.readClip(active.clip);
+      const info = await this.phone.saveClip(active.clip, active.stopping);
       if (active.stuck) this.stuck -= 1; // Late, but it was saved after all.
       this.lengths.push(info.seconds);
       this.bytes += info.bytes;

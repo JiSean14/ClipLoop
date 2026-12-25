@@ -14,6 +14,8 @@ jest.mock('expo-sqlite', () => ({
   },
 }));
 
+jest.mock('./clip-files', () => ({ recover: async () => {} }));
+
 test('a database that cannot be opened is explained, and Try again opens it', async () => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   await renderRouter({ _layout: layout, index: () => <Text>Home</Text> });

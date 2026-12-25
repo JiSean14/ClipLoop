@@ -1,11 +1,17 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StyleSheet, useColorScheme } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ProblemScreen } from '@/components/problem-screen';
-import { ThemedView } from '@/components/themed-view';
-import { DATABASE_NAME, openForUse } from '@/data/database';
+import { recover } from '@/data/clip-files';
+import { DATABASE_NAME, openForUse, type Database } from '@/data/database';
 import { useTheme } from '@/hooks/use-theme';
+
+async function open(db: Database) {
+  await openForUse(db);
+  await recover(db);
+}
 
 export default function RootLayout() {
   const theme = useTheme();
@@ -22,11 +28,11 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={{ ...base, colors }}>
       {/* Keeps the screen in the app's color while the database opens. */}
-      <ThemedView style={styles.screen}>
-        <SQLiteProvider databaseName={DATABASE_NAME} onInit={openForUse}>
+      <GestureHandlerRootView style={[styles.screen, { backgroundColor: theme.background }]}>
+        <SQLiteProvider databaseName={DATABASE_NAME} onInit={open}>
           <Stack screenOptions={{ headerShown: false }} />
         </SQLiteProvider>
-      </ThemedView>
+      </GestureHandlerRootView>
     </ThemeProvider>
   );
 }

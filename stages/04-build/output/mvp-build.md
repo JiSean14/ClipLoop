@@ -11,9 +11,9 @@ Status: 3-minute check passed on an Honor X9d. Rotation works with rotation lock
 **Where**
 
 - `mobile/src/recording/session.ts`: the timing rules. Kept for piece 4.
-- `mobile/src/trial/`, `mobile/src/app/index.tsx`: the trial itself. Replaced in piece 4.
+- `mobile/src/trial/`, `mobile/src/trial-app/`: the trial itself. Kept as its own app since 25 December 2026, see "Two test apps".
 - `mobile/modules/video-tools`: reads heat, battery, calls and a saved clip's details.
-- `.github/workflows/android-trial.yml`: builds the Android file on each push that changes `mobile/`.
+- `.github/workflows/android-test-builds.yml`: builds the Android files on each push that changes `mobile/`.
 
 **Decisions**
 
@@ -133,3 +133,56 @@ For piece 3: round lengths before saving, because the tables refuse fractions. F
 - **Countdown digits:** DM Sans has no digits of equal width, which the design asks for. Piece 3 draws each digit in a box of fixed width.
 - The app icon is still Expo's. The design has none, so `ux-designer` should make one before stage 06.
 - iPhone: leaving files out of iCloud backup (`keepOutOfBackup`) waits for the Mac, like the rest of the iPhone half of `video-tools`.
+
+## Two test apps
+
+Asked for by the user on 25 December 2026. Both come from this code, and both install side by side.
+
+| App | ID | Opens | For |
+|---|---|---|---|
+| Clipterval trial | `com.clipterval.trial` | `mobile/src/trial-app/` | Measuring recording and trying the movement tracker |
+| Clipterval | `com.clipterval.preview`, temporary, approved by the user | `mobile/src/app/` | The app itself |
+
+`mobile/app.config.js` chooses between them from `APP_VARIANT` (`trial` or `full`). GitHub builds both on each push. They share the recording code, so a trial result holds for the full app.
+
+**Order changed:** the user agreed on 25 December 2026 to build reels (pieces 8 and 9) before the server, sign-in and minutes (pieces 6 and 7).
+
+## Pieces 3 to 5: setup, recording, clips and sessions
+
+Status: built on 25 December 2026. Not run on a phone yet. The screens were looked at in a browser with a pretend camera, upright, sideways, light and dark.
+
+**What works.** Record setup with settings, quality, sound, grid and light; a whole recording session, with the touch lock; saving each clip as it ends; the clips player; Sessions, All sessions, a session, editing, moving, rotating, deleting, saving to the gallery, and adding videos from the phone. After a crash, clips that were finished are found again on the next opening.
+
+**What only looks finished.** Sign in, Account, Minutes, buying and ads open, but their buttons say "Not connected in this test version". Recording has no limit. Compile and Suggested edit say they are not in this version. The user chose this on 25 December 2026.
+
+**Where**
+
+- `mobile/src/camera/`: setup and recording, on one camera.
+- `mobile/src/recording/`: the timing and clip rules, shared with the trial.
+- `mobile/src/library/`: sessions, clips and the player.
+- `mobile/src/data/`: the database, files, and what can be done with clips.
+- `video-tools`: `makePicture` makes the still picture of a clip. `cutClip` can now also turn a clip without encoding it again.
+
+**Decisions**
+
+- The app stays upright, and only words and buttons turn. That is what lets it follow the phone with rotation lock on.
+- Rotating a clip changes a note in the database. The video itself is untouched, and a saved copy gets the turn without losing quality.
+- Sideways, the row of clip marks is hidden, because the buttons need the room.
+- While dark between clips, Stop is gray like Pause. Its own dark color would vanish.
+- "The camera is stuck on a clip. Close the app fully and open it again." is not in the design, so `ux-designer` should check it.
+
+**New dependencies**
+
+| Package | Why |
+|---|---|
+| `expo-video` | Plays clips |
+| `expo-battery` | Low battery message before starting |
+| `expo-localization` | 12- or 24-hour times, as on the phone |
+| `expo-image-picker` | Add videos from the phone, without asking to see them all |
+| `expo-crypto` | Names for sessions and clips |
+
+**Known gaps**
+
+- An added video gets the time it was added, not the time it was filmed.
+- Tablets have not been looked at.
+- `security-reviewer` still has to check the phone-to-phone copying rule from piece 2.

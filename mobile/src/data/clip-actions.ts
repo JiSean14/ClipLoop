@@ -1,0 +1,82 @@
+import { randomUUID } from 'expo-crypto';
+import { File, Paths } from 'expo-file-system';
+import { launchImageLibraryAsync } from 'expo-image-picker';
+import { Asset, requestPermissionsAsync } from 'expo-media-library';
+import { Platform } from 'react-native';
+
+import VideoTools from '@/modules/video-tools';
+import { pathOf } from '@/recording/file-path';
+import { deleteFiles, describeFile, extraTurn, videoFile } from './clip-files';
+import type { Database } from './database';
+import { deleteClips, deleteSession, importClip, markSaved, type Clip } from './library';
+
+/** The rows go first: a file without a row is removed on the next opening, not the other way round. */
+export async function removeClips(db: Database, clips: readonly Clip[]) {
+  await deleteClips(db, clips.map(({ id }) => id));
+  deleteFiles(clips);
+}
+
+export async function removeSession(db: Database, id: string, clips: readonly Clip[]) {
+  await deleteSession(db, id);
+  deleteFiles(clips);
+}
+
+/** From Android 10 an app may add videos to the gallery without asking. */
+async function mayAddToGallery() {
+  if (Platform.OS === 'android' && Platform.Version >= 29) return true;
+  return (await requestPermissionsAsync(true)).granted;
+}
+
+export type SaveResult = { saved: Clip[]; failed: Clip[]; refused: boolean };
+
+/** Copies the clips to the phone's gallery at full quality. Stops at the first that fails. */
+export async function saveToGallery(db: Database, clips: readonly Clip[]): Promise<SaveResult> {
+  if (!(await mayAddToGallery())) return { saved: [], failed: [...clips], refused: true };
+  const saved: Clip[] = [];
+  for (const clip of clips) {
+    try {
+      await copyToGallery(clip);
+    } catch {
+      break;
+    }
+    saved.push(clip);
+    await markSaved(db, clip.id, Date.now());
+  }
+  return { saved, failed: clips.slice(saved.length), refused: false };
+}
+
+async function copyToGallery(clip: Clip) {
+  const original = videoFile(clip.fileName);
+  if (clip.turns === 0) {
+    await Asset.create(original.uri);
+    return;
+  }
+  // Only the note that says which way is up changes. The picture and sound are copied as they are.
+  const turned = new File(Paths.cache, `${clip.id}-${clip.turns}.mp4`);
+  if (turned.exists) turned.delete();
+  try {
+    await VideoTools.cutClip(pathOf(original), pathOf(turned), 0, clip.lengthMs + 1000, extraTurn(clip.turns));
+    await Asset.create(turned.uri);
+  } finally {
+    if (turned.exists) turned.delete();
+  }
+}
+
+/** Lets the person pick videos from the phone. Returns how many could not be added. */
+export async function addFromPhone(db: Database, sessionId: string): Promise<number> {
+  const picked = await launchImageLibraryAsync({ mediaTypes: ['videos'], allowsMultipleSelection: true });
+  let failed = 0;
+  for (const { uri } of picked.assets ?? []) {
+    const fileName = `import_${randomUUID()}.mp4`;
+    const file = videoFile(fileName);
+    try {
+      await new File(uri).copy(file);
+      const info = await VideoTools.readClip(pathOf(file));
+      await importClip(db, sessionId, describeFile(fileName, Date.now(), info));
+    } catch {
+      failed += 1;
+      if (file.exists) file.delete();
+    }
+  }
+  return failed;
+}

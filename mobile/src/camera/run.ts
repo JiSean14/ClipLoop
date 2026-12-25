@@ -1,0 +1,30 @@
+import { randomUUID } from 'expo-crypto';
+import type { CameraVideoOutput } from 'react-native-vision-camera';
+
+import type { Database } from '@/data/database';
+import { endRun, startRun } from '@/data/library';
+import type { Quality } from '@/recording/quality';
+import { SessionRunner } from '@/recording/runner';
+import { expected, planOf, type Setup } from '@/recording/setup';
+import { appPhone } from './app-phone';
+
+export type Run = { runner: SessionRunner; runId: string; sessionId: string };
+
+/** `into` is the session to add to. Without it a new one is made. */
+export async function beginRun(
+  db: Database,
+  output: CameraVideoOutput,
+  setup: Setup,
+  quality: Quality,
+  into: string | null,
+): Promise<Run> {
+  const runId = randomUUID();
+  const sessionId = into ?? randomUUID();
+  const clipsExpected = setup.sessionMinutes === null ? null : expected(setup, 0).clips;
+  await startRun(db, { runId, sessionId, clipsExpected, now: Date.now() });
+  return { runId, sessionId, runner: new SessionRunner(appPhone(output, db, runId), planOf(setup), quality) };
+}
+
+/** If this fails, the next opening ends the run, as after a crash. */
+export const finishRun = (db: Database, { runId }: Run, reason: string) =>
+  endRun(db, runId, reason, Date.now()).catch(() => {});

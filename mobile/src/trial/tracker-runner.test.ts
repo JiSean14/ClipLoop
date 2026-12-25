@@ -1,6 +1,6 @@
 import type { Body, PhoneReading } from '@/modules/video-tools';
 import { DEFAULT_QUALITY } from '@/recording/quality';
-import type { Recording } from './runner';
+import type { Recording } from '@/recording/runner';
 import { TrackerRunner, type TrackerPhone } from './tracker-runner';
 
 const cool: PhoneReading = {

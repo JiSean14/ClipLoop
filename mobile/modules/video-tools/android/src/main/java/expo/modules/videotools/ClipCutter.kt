@@ -13,9 +13,10 @@ private const val LARGEST_PIECE = 4 * 1024 * 1024
 /**
  * Copies part of a video without encoding it again, so nothing is lost. A copy can only begin at a
  * full picture, which comes about once a second, so it may start a little early.
+ * `extraTurn` changes only the note that says which way is up, in degrees clockwise.
  * Returns where it really starts, in milliseconds.
  */
-fun cutClip(source: String, target: String, fromMs: Double, toMs: Double): Double {
+fun cutClip(source: String, target: String, fromMs: Double, toMs: Double, extraTurn: Int): Double {
   val turn = MediaMetadataRetriever().run {
     try {
       setDataSource(source)
@@ -30,7 +31,7 @@ fun cutClip(source: String, target: String, fromMs: Double, toMs: Double): Doubl
   try {
     extractor.setDataSource(source)
     val output = MediaMuxer(target, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4).also { muxer = it }
-    output.setOrientationHint(turn)
+    output.setOrientationHint((turn + extraTurn) % 360)
 
     var video = -1
     var largest = LARGEST_PIECE

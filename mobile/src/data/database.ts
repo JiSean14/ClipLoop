@@ -66,6 +66,14 @@ export const MIGRATIONS: readonly string[] = [
     session_minutes INTEGER
   ) STRICT;
   `,
+  `
+  ALTER TABLE setup ADD COLUMN quality TEXT NOT NULL DEFAULT '4k30';
+  ALTER TABLE setup ADD COLUMN sound INTEGER NOT NULL DEFAULT 1 CHECK (sound IN (0, 1));
+  ALTER TABLE setup ADD COLUMN grid INTEGER NOT NULL DEFAULT 1 CHECK (grid IN (0, 1));
+
+  -- Set once the person has seen that a crash ended the session early.
+  ALTER TABLE runs ADD COLUMN end_seen INTEGER NOT NULL DEFAULT 0 CHECK (end_seen IN (0, 1));
+  `,
 ];
 
 /** Runs before any screen shows. A failure changes nothing and never deletes data. */

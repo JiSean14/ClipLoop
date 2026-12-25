@@ -1,12 +1,12 @@
-# Builds an Android test file to install by hand. It is signed with React Native's
-# public test key, so it can never go to a store.
-name: Android trial build
+# Builds two Android test apps to install by hand: the trial and the full app. They are signed with React Native's
+# public test key, so they can never go to a store.
+name: Android test builds
 
 on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['mobile/**', '.github/workflows/android-trial.yml']
+    paths: ['mobile/**', '.github/workflows/android-test-builds.yml']
 
 permissions:
   contents: read
@@ -20,6 +20,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [trial, full]
+    env:
+      # Read by mobile/app.config.js.
+      APP_VARIANT: ${{ matrix.app }}
     defaults:
       run:
         working-directory: mobile
@@ -40,7 +47,7 @@ jobs:
         working-directory: mobile/android
       - uses: actions/upload-artifact@v7
         with:
-          name: clipterval-trial
+          name: clipterval-${{ matrix.app }}
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

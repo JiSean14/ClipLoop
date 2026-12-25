@@ -4,7 +4,7 @@ import { BackHandler } from 'react-native';
 
 import { SHAKE_TEST, type Quality } from '@/recording/quality';
 import type { Trial } from './files';
-import type { Phone } from './runner';
+import type { Phone } from '@/recording/runner';
 import { TrialSession } from './trial-session';
 
 let mockCall: 'none' | 'active' = 'none';
@@ -40,7 +40,7 @@ jest.mock('./phone', () => ({
     }),
     freeBytes: () => 50e9,
     record: () => new Promise(() => {}),
-    readClip: () => Promise.reject(new Error('unused')),
+    saveClip: () => Promise.reject(new Error('unused')),
     log: () => {},
   }),
 }));

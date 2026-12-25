@@ -35,6 +35,23 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 /** The waiting screen is pure black, not the dark background, to save battery. */
 export const DIMMED = '#000000';
 
+/** On top of camera pictures and clips, in both modes. */
+export const OnVideo = {
+  text: '#FFFFFF',
+  frame: '#17120F',
+  shade: 'rgba(15, 11, 9, 0.72)',
+  button: 'rgba(33, 27, 23, 0.6)',
+  buttonOn: '#F0E6DA',
+  onButtonOn: '#211B17',
+  line: 'rgba(255, 255, 255, 0.4)',
+  marker: Colors.dark.marker,
+  record: Colors.dark.record,
+  onRecord: Colors.dark.onRecord,
+} as const;
+
+/** Behind a question or a panel. */
+export const SCRIM = 'rgba(15, 11, 9, 0.65)';
+
 /**
  * Each weight is its own font, so never add `fontWeight` to these: Android would thicken it again.
  * `app.json` builds them into the app under the same names on both platforms.

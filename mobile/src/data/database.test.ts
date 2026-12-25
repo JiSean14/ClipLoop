@@ -90,7 +90,9 @@ test('the last setup is remembered, also "Until I stop"', async () => {
   const db = testDatabase();
   await openForUse(db);
   expect(await loadSetup(db)).toEqual(DEFAULT_SETUP);
-  const setup: Setup = { clipSeconds: 30, gapSeconds: 600, sessionMinutes: null };
+  const setup: Setup = {
+    clipSeconds: 30, gapSeconds: 600, sessionMinutes: null, quality: '1080p60', sound: false, grid: false,
+  };
   await saveSetup(db, DEFAULT_SETUP);
   await saveSetup(db, setup);
   expect(await loadSetup(db)).toEqual(setup);
@@ -102,6 +104,6 @@ test.each([
 ])('%s falls back to the defaults', async (_name, clip, gap) => {
   const db = testDatabase();
   await openForUse(db);
-  await db.runAsync('INSERT INTO setup VALUES (1, ?, ?, 60)', [clip, gap]);
+  await db.runAsync('INSERT INTO setup (id, clip_seconds, gap_seconds, session_minutes) VALUES (1, ?, ?, 60)', [clip, gap]);
   expect(await loadSetup(db)).toEqual(DEFAULT_SETUP);
 });

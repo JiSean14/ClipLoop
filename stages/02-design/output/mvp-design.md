@@ -59,6 +59,8 @@ The camera screen turns with the phone. The record button stays on the same phys
 
 **Slider.** A thin ruler line with small ticks, a dot at each choice and a tall yellow marker at the current one. The large value above it changes while dragging.
 
+**Quality.** Approved by the user on 25 December 2026. Under the three sliders in the panel, "Quality" shows one pill for each choice this camera supports: "4K", "1080p", and "4K, 60 frames" and "1080p, 60 frames" where the phone can. The first choice is 4K at 30 frames, or the best the camera has. The size in the summary changes with it. The choice is remembered.
+
 - Summary: "**12 clips** · 3 min of video", "About 180 MB instead of 3.6 GB". With "Until I stop": "**12 clips an hour**". The size is worked out from the real recording quality; the drawing's numbers are examples.
 - Main button: a rounded square with a red dot, read out as "Start session". Minutes button: "10 min".
 
@@ -84,9 +86,15 @@ The camera frame stays exactly where it was. The status is at the top, the large
 | Waiting | Time to next clip, "4:32" | "Next clip in", "3 of 12 saved" |
 | Waiting, after 10 seconds | Same, on a black screen at low brightness, no preview | "Tap to brighten". Brightens by itself when a clip starts |
 | Paused | "Paused" | "3 clips saved". Pause becomes Resume |
-| Call or app left | "Paused" | "Paused because the app was interrupted." |
+| Call answered | "Paused" | "Paused because of a call." |
+| App left | "Paused" | "Paused because the app was interrupted." |
+| Locked | Same as before | Pause and Stop give way to "Hold to unlock" |
 | Too hot | "Paused" | "Your phone is too hot. Let it cool, then tap Resume." |
 | Storage full | Session ends | On Session clips: "Session ended early because your phone is full. 7 clips are saved." |
+
+**Lock.** Approved by the user on 25 December 2026. A small lock button sits beside Pause and Stop. While locked, every touch is ignored except holding "Hold to unlock" for a second and a half. It then says "Keep holding". A screen reader can unlock with one double tap. Pausing for heat, a call or leaving the app shows Resume without unlocking first. Android's back button does nothing while locked.
+
+Only a call that is answered pauses the session. A ringing phone does not.
 
 "Recording clip 3" leaves out the total with "Until I stop". Stop asks: "End this session? Your 3 clips are saved." with "End session" and "Keep recording". A finished session opens Session clips by itself. The status is never shown by color alone.
 
@@ -243,7 +251,7 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 7. Ten seconds into a wait, the preview goes black and the countdown stays. A tap brings the preview back, and it returns by itself for the next clip.
 8. The countdown can be read from 3 meters away, dimmed and bright.
 9. Pausing during a clip keeps the shorter clip. Resume continues the countdown from where it stopped.
-10. A phone call during a session pauses it, and clips recorded before the call are in Session clips.
+10. An answered phone call during a session pauses it, and clips recorded before the call are in Session clips.
 11. Closing the app by force during a session, then reopening it, shows the clips saved so far.
 12. A one-hour session at the default settings ends by itself with 12 clips on an iPhone and on an Android phone.
 13. "Select all" ticks every clip, and "Clear" unticks them. The button shows the number selected.
@@ -285,6 +293,8 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 49. "New" creates a session with the typed name. It stays in the list with no clips, also after the app is reopened.
 50. "Record into this session" adds the new clips to that session and does not create another one.
 51. "Preview" in the editor plays every clip of a suggested or compiled reel once, in order, with the trims and turns made so far, and lasts as long as the length shown.
+52. On first opening, "Quality" shows 4K chosen. Choosing 1080p gives 1080p clips and a smaller size in the summary, and is still chosen after the app is reopened.
+53. While locked, tapping anywhere changes nothing. Holding "Hold to unlock" brings Pause and Stop back.
 
 ## For 03-architecture
 

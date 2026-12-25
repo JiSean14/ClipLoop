@@ -320,3 +320,25 @@ test('a screen that goes away stops the recording', async () => {
   await screen.unmount();
   expect(mockPhone.openRecordings).toBe(0);
 });
+
+test('the light is left alone until it is used, and a camera problem is told in plain words', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  await open();
+  const last = () => mockCamera.mock.lastCall?.[0] as {
+    torchMode?: string; onError: (error: Error) => void; onStarted: () => void; onStopped: () => void;
+  };
+  expect(last().torchMode).toBeUndefined();
+  await press('Light');
+  expect(last().torchMode).toBe('on');
+  await press('Light');
+  expect(last().torchMode).toBe('off');
+  await act(async () => last().onStopped());
+  expect(last().torchMode).toBeUndefined();
+
+  await act(async () => last().onError(new Error('androidx.camera at line 179')));
+  expect(screen.getByText(/^The camera had a problem\. Close/)).toBeTruthy();
+  expect(screen.queryByText(/androidx/)).toBeNull();
+  await act(async () => last().onStarted());
+  expect(screen.queryByText(/^The camera had a problem/)).toBeNull();
+  warn.mockRestore();
+});

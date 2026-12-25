@@ -36,6 +36,7 @@ import { SetupView, type CameraAccess } from './setup-view';
 import { useQualities } from './use-qualities';
 import { useTurn } from './use-turn';
 
+const CAMERA_PROBLEM = 'The camera had a problem. Close other apps that use it, then open Clipterval again.';
 const LIVE: ScreenWish = { cameraOn: true, dimmed: false, recording: false };
 
 type Props = {
@@ -60,7 +61,8 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const [setup, setSetup] = useState(saved);
   const [side, setSide] = useState<'back' | 'front'>('back');
   const [asked, setAsked] = useState(false);
-  const [light, setLight] = useState(false);
+  /** Null until it is used. The camera refuses even "off" until it runs. */
+  const [light, setLight] = useState<boolean | null>(null);
   const [panel, setPanel] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [active, setActive] = useState<Run | null>(null);
@@ -129,7 +131,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
       const run = await beginRun(db, output, setup, quality, sound, into?.id ?? null);
       setMessage(null);
       setPanel(false);
-      setLight(false);
+      if (light) setLight(false);
       setActive(run);
     } catch {
       setMessage('The session could not start. Try again.');
@@ -196,8 +198,14 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                 { fps: quality.fps },
                 { videoStabilizationMode: quality.stabilise ? 'standard' : 'off' },
               ]}
-              torchMode={hasLight ? (light && !active ? 'on' : 'off') : undefined}
-              onError={(error) => setMessage(`The camera had a problem: ${error.message}`)}
+              torchMode={hasLight && light !== null ? (light ? 'on' : 'off') : undefined}
+              onStarted={() => setMessage((now) => (now === CAMERA_PROBLEM ? null : now))}
+              // The light goes out with the camera.
+              onStopped={() => setLight(null)}
+              onError={(error) => {
+                console.warn('Camera problem', error);
+                setMessage(CAMERA_PROBLEM);
+              }}
             />
           )}
           {showCamera && setup.grid && !dimmed && <Grid />}
@@ -211,7 +219,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
               words={totals}
               notice={words}
               access={showCamera ? 'allowed' : access}
-              light={hasLight ? light : null}
+              light={hasLight ? light === true : null}
               onTurnOn={() => void turnOn()}
               onOpenSettings={() => void Linking.openSettings()}
               onChange={choose}
@@ -260,7 +268,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                     turn={turn}
                     fill={theme.background}
                     onPress={() => {
-                      setLight(false);
+                      setLight(null);
                       setSide(side === 'back' ? 'front' : 'back');
                     }}
                     style={styles.round}

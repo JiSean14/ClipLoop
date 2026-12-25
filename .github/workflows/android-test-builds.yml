@@ -33,9 +33,9 @@ jobs:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CCACHE_SLOPPINESS: clang_index_store,file_stat_matches,include_file_ctime,include_file_mtime,ivfsoverlay,pch_defines,modules,system_headers,time_macros
       CCACHE_MAXSIZE: 2G
-      # Without R8, which leaves out code that seems unused. The likely reason a build with ML Kit did not open:
-      # https://github.com/firebase/firebase-android-sdk/issues/7367
-      # Before a store build R8 must go back on, with rules that keep what ML Kit needs.
+      # Without R8, which leaves out code that seems unused. It took a part of WorkManager's database,
+      # so the trial closed on opening. Before a store build R8 must go back on, with this rule and the phone check:
+      # -keep class * extends androidx.room.RoomDatabase { <init>(); }
       OPTIONS: >-
         -PreactNativeArchitectures=arm64-v8a -Pandroid.enableMinifyInReleaseBuilds=false
         -Dorg.gradle.jvmargs=-Xmx4g -Dorg.gradle.workers.max=2 --no-daemon

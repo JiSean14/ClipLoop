@@ -145,7 +145,7 @@ Asked for by the user on 25 December 2026. Both come from this code, and both in
 
 `mobile/app.config.js` chooses between them from `APP_VARIANT` (`trial` or `full`). GitHub builds both on each push. They share the recording code, so a trial result holds for the full app. Only the trial contains Google ML Kit.
 
-**The trial app of 25 December did not open.** The likely reason: the build step R8 leaves out code that seems unused, and since a recent version it also leaves out what ML Kit starts with ([a report of the same crash](https://github.com/firebase/firebase-android-sdk/issues/7367)). Test builds no longer use R8, and GitHub now opens each app on a virtual phone. **Before a store build**, R8 must go back on and be tested.
+**The trial app of 25 December did not open.** The virtual phone showed why: the build step R8, which leaves out code that seems unused, took a part of Android's WorkManager database (`WorkDatabase`), and the app closed on opening. Test builds no longer use R8, and GitHub now opens each app on a virtual phone after building. **Before a store build**, R8 must go back on with the rule noted in `.github/workflows/android-test-builds.yml`, and be tested the same way. ([A like report](https://github.com/firebase/firebase-android-sdk/issues/7367))
 
 **Order changed:** the user agreed on 25 December 2026 to build reels (pieces 8 and 9) before the server, sign-in and minutes (pieces 6 and 7).
 
@@ -267,3 +267,8 @@ They should be checked again with real yoga clips.
 | Clips that could not be copied never became a reel | They are encoded instead |
 | A good clip could be deleted after one failed reading on opening | It gets another try for a day |
 | An old video added to a session moved the session down the list | A session has the date of its first recorded clip |
+
+**Found by the virtual phone, 25 December 2026**
+
+- The app sent "light off" to the camera before it ran, and filled the setup screen with a technical error. The light is now left alone until it is used, and a camera problem is told in one plain sentence.
+- Some added videos start their sound a moment before 0. Joining them made an empty reel. Fixed.

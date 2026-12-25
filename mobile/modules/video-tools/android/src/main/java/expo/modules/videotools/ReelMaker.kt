@@ -83,6 +83,8 @@ class ReelMaker(private val context: Context) {
       .setAudioMimeType(MimeTypes.AUDIO_AAC)
       .setEncoderFactory(encoders)
       .setMuxerFactory(withoutPlace)
+      // By default it gives up after 10 seconds without progress, which a busy or warm phone can need.
+      .setMaxDelayBetweenMuxerSamplesMs(60_000)
       .addListener(object : Transformer.Listener {
         override fun onCompleted(composition: Composition, exportResult: ExportResult) = end(Result.success(Unit))
         override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) =

@@ -2,7 +2,7 @@
 
 Status: flow approved by the user on 25 December 2026. Detailed screens waiting for approval.
 
-From the [approved brief](../../01-shape/output/mvp-brief.md). Drawings of every screen: [light mode](mvp-screens-light.png) and [dark mode](mvp-screens-dark.png), both made from `mvp-screens.html`. If a drawing and this file disagree, this file wins.
+From the [approved brief](../../01-shape/output/mvp-brief.md). Drawings of every screen: [light mode](mvp-screens-light.png) and [dark mode](mvp-screens-dark.png), both made from `mvp-screens.html`. Tap-through version: [prototype](mvp-prototype.html), also [online](https://claude.ai/artifact/3Ks2SFQ9S2G9ZZLeAMVKqR) (private to the owner). If a drawing or the prototype and this file disagree, this file wins.
 
 ## Screens
 

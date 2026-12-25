@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Clipterval prototype</title>
+<meta name="claude:search" content="Clickable prototype of Clipterval, a phone app that records short video clips at set intervals. Tap through setup, a simulated recording session, stacked session covers, a clip mosaic, a reel editor, minutes and account. Warm cream and sage look with light and dark modes. No real recording or payment.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:#332C28;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+body.dk{background:#000;color:#F0E6DA;color-scheme:dark}
+button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;text-align:center}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #4C6B5C;outline-offset:2px}.dark :focus-visible,.dk :focus-visible{outline-color:#8FBBA5}
+#wrap{display:grid;grid-template-columns:minmax(0,320px) 390px;gap:56px;justify-content:center;align-items:center;min-height:100%;padding:24px}
+#side h1{font-size:34px;line-height:1.05;margin:0 0 10px}#side p{margin:0 0 18px}
+.opt{margin:0 0 14px}.opt>span{display:block;font-weight:600;margin-bottom:6px}
+.seg{display:flex;gap:4px;background:#E3D5C5;color:#332C28;border-radius:99px;padding:4px}.seg button{flex:1;min-height:44px;border-radius:99px;padding:0 8px;font-size:15px}.seg [aria-pressed=true]{background:#4C6B5C;color:#fff;font-weight:700}
+.dk .seg,.dark .seg{background:#4F443C;color:#F0E6DA}.dk .seg [aria-pressed=true],.dark .seg [aria-pressed=true]{background:#8FBBA5;color:#211B17}
+.side2{display:flex;flex-wrap:wrap;gap:8px}.side2 button{min-height:44px;border:1.5px solid #8A7B6E;border-radius:99px;padding:0 16px;font-size:15px}
+#bar{display:none}
+#phone{position:relative;width:390px;height:min(812px,calc(100vh - 48px));border:8px solid #332C28;border-radius:48px;overflow:hidden;background:var(--b);color:var(--t);
+--t:#332C28;--b:#F0E6DA;--e:#FBF7F1;--s:#E3D5C5;--q:#5F534A;--o:#8A7B6E;--a:#4C6B5C;--oa:#fff;--r:#B93A1E;--or:#fff;--ap:#000;--apt:#fff}
+.dark{--t:#F0E6DA!important;--b:#211B17!important;--e:#302823!important;--s:#4F443C!important;--q:#C4B5A6!important;--o:#94857A!important;--a:#8FBBA5!important;--oa:#211B17!important;--r:#FF8A6B!important;--or:#211B17!important;--ap:#fff!important;--apt:#000!important}
+#phone.dark{border-color:#5F534A}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;padding:20px 16px 12px;background:var(--b);color:var(--t)}
+.body{flex:1;overflow:hidden auto;display:flex;flex-direction:column;gap:12px;margin:0 -16px;padding:4px 16px 8px;scrollbar-width:none}.body::-webkit-scrollbar{display:none}.body>*{flex:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none}.grow{flex:1}
+h2{font-size:25px;line-height:1.15;margin:0}h3{font-size:19px;margin:0}.q{color:var(--q)}.s{font-size:14px}.ce{text-align:center}
+.pill{background:var(--s);color:var(--t);border-radius:99px;min-height:44px;padding:0 16px;font-weight:600;font-size:14.5px;display:inline-flex;gap:7px;align-items:center;justify-content:center;flex:none}
+.ol{background:none;border:1.5px solid var(--o)}
+.btn{background:var(--a);color:var(--oa);border-radius:99px;min-height:56px;width:100%;padding:6px 18px;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:17px;flex:none}
+.b2{background:var(--s);color:var(--t)}.stop{background:var(--t);color:#211B17}.big{min-height:68px}
+.card{background:var(--e);border-radius:20px;padding:14px}.hi{border:2px solid var(--a)}
+.dot{width:11px;height:11px;border-radius:50%;background:currentColor;flex:none}
+.pic{position:relative;overflow:hidden;flex:none}.pic svg.sc{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cam{border-radius:28px;width:100%}
+.mv g{animation:sway 1.6s ease-in-out infinite alternate;transform-origin:50% 88%}@keyframes sway{from{transform:rotate(-3deg) translateX(-2px)}to{transform:rotate(3deg) translateX(3px)}}
+label.sl{display:block}label.sl input{width:100%;height:36px;margin:0;appearance:none;background:none;--p:50%}
+label.sl input::-webkit-slider-runnable-track{height:6px;border-radius:9px;background:linear-gradient(90deg,var(--a) var(--p),var(--s) var(--p))}label.sl input::-moz-range-track{height:6px;border-radius:9px;background:linear-gradient(90deg,var(--a) var(--p),var(--s) var(--p))}
+label.sl input::-webkit-slider-thumb{appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--e);border:2.5px solid var(--a)}label.sl input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--e);border:2.5px solid var(--a)}
+.tabs{display:flex;flex:none}.tabs button{flex:1;min-height:48px;color:var(--q);font-size:14px}.tabs [aria-current]{color:var(--a);font-weight:700}
+.n{font-size:76px;font-weight:700;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.rec{background:#332C28}.dim{background:#000}.recp{background:var(--r);color:var(--or);font-size:17px;padding:0 20px}
+.mo{display:flex;gap:8px}.tl{position:relative;height:100px;border-radius:22px;overflow:hidden;flex-basis:0}.tl>.pv{position:absolute;inset:0;width:100%;height:100%}.tl>.pv:focus-visible{outline-offset:-4px}
+.tm{position:absolute;left:8px;bottom:8px;background:#211B17;color:#F0E6DA;border-radius:99px;font-size:13px;font-weight:600;padding:2px 9px;pointer-events:none}
+.ck{position:absolute;right:0;top:0;width:48px;height:48px;display:grid;place-items:center}.ck i{width:28px;height:28px;border-radius:9px;background:#fff;border:2px solid #8A7B6E;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700}.ck[aria-checked=true] i{background:#4C6B5C;border-color:#fff}
+.ic{width:46px;height:38px;border-radius:99px;background:var(--s);display:grid;place-items:center;flex:none}
+.alb{position:relative;height:238px}.bk{position:absolute;border-radius:26px 26px 44px 44px}.cars{position:absolute;inset:0 0 38px;display:flex;overflow:auto hidden;scroll-snap-type:x mandatory;border-radius:26px 44px 26px 44px;scrollbar-width:none}.cars::-webkit-scrollbar{display:none}
+.cv{position:relative;overflow:hidden;color:#F0E6DA;text-align:left;border-radius:26px 44px 26px 44px}.cars .cv{flex:0 0 100%;scroll-snap-align:start}.cv .pic{position:absolute;inset:0 -27% 0 27%;overflow:visible}.cv .pic svg.sc{overflow:visible}.cv::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#211B17f2 0 40%,#211B1700 90%)}.cv .tx{position:absolute;left:18px;bottom:14px;z-index:1}
+.dots{display:flex;gap:7px;justify-content:center;height:8px}.dots i{width:7px;height:7px;border-radius:9px;background:var(--o)}.dots .on{width:26px;background:var(--t)}
+.li{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;text-align:left}.li+.li{border-top:1px solid var(--s)}
+#ov{position:absolute;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:24px;z-index:5}#ov.sheet{align-items:flex-end;padding:0}
+#ov>div{background:var(--b);color:var(--t);border-radius:28px;padding:22px;width:100%;max-height:92%;overflow:auto;display:flex;flex-direction:column;gap:12px}#ov.sheet>div{border-radius:32px 32px 0 0;padding-bottom:26px}#ov p{margin:0}
+#toast{position:absolute;left:16px;right:16px;top:14px;background:#332C28;color:#F0E6DA;border:1px solid #94857A;border-radius:18px;padding:13px 16px;text-align:center;z-index:6;pointer-events:none}
+.prog{height:10px;border-radius:9px;background:var(--s);overflow:hidden}.prog i{display:block;height:100%;background:var(--a)}
+.strip{display:flex;gap:8px;overflow:auto hidden;margin:0 -16px;padding:4px 16px;scrollbar-width:none}.strip button{position:relative;flex:0 0 62px;height:72px;border-radius:16px;overflow:hidden}.strip [aria-pressed=true]::after{content:"";position:absolute;inset:0;border:4px solid var(--a);border-radius:16px;box-shadow:inset 0 0 0 2px var(--b)}
+.trim{position:relative;height:46px;border-radius:12px;background:var(--s)}.trim .w{position:absolute;top:0;bottom:0;border:3px solid var(--a);border-radius:12px;pointer-events:none}
+.trim input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;background:none;pointer-events:none}.trim input::-webkit-slider-thumb{appearance:none;pointer-events:auto;width:24px;height:46px;border-radius:10px;background:var(--a);cursor:ew-resize}.trim input::-moz-range-thumb{pointer-events:auto;width:24px;height:46px;border:0;border-radius:10px;background:var(--a)}
+.row>.btn{flex:1 1 0;width:auto}.row>.grow{flex:1 1 0}
+@media(max-width:800px){#wrap{display:block;padding:0;height:100%}#side{display:none}#bar{display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 6px 0 16px;font-size:14px}#bar button{min-height:44px;padding:0 12px;font-weight:700;text-decoration:underline}#phone{width:100%;height:calc(100dvh - 48px);border:0;border-radius:0}}
+@media(prefers-reduced-motion:reduce){.mv g{animation:none}}
+</style></head><body>
+<div id="bar"><span>Prototype with sample clips</span><button data-a="opts">Options</button></div>
+<div id="wrap"><section id="side"><h1>Clipterval prototype</h1><p>Tap through the phone as if it were the real app. Clips are drawings. Nothing is recorded, paid for or sent.</p><div id="opts"></div></section><main id="phone"></main></div>
+<script>
+{
+const $=(s,e=document)=>e.querySelector(s),phone=$('#phone');
+const DUR=[5,10,15,30,60],GAP=[30,60,120,300,600,900],LEN=[900,1800,3600,5400,7200,10800,0],DAY=864e5;
+/* ---------- sample pictures ---------- */
+const P=[['M50 48V70M30 80Q50 68 70 80M50 52L35 68M50 52L65 68',50,39],['M50 34V58V90M50 58L66 66L51 73M50 38L41 25L50 12L59 25L50 38',50,26],['M50 42V62M22 46H78M50 62L34 66L32 90M50 62L78 90',50,33],['M22 88L50 50L80 88M22 88L38 66',36,78],['M14 86L52 84L66 62M65 64L68 87',69,53]];
+const K=[['#E9A15B','#8C3F2B','#F8D9A0'],['#D9C9A3','#7C8A6A','#F5EBD3'],['#C9694A','#4A2A27','#F3B27A'],['#A9B79A','#4C6B5C','#EFE3C4'],['#E3B98F','#A4623F','#FBEBD0'],['#7E8F86','#2F3E3A','#E8B78A']];
+let gid=0;
+const sc=c=>{const [a,b,s]=K[c.k%6],[d,x,y]=P[c.p%5],g='g'+gid++;return `<svg class="sc" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${g}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect x="-100" y="-100" width="300" height="300" fill="url(#${g})"/><circle cx="${62-c.k%3*12}" cy="44" r="25" fill="${s}" opacity=".85"/><rect x="-100" y="88" width="300" height="120" fill="#2A211D" opacity=".55"/><g><path d="${d}" fill="none" stroke="#241C19" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="6" fill="#241C19"/></g>${c.dark?'<rect x="-100" y="-100" width="300" height="300" fill="#0c0806" opacity=".68"/>':''}</svg>`};
+/* ---------- state ---------- */
+let cid=1;
+const mk=(t,i,d)=>({id:cid++,t,d,k:i%6,p:(i*2+1)%5,dark:i%4==3,saved:false});
+const gen=(t,n,g,d)=>({id:cid++,t,clips:Array.from({length:n},(_,i)=>mk(t+i*g*1000,i,d))});
+const at=(days,h,m)=>{const d=new Date(Date.now()-days*DAY);d.setHours(h,m,0,0);return +d};
+const sample=()=>[gen(at(1,9,0),12,300,15),gen(at(4,18,30),18,300,15),gen(at(20,10,0),6,600,15)];
+const fresh=()=>({route:'record',dur:2,gap:3,len:2,front:false,mins:600,owed:0,unlimited:null,signed:null,firstDone:false,cam:null,photos:false,ads:5,sessions:sample(),filter:'All',mode:'auto',real:false,os:/Android/.test(navigator.userAgent)?'Android':'iPhone'});
+let S=fresh(),hist=[],arg={},sel=new Set(),selMode=false,R=null,E=null,ov=null,tmr=null,play=null,cover=0;
+const lib=()=>S.os=='Android'?'Gallery':'Photos',store=()=>S.os=='Android'?'Google Play':'App Store';
+const sess=id=>S.sessions.find(s=>s.id==id),clip=id=>S.sessions.flatMap(s=>s.clips).find(c=>c.id==id);
+const sum=c=>c.reduce((a,x)=>a+x.d,0),mb=n=>n<1000?Math.round(n)+' MB':(n/1000).toFixed(1)+' GB';
+const pl=(n,w)=>n+' '+w+(n==1?'':'s');
+const dur=s=>{s=Math.round(s);const m=Math.floor(s/60),r=s%60;return s>=3600&&s%3600==0?pl(s/3600,'hour'):(m?m+' min':'')+(m&&r?' ':'')+(r||!m?r+' sec':'')};
+const clock=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const time=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),short=t=>time(t).replace(/\s?[AP]M/i,'');
+const day=t=>{const d=new Date(t);return [d.toLocaleDateString('en',{weekday:'long'}),d.getDate()+' '+d.toLocaleDateString('en',{month:'short'})]};
+const renew=()=>{const d=new Date();return '1 '+new Date(d.getFullYear(),d.getMonth()+1,1).toLocaleDateString('en',{month:'long'})};
+const left=()=>S.unlimited?'Unlimited':dur(S.mins)+' left';
+const cfg=()=>{const d=DUR[S.dur],g=GAP[S.gap],l=LEN[S.len],n=l?Math.ceil(l/g):Infinity;return{d,g,l,n}};
+/* ---------- pieces ---------- */
+const tabs=a=>`<nav class="tabs" aria-label="Main">${[['record','Record'],['sessions','Sessions'],['account','Account']].map(([r,t])=>`<button data-a="tab:${r}" ${a==r?'aria-current="page"':''}>${t}</button>`).join('')}</nav>`;
+const pic=(c,st='',x='')=>`<div class="pic ${x}" style="${st}">${sc(c)}</div>`;
+const tile=(c,w,ck)=>`<div class="tl" style="flex-grow:${w}">${sc(c)}<button class="pv" data-a="preview:${c.id}" aria-label="Play clip from ${time(c.t)}"></button><span class="tm">${short(c.t)}${c.short?' · '+dur(c.d):''}${c.saved?' · Saved':''}</span>${ck?`<button class="ck" role="checkbox" aria-checked="${sel.has(c.id)}" aria-label="Select clip from ${time(c.t)}" data-a="tick:${c.id}"><i>✓</i></button>`:''}</div>`;
+const mosaic=(cs,ck)=>{const pat=[[1.75,1],[1,1,1],[1,1.75]];let h='',i=0,r=0;while(i<cs.length){const w=pat[r++%3];h+=`<div class="mo">${cs.slice(i,i+w.length).map((c,j)=>tile(c,w[j],ck)).join('')}</div>`;i+=w.length}return h};
+const cover_=(s,h,back)=>{const [w,d]=day(s.t),m=sum(s.clips);return pic(s.clips[1]||s.clips[0])+(h?`<div class="tx"><div style="font-size:30px;line-height:1.1;font-weight:600">${w}<br>${d}</div><div style="margin:4px 0 9px;font-size:14px">${time(s.t)} · ${dur(m)} · ${mb(m)}</div><span class="pill" style="background:#8FBBA5;color:#211B17;min-height:28px;padding:0 12px">${pl(s.clips.length,'clip')}</span></div>`:`<div class="tx"><div style="font-size:26px;font-weight:600">${w} ${d}</div><div style="font-size:14px">${time(s.t)} · ${pl(s.clips.length,'clip')} · ${mb(m)}</div></div>`)};
+const tools=(reel)=>{const n=sel.size;return `<div style="display:flex;flex-direction:column;gap:10px;flex:none"><button class="btn" data-a="save" ${n?'':'disabled'}>${n?`Save ${n} to ${lib()}`:'Select clips to save'}</button>${reel||n?`<div class="row">${reel?'<button class="btn b2 grow" style="width:auto" data-a="choose">Make a reel</button>':''}${n?`<button class="btn b2" ${reel?'style="flex:0 0 104px"':''} data-a="del">Delete</button>`:''}</div>`:''}</div>`};
+/* ---------- screens ---------- */
+const V={
+record(){const c=cfg(),n=c.l?c.n:Math.ceil(3600/c.g),need=c.l?c.n*c.d:0,out=!S.unlimited&&S.mins<=0;
+const sl=(k,l,arr,f)=>`<label class="sl"><span class="row"><span>${l}</span><b id="v-${k}">${f(arr[S[k]])}</b></span><input id="i-${k}" type="range" min="0" max="${arr.length-1}" value="${S[k]}" data-s="${k}" aria-valuetext="${f(arr[S[k]])}" style="--p:${S[k]/(arr.length-1)*100}%"></label>`;
+return `<div class="row"><h2>Record</h2><button class="pill" data-a="go:minutes">${left()}</button></div><div class="body">${S.cam===true?`<div style="position:relative">${pic({k:S.front?3:4,p:S.front?0:2},'height:196px','cam mv')}<button class="pill" style="position:absolute;right:10px;bottom:10px" data-a="flip">Flip</button></div>`:`<div class="card ce" style="height:196px;border-radius:28px;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center"><svg width="44" height="36" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="2" y="7" width="40" height="27" rx="7"/><circle cx="22" cy="20" r="8"/><path d="M14 7l3-5h10l3 5"/></svg><span>${S.cam===false?'Clipterval needs the camera and microphone to record.':'Your camera preview will show here'}</span>${S.cam===false?'<button class="pill" data-a="settings">Open settings</button>':''}</div>`}<div>${sl('dur','Clip duration',DUR,dur)}${sl('gap','Interval gap',GAP,dur)}${sl('len','Session length',LEN,x=>x?(x%3600&&x>3600?x/3600+' hours':dur(x)):'Until I stop')}</div><div class="card" id="sum"><div style="font-size:18px"><b>${pl(n,'clip')}${c.l?'':' an hour'}</b> · ${dur(n*c.d)} of video</div><div class="q">About ${mb(n*c.d)} instead of ${mb(c.l||3600)}</div>${!S.unlimited&&!out&&need>S.mins?`<div style="margin-top:6px">This session uses ${dur(need)}. You have ${left()}, and it will still finish.</div>`:''}</div></div>
+${out?'<button class="btn" data-a="go:minutes">Get more minutes</button>':`<button class="btn" data-a="start" ${S.cam===false?'disabled':''}><span class="dot"></span>Start session</button>`}${tabs('record')}`},
+rec(){const r=R,f=r.phase,tot=r.n==Infinity?'':' of '+r.n,done=r.clips.length;
+const big=f=='pause'?'Paused':f=='ready'?Math.ceil(r.left):clock(r.left);
+if(f=='wait'&&r.dim)return `<button class="grow" data-a="wake" style="width:100%" aria-label="Brighten screen"><div style="font-size:19px">Next clip in</div><div class="n" id="big" style="font-size:108px">${big}</div><div class="q" style="font-size:17px">${done}${tot} saved</div><div class="q" style="margin-top:70px">Tap to brighten</div></button><div class="row"><button class="btn b2 big" data-a="pause">Pause</button><button class="btn b2 big" data-a="stop">Stop</button></div>`;
+return `${pic({k:S.front?3:4,p:S.front?0:[2,0,1,3,4][done%5]},`flex:1 1 0;${f=='rec'?'border:5px solid var(--r)':''}`,'cam '+(f=='pause'?'':'mv'))}<div class="ce" style="min-height:44px;display:grid;place-items:center">${f=='rec'?`<span class="pill recp"><span class="dot"></span>Recording clip ${done+1}${tot}</span>`:f=='pause'?(r.why||''):f=='ready'?'First clip starts in':'Next clip in'}</div><div class="n" id="big">${big}</div><div class="ce q" style="min-height:24px">${f=='wait'?done+tot+' saved':f=='pause'?pl(done,'clip')+' saved':''}</div><div class="row"><button class="btn b2 big" data-a="${f=='pause'?'resume':'pause'}">${f=='pause'?'Resume':'Pause'}</button><button class="btn stop big" data-a="stop">Stop</button></div>`},
+session(){const s=sess(arg.id),all=s.clips.length&&s.clips.every(c=>sel.has(c.id));
+return `<div class="body"><div class="cv" style="height:150px">${s.clips.length?cover_(s):''}<button class="pill" data-a="back" style="position:absolute;z-index:2;left:12px;top:12px;background:#F0E6DA;color:#332C28">Back</button></div>${s.clips.length?`<div class="row"><b>${sel.size} selected</b><button class="pill ol" data-a="all">${all?'Clear':'Select all'}</button></div>${mosaic(s.clips,1)}`:'<p class="ce">No clips in this session.</p><button class="btn" data-a="tab:record">Record again</button>'}</div>${s.clips.length?tools(1):''}`},
+preview(){const l=arg.list,i=arg.i,c=clip(l[i]);return `<div class="row"><button class="pill" data-a="back">Close</button><span class="ce"><b>${time(c.t)}</b><br><span class="q s">Clip ${i+1} of ${l.length} · ${dur(c.d)}</span></span><button class="pill" data-a="del1:${c.id}">Delete</button></div>${pic(c,'flex:1 1 0','cam mv')}<div class="prog"><i id="pp" style="width:0"></i></div><div class="row"><button class="pill" style="min-height:56px" data-a="step:-1" ${i?'':'disabled'}>Previous</button><button class="btn grow" style="width:auto" data-a="tick:${c.id}">${sel.has(c.id)?'Selected ✓':'Select'}</button><button class="pill" style="min-height:56px" data-a="step:1" ${i<l.length-1?'':'disabled'}>Next</button></div>`},
+choose(){const ids=arg.ids,tot=sum(ids.map(clip)),ok=x=>ids.length*5>=x&&tot>=x,few=ids.length<3;if(!ok(arg.len))arg.len=[60,30,15].find(ok)||15;
+return `<div class="row"><h2>Make a reel</h2><button class="pill" data-a="back">Close</button></div><div class="body"><div class="q">${arg.all?`Using all ${pl(ids.length,'clip')}`:`Using ${pl(ids.length,'selected clip')}`}</div><div class="card hi"><h3>Suggested edit</h3><p class="q" style="margin:4px 0 14px">Picks clear, lively moments and puts them in order. You can change anything.</p><div class="mo" style="margin-bottom:14px">${ids.slice(0,4).map(i=>`<div class="tl" style="flex-grow:1;height:64px;border-radius:16px">${sc(clip(i))}</div>`).join('')}</div>${few?'<p class="q" style="margin:0">Needs at least 3 clips.</p>':`<div class="seg" style="margin-bottom:14px;background:var(--s)" role="group" aria-label="Reel length">${[15,30,60].map(x=>`<button data-a="rlen:${x}" aria-pressed="${arg.len==x}" ${ok(x)?'':'disabled'}>${x} sec</button>`).join('')}</div>`}<button class="btn" data-a="suggest" ${few?'disabled':''}>Make suggested edit</button></div><div class="card"><h3>Compile</h3><p class="q" style="margin:4px 0 14px">Choose, order and trim the clips yourself.</p><button class="btn b2" data-a="compile">Start with ${arg.all?'all clips':pl(ids.length,'clip')}</button></div></div><div class="ce q s">Your videos stay on this phone.</div>`},
+editor(){const x=E.clips[E.cur],c=clip(x.id),tot=E.clips.reduce((a,y)=>a+y.b-y.a,0);
+return `<div class="row"><button class="pill" data-a="discard">Close</button><b style="font-size:18px">Edit reel</b><button class="pill" data-a="undo" ${E.undo.length?'':'disabled'}>Undo</button></div><div class="body"><div style="height:min(272px,36vh);display:grid;place-items:center">${pic(c,E.up?'height:100%;aspect-ratio:9/16;border-radius:22px':'width:100%;aspect-ratio:16/9;border-radius:22px','mv')}</div><div class="row"><div><b style="font-size:18px" id="tot">${clock(tot)}</b> <span class="q">· ${pl(E.clips.length,'clip')}</span></div><button class="pill ol" data-a="shape">${E.up?'Upright 9:16':'Original'}</button></div>${E.note?`<div class="q s">${E.note}</div>`:''}<div class="strip" id="strip">${E.clips.map((y,i)=>`<button data-a="cur:${i}" aria-pressed="${i==E.cur}" aria-label="Clip ${i+1}, ${time(clip(y.id).t)}">${sc(clip(y.id))}</button>`).join('')}<button data-a="add" aria-label="Add clips" style="background:var(--s);font-size:28px">+</button></div><div class="row"><b>${time(c.t)}</b><span class="q" id="use">Using ${(x.b-x.a).toFixed(1)} of ${c.d} sec</span></div><div class="trim"><div class="w" id="win" style="left:${x.a/c.d*100}%;right:${100-x.b/c.d*100}%"></div><input id="ta" type="range" min="0" max="${c.d}" step="0.1" value="${x.a}" data-t="a" aria-label="Start of clip"><input id="tb" type="range" min="0" max="${c.d}" step="0.1" value="${x.b}" data-t="b" aria-label="End of clip"></div><div class="row"><button class="pill grow" data-a="move:-1" ${E.cur?'':'disabled'}>Earlier</button><button class="pill grow" data-a="move:1" ${E.cur<E.clips.length-1?'':'disabled'}>Later</button><button class="pill grow" data-a="rm" ${E.clips.length>1?'':'disabled'}>Remove</button></div></div><button class="btn" data-a="make">Make reel</button>`},
+done(){const tot=E.clips.reduce((a,y)=>a+y.b-y.a,0);return `<div class="row"><button class="pill" data-a="closeReel">Close</button><b style="font-size:19px">Your reel</b><button class="pill" data-a="edit">Edit</button></div><div style="flex:1;display:grid;place-items:center;overflow:hidden"><div id="film" class="pic mv" style="${E.up?'height:100%;max-width:100%;aspect-ratio:9/16':'width:100%;aspect-ratio:16/9'};border-radius:28px">${sc(clip(E.clips[0].id))}</div></div><div class="ce q">${clock(tot)} · ${pl(E.clips.length,'clip')} · original sound</div><button class="btn" data-a="saveReel">Save to ${lib()}</button><button class="btn b2" data-a="share">Share</button>`},
+sessions(){const ss=S.sessions,all=ss.flatMap(s=>s.clips);if(!ss.length)return `<h2>Sessions</h2><div class="grow" style="display:grid;place-content:center;gap:16px;text-align:center"><p style="font-size:18px;margin:0">No sessions yet. Your clips will show up here.</p><button class="btn" data-a="tab:record">Record your first session</button></div>${tabs('sessions')}`;
+const lim={Week:7,Month:30,All:1e5}[S.filter]*DAY,rc=all.filter(c=>Date.now()-c.t<lim).sort((a,b)=>b.t-a.t),top=ss.slice(0,10);cover=Math.min(cover,top.length-1);
+return `<div class="body"><div class="row"><span class="ic"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="6" width="18" height="13" rx="3"/><path d="M5 3h12"/></svg></span><div class="grow"><h3>Sessions</h3><div class="q s">${pl(ss.length,'session')} · ${mb(sum(all))}</div></div><button class="pill ol" data-a="go:all">All →</button></div><div class="alb" ${top.length>1?'':'style="height:200px"'}>${top.length>2?`<div class="bk pic" style="inset:40px 0 0 100px">${sc({k:5,p:0})}</div>`:''}${top.length>1?`<div class="bk pic" style="inset:30px 0 19px 50px">${sc({k:2,p:1})}</div>`:''}<div class="cars" id="cars" ${top.length>1?'':'style="inset:0"'}>${top.map((s,i)=>`<button class="cv" data-a="open:${s.id}" aria-label="Session ${i+1} of ${top.length}, ${day(s.t).join(' ')}, ${pl(s.clips.length,'clip')}">${s.clips.length?cover_(s,1):''}</button>`).join('')}</div></div>${top.length>1?`<div class="dots" id="dots">${top.map((_,i)=>`<i class="${i==cover?'on':''}"></i>`).join('')}</div>`:''}<div class="row"><span class="ic"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="18" height="14" rx="3"/><path d="M9 8l5 3-5 3z"/></svg></span><div class="grow"><h3>Recent clips</h3><div class="q s">${pl(rc.length,'clip')}</div></div><button class="pill ol" data-a="selmode">${selMode?'Done':'Select'}</button></div>${rc.length?mosaic(rc,selMode):`<p class="ce q">No clips this ${S.filter.toLowerCase()}.</p>`}</div>${selMode?tools(0):`<div class="seg" style="width:260px;align-self:center;background:var(--e);flex:none" role="group" aria-label="Show clips from">${['Week','Month','All'].map(f=>`<button data-a="filter:${f}" aria-pressed="${S.filter==f}">${f}</button>`).join('')}</div>`}${tabs('sessions')}`},
+all(){return `<div class="row"><h2>All sessions</h2><button class="pill" data-a="back">Back</button></div><div class="body"><div class="q">Clipterval is using ${mb(sum(S.sessions.flatMap(s=>s.clips)))}</div>${S.sessions.map(s=>`<div class="card row" style="padding:10px"><button data-a="open:${s.id}" class="row grow" style="text-align:left;justify-content:flex-start;gap:12px">${s.clips[0]?pic(s.clips[0],'width:72px;height:72px;border-radius:16px'):''}<span class="s"><b>${day(s.t).join(' ')}</b><br>${time(s.t)}<br><span class="q">${pl(s.clips.length,'clip')} · ${mb(sum(s.clips))}</span></span></button><button class="pill" data-a="delS:${s.id}" aria-label="Delete session ${day(s.t).join(' ')}">Delete</button></div>`).join('')||'<p class="ce">No sessions yet.</p>'}</div>`},
+minutes(){const u=S.unlimited;return `<div class="row"><h2>Get minutes</h2><button class="pill" data-a="back">Close</button></div><div class="body"><div><div style="font-size:34px;font-weight:700">${left()}</div><div class="q">${u?'Renews '+(u=='year'?'every year':'every month'):'10 free minutes come back on '+renew()}</div></div>${u?'<button class="btn b2" data-a="unsub">Manage subscription</button>':`<div class="card row"><div><b>Watch an ad</b><div class="q s">${S.ads?`+3 min · ${S.ads} left this month`:'No ads left until '+renew()+'.'}</div></div><button class="pill" data-a="ad" ${S.ads?'':'disabled'}>Watch</button></div><div class="card row"><div><b>60-minute pack</b><div class="q s">Never expires</div></div><button class="pill" data-a="buy:pack">$2.99</button></div><div class="card hi"><h3>Unlimited</h3><div class="q">No limit, no ads</div><button class="btn" style="margin:12px 0 8px" data-a="buy:year">$29.99 a year</button><button class="btn b2" data-a="buy:month">$4.99 a month</button><div class="q" style="font-size:13px;margin-top:10px">Renews automatically until you cancel in your ${store()} settings.</div></div>`}<button class="li" style="justify-content:center;font-weight:700" data-a="nope:No earlier purchases found.">Restore purchases</button></div>`},
+account(){const li=(t,a)=>`<button class="li" data-a="${a}"><span>${t}</span><span class="q" aria-hidden="true">›</span></button>`,no='nope:This page comes later.';return `<h2>Account</h2><div class="body"><div class="q">${S.signed?'Signed in with '+S.signed:'You are not signed in'}</div><div class="card"><div style="font-size:26px;font-weight:700">${left()}</div><div class="q">${S.unlimited?'No limit, no ads':'10 free minutes come back on '+renew()}</div>${S.unlimited?'':'<button class="btn" style="margin-top:14px" data-a="go:minutes">Get minutes</button>'}</div>${S.signed?'':'<button class="btn b2" data-a="signin">Sign in</button>'}<div class="card" style="padding:2px 14px">${S.signed?li('Manage subscription','go:minutes')+li('Restore purchases','nope:No earlier purchases found.'):''}${li('Contact support',no)}${li('Privacy policy',no)}${li('Terms',no)}</div>${S.signed?`<div class="card" style="padding:2px 14px">${li('Sign out','signout')}${li('Delete account','delacc')}</div>`:''}</div>${tabs('account')}`}
+};
+/* ---------- drawing ---------- */
+const opts=()=>{const seg=(l,k,o)=>`<div class="opt"><span>${l}</span><div class="seg" role="group" aria-label="${l}">${o.map(([v,t])=>`<button data-a="set:${k}:${v}" aria-pressed="${String(S[k])==String(v)}">${t}</button>`).join('')}</div></div>`;
+return seg('Colors','mode',[['auto','Auto'],['light','Light'],['dark','Dark']])+seg('Recording speed','real',[[false,'Fast'],[true,'Real time']])+seg('Words for','os',[['iPhone','iPhone'],['Android','Android']])+`<div class="opt"><span>Try a situation</span><div class="side2"><button data-a="try:one">1 minute left</button><button data-a="try:zero">No minutes left</button><button data-a="try:call">Phone call while recording</button><button data-a="try:empty">No sessions yet</button><button data-a="try:reset">Start over</button></div></div>`};
+const isDark=()=>S.mode=='dark'||S.mode=='auto'&&(document.documentElement.dataset.theme?document.documentElement.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches);
+let last='';
+function draw(){const key=S.route+JSON.stringify(arg.id||''),b=$('.body',phone),y=b&&last==key?b.scrollTop:0,st=$('#strip')?.scrollLeft||0,f=document.activeElement?.dataset?.a||'',fid=document.activeElement?.id||'',inP=phone.contains(document.activeElement);
+const dk=isDark();document.body.classList.toggle('dk',dk);phone.classList.toggle('dark',dk);
+const forced=S.route=='rec'||S.route=='preview';
+phone.innerHTML=`<div class="scr ${forced?'dark':''} ${S.route=='rec'?(R.phase=='wait'&&R.dim?'dim':'rec'):''}" ${ov?'inert':''}>${V[S.route]()}</div>`+(ov?`<div id="ov" class="${ov.sheet?'sheet':''}" role="dialog" aria-modal="true" aria-label="${ov.t||'Message'}"><div>${ov.t?`<h3 style="font-size:21px">${ov.t}</h3>`:''}${ov.h||''}${(ov.b||[]).map(([t,a],i)=>`<button class="btn ${i?'b2':''}" data-a="ov:${i}">${t}</button>`).join('')}</div></div>`:'')+(toastT&&!ov?`<div id="toast" role="status">${toastT}</div>`:'');
+last=key;const nb=$('.body',phone);if(nb)nb.scrollTop=y;if($('#strip'))$('#strip').scrollLeft=st;
+const cars=$('#cars');if(cars){cars.scrollLeft=cover*cars.clientWidth;cars.addEventListener('scroll',()=>{const i=Math.round(cars.scrollLeft/cars.clientWidth);if(i!=cover){cover=i;document.querySelectorAll('#dots i').forEach((d,j)=>d.classList.toggle('on',j==i))}})}
+$('#opts').innerHTML=opts();
+if(ov){if(!$('#ov').contains(document.activeElement))$('#ov button')?.focus({preventScroll:true})}else if(inP||f){const e=fid&&document.getElementById(fid)||f&&[...document.querySelectorAll('[data-a]')].find(e=>e.dataset.a==f);e?.focus({preventScroll:true})}}
+let toastT='',toastI;
+const toast=t=>{toastT=t;clearTimeout(toastI);toastI=setTimeout(()=>{toastT='';$('#toast')?.remove()},2600);draw()};
+const ask=(t,h,...b)=>{ov={t,h:h?`<p>${h}</p>`:'',b};draw()};
+const close=()=>{ov=null};
+const go=(r,a={})=>{hist.push([S.route,arg]);S.route=r;arg=a;draw();enter()};
+const back=()=>{const [r,a]=hist.pop()||['record',{}];S.route=r;arg=a;if((r=='session'&&!sess(a.id))||r=='rec')return back();draw();enter()};
+/* playback */
+function enter(){clearInterval(play);if(S.route=='preview'){let t0=Date.now();const c=clip(arg.list[arg.i]);play=setInterval(()=>{const e=$('#pp');if(e)e.style.width=((Date.now()-t0)/(c.d*1000)%1)*100+'%'},100)}
+if(S.route=='done'){let i=0;const nx=()=>{const f=$('#film');if(!f)return;f.innerHTML=sc(clip(E.clips[i%E.clips.length].id))+`<span class="tm" style="left:12px;bottom:12px">Clip ${i%E.clips.length+1} of ${E.clips.length}</span>`;i++};nx();play=setInterval(nx,1100)}}
+function progress(t,steps,ms,then,cancel){let i=0;clearInterval(tmr);const f=()=>{ov={t:t(i),h:`<div class="prog"><i style="width:${i/steps*100}%"></i></div><p class="q">Keep the app open.</p>`,b:[['Cancel',()=>{clearInterval(tmr)}]]};if(i++>=steps){clearInterval(tmr);close();then();return}draw()};f();tmr=setInterval(f,ms)}
+/* ---------- recording ---------- */
+let tick0=0;
+function begin(){const c=cfg();hist=[];R={...c,phase:'ready',left:10,clips:[],start:Date.now(),dim:false,w:0,i:0};S.route='rec';arg={};draw();tick0=performance.now();clearInterval(tmr);tmr=setInterval(step,100)}
+function step(){const now=performance.now(),dt=Math.min(1,(now-tick0)/1000);tick0=now;if(!R||ov||R.phase=='pause')return;
+const rate=S.real?1:R.phase=='ready'?4:R.phase=='rec'?Math.max(1,R.d/3.5):Math.max(1,(R.g-R.d)/6);R.left-=dt*rate;
+if(R.phase=='wait'&&!R.dim){R.w+=dt;if(R.w>=(S.real?10:2)&&R.left>rate){R.dim=true;return draw()}}
+if(R.left<=0){if(R.phase=='rec'){keep(R.d);if(R.i>=R.n)return finish();R.phase='wait';R.left=R.g-R.d;R.w=0}else{R.phase='rec';R.left=R.d;R.dim=false}return draw()}
+const b=$('#big');if(b){const t=R.phase=='ready'?Math.ceil(R.left):clock(R.left);if(b.textContent!=t)b.textContent=t}}
+function keep(d){const c=mk(R.start+R.i*R.g*1000,R.i,Math.round(d));if(d<R.d)c.short=true;R.clips.push(c);R.i++}
+function finish(){clearInterval(tmr);const cs=R.clips;R=null;close();hist=[['sessions',{}]];sel.clear();if(!cs.length){hist=[];S.route='record';arg={};return toast('No clips were recorded.')}
+const used=sum(cs),s={id:cid++,t:cs[0].t,clips:cs};S.sessions.unshift(s);cover=0;S.firstDone=true;if(!S.unlimited){if(S.signed)S.mins=Math.max(0,S.mins-used);else S.owed+=used}
+S.route='session';arg={id:s.id};toast(pl(cs.length,'clip')+' saved in Clipterval')}
+function pause(why){if(!R||R.phase=='pause')return;const el=R.d-R.left;if(R.phase=='rec'){if(el>=1)keep(el);else R.i++;R.next='wait';R.left=R.g-el}else R.next=R.phase;R.phase='pause';R.why=why||'';R.dim=false;draw()}
+/* ---------- sign in and buying ---------- */
+let after=null;
+const signin=fn=>{after=fn||null;ov={sheet:1,t:'Sign in to keep recording',h:`<p style="font-size:17px">Your account keeps your minutes and purchases. Your videos stay on this phone.</p><button class="btn" style="background:var(--ap);color:var(--apt)" data-a="as:Apple">Continue with Apple</button><button class="btn b2" data-a="as:Google">Continue with Google</button><button class="btn b2" data-a="as:email">Continue with email</button><button class="li" style="justify-content:center;font-weight:700" data-a="notnow">Not now</button>`};draw()};
+const photo=fn=>S.photos?fn():ask(`Allow Clipterval to add to ${lib()}?`,'It is used to save the clips you choose.',['Allow',()=>{S.photos=true;fn()}],["Don't allow",()=>toast('Allow photo access to save your clips.')]);
+const drop=ids=>{S.sessions.forEach(s=>s.clips=s.clips.filter(c=>!ids.includes(c.id)));ids.forEach(i=>sel.delete(i));S.sessions=S.sessions.filter(s=>s.clips.length||(S.route=='session'&&arg.id==s.id))};
+/* ---------- reels ---------- */
+const snap=()=>{E.undo.push(JSON.stringify([E.clips,E.cur]));if(E.undo.length>30)E.undo.shift()};
+const pick=(ids,len)=>{const cs=ids.map(clip),good=cs.filter(c=>!c.dark&&c.d>=2),weak=!good.length,src=weak?cs:good,n=Math.min(src.length,Math.floor(len/2)),use=Array.from({length:n},(_,i)=>src[Math.floor(i*src.length/n)]),each=Math.min(5,Math.max(2,len/n)),sk=cs.length-good.length;
+E={clips:use.map(c=>{const l=Math.min(each,c.d),a=weak?(c.d-l)/2:(c.d-l)*[.3,.6,.15,.75,.45][c.p];return{id:c.id,a:+a.toFixed(1),b:+(a+l).toFixed(1)}}),cur:0,undo:[],up:true,note:weak?'Your clips are dark or shaky, so we used the middle of each.':sk?`${n} of ${pl(cs.length,'clip')} used. ${sk} ${sk==1?'was':'were'} too dark, blurry or shaky.`:''}};
+/* ---------- actions ---------- */
+const A={
+tab(r){selMode=false;sel.clear();hist=[];S.route=r;arg={};draw();enter()},go(r){go(r)},back(){back()},
+opts(){ov={sheet:1,t:'Prototype options',h:opts()+'<button class="btn" data-a="shut">Done</button>'};draw()},shut(){close();draw()},
+set(k,v){S[k]=v=='true'?true:v=='false'?false:v;if(ov)A.opts();else draw()},
+try(x){close();if(x=='call'){if(R){return pause('Paused because the app was interrupted.')}return toast('Start a session first, then try this.')}
+if(R){clearInterval(tmr);R=null}hist=[];arg={};sel.clear();selMode=false;S.route='record';if(x=='one'){S.mins=60;S.owed=0;S.unlimited=null}if(x=='zero'){S.mins=0;S.owed=0;S.unlimited=null}if(x=='empty'){S.sessions=[];S.route='sessions'}if(x=='reset'){const{mode,real,os}=S;S={...fresh(),mode,real,os};E=null;cover=0}draw();enter()},
+flip(){S.front=!S.front;draw()},settings(){S.cam=true;toast('Camera and microphone are on')},
+start(){if(S.firstDone&&!S.signed)return signin(()=>A.start());if(!S.unlimited&&S.mins<=0)return go('minutes');if(!S.cam)return ask('Allow camera and microphone?','Clipterval uses them to record your clips, only while a session is running.',['Allow',()=>{S.cam=true;begin()}],["Don't allow",()=>{S.cam=false;draw()}]);begin()},
+wake(){R.dim=false;R.w=0;draw()},pause(){pause()},
+resume(){if(R.i>=R.n)return finish();R.phase=R.next;R.w=0;tick0=performance.now();draw()},
+stop(){const n=R.clips.length;ask('End this session?',n?`Your ${pl(n,'clip')} ${n==1?'is':'are'} saved.`:'No clips have been saved yet.',['End session',()=>{if(R.phase=='rec'){const el=R.d-R.left;if(el>=1)keep(el)}finish()}],['Keep recording',()=>{tick0=performance.now()}])},
+open(id){sel.clear();selMode=false;go('session',{id:+id})},
+tick(id){id=+id;sel.has(id)?sel.delete(id):sel.add(id);draw()},
+all(){const cs=sess(arg.id).clips,all=cs.every(c=>sel.has(c.id));cs.forEach(c=>all?sel.delete(c.id):sel.add(c.id));draw()},
+selmode(){selMode=!selMode;sel.clear();draw()},filter(f){S.filter=f;draw()},
+preview(id){id=+id;const s=S.route=='session'?sess(arg.id):S.sessions.find(s=>s.clips.some(c=>c.id==id)),l=s.clips.map(c=>c.id);go('preview',{list:l,i:l.indexOf(id)})},
+step(d){arg.i+=+d;draw();enter()},
+del1(id){ask("Delete this clip?","This can't be undone.",['Delete clip',()=>{drop([+id]);arg.list=arg.list.filter(x=>x!=id);if(!arg.list.length)return back();arg.i=Math.min(arg.i,arg.list.length-1);draw();enter()}],['Keep',()=>{}])},
+del(){const ids=[...sel];ask(`Delete ${pl(ids.length,'clip')}?`,"This can't be undone.",['Delete',()=>{drop(ids);toast(pl(ids.length,'clip')+' deleted')}],['Keep',()=>{}])},
+delS(id){ask('Delete this session?',"All its clips will be deleted. This can't be undone.",['Delete session',()=>{S.sessions=S.sessions.filter(s=>s.id!=id);cover=0;toast('Session deleted')}],['Keep',()=>{}])},
+save(){photo(()=>{const ids=[...sel],n=ids.length,m=sum(ids.map(clip));ids.forEach(i=>clip(i).saved=true);ask(`${pl(n,'clip')} saved`,`Delete ${n==1?'it':'them'} from Clipterval to free up ${mb(m)}? ${n==1?'It stays':'They stay'} in ${lib()}.`,['Delete copies',()=>{drop(ids);toast(mb(m)+' freed up')}],['Keep',()=>{sel.clear()}])})},
+choose(){const s=sess(arg.id),ids=s.clips.map(c=>c.id).filter(i=>!sel.size||sel.has(i));go('choose',{ids,all:ids.length==s.clips.length,len:30,sid:s.id})},
+rlen(x){arg.len=+x;draw()},
+suggest(){const{ids,len,sid}=arg,n=ids.length;progress(i=>`Looking through your clips, ${Math.min(i,n)} of ${n}`,n,Math.min(220,2400/n),()=>{pick(ids,len);E.sid=sid;go('editor')})},
+compile(){E={clips:arg.ids.map(id=>({id,a:0,b:clip(id).d})),cur:0,undo:[],up:true,note:'',sid:arg.sid};go('editor')},
+cur(i){E.cur=+i;draw()},shape(){E.up=!E.up;draw()},
+move(d){snap();const i=E.cur,j=i+ +d;[E.clips[i],E.clips[j]]=[E.clips[j],E.clips[i]];E.cur=j;draw();$('#strip').children[j].scrollIntoView({block:'nearest',inline:'center'})},
+rm(){snap();E.clips.splice(E.cur,1);E.cur=Math.min(E.cur,E.clips.length-1);draw()},
+undo(){[E.clips,E.cur]=JSON.parse(E.undo.pop());draw()},
+add(){const free=sess(E.sid).clips.filter(c=>!E.clips.some(x=>x.id==c.id));ov={sheet:1,t:'Add clips',h:free.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${free.map(c=>`<button class="tl" data-a="addc:${c.id}" aria-label="Add clip from ${time(c.t)}">${sc(c)}<span class="tm">${short(c.t)}</span></button>`).join('')}</div>`:'<p>Every clip from this session is already in the reel.</p>',b:[['Done',()=>{}]]};draw()},
+addc(id){snap();const c=clip(id);E.clips.push({id:c.id,a:0,b:Math.min(c.d,5)});E.cur=E.clips.length-1;A.add()},
+discard(){ask('Discard this edit?','Your clips are safe.',['Discard',()=>{E=null;back()}],['Keep editing',()=>{}])},
+make(){progress(i=>`Making your reel, ${i*10}%`,10,180,()=>go('done'))},
+edit(){back()},closeReel(){const id=E.sid;E=null;hist=[['sessions',{}]];S.route='session';arg={id};sel.clear();draw();enter()},
+saveReel(){photo(()=>toast(`Reel saved to ${lib()}`))},share(){ask('Share',"Your phone's own share menu opens here, with Instagram, TikTok and your other apps.",['OK',()=>{}])},
+signin(){signin()},notnow(){close();after=null;draw()},
+as(m){S.signed=m;S.mins=Math.max(0,S.mins-S.owed);S.owed=0;close();const f=after;after=null;toast(`Signed in with ${m} (pretend)`);f&&f()},
+signout(){ask('Sign out?','Your clips stay on this phone.',['Sign out',()=>{S.signed=null;draw()}],['Stay signed in',()=>{}])},
+delacc(){ask('Delete your account?',"You'll lose your remaining minutes. Clips on this phone are not deleted."+(S.unlimited?` Cancel your subscription in ${store()} first, or you'll still be charged.`:''),['Delete account',()=>{S.signed=null;S.unlimited=null;S.mins=0;toast('Account deleted')}],['Keep account',()=>{}])},
+ad(){if(!S.signed)return signin(()=>A.ad());let n=5;clearInterval(tmr);const f=()=>{ov={t:'Sample ad',h:`<div class="card ce" style="height:220px;display:grid;place-items:center;font-size:20px">An ad plays here</div><p class="ce">${n?`${n} seconds left`:''}</p>`,b:[['Close early',()=>{clearInterval(tmr);toast('Watch to the end to get your minutes.')}]]};if(n--<=0){clearInterval(tmr);close();S.ads--;S.mins+=180;toast('3 minutes added');return}draw()};f();tmr=setInterval(f,1000)},
+buy(x){if(!S.signed)return signin(()=>A.buy(x));ask({pack:'60-minute pack, $2.99',year:'Unlimited, $29.99 a year',month:'Unlimited, $4.99 a month'}[x],`The ${store()} payment screen opens here. This is a prototype, so nothing is charged.`,['Pretend to pay',()=>{if(x=='pack'){S.mins+=3600;toast('60 minutes added')}else{S.unlimited=x;toast('Unlimited is on')}}],['Cancel',()=>{}])},
+unsub(){ask('Manage subscription',`This opens your ${store()} settings.`,['Pretend to cancel',()=>{S.unlimited=null;draw()}],['Close',()=>{}])},
+nope(t){toast(t)},
+ov(i){const f=ov.b[i][1];close();draw();f();if(!ov)draw()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const [k,...r]=b.dataset.a.split(':');A[k](...r)});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&ov){if(ov.b?.length)A.ov(ov.b.length-1);else{after=null;A.shut()}}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.s){S[t.dataset.s]=+t.value;if(t.dataset.s!='len')while(GAP[S.gap]<DUR[S.dur]+15)S.gap++;const n=document.createElement('div');n.innerHTML=V.record();$('#sum').innerHTML=$('#sum',n).innerHTML;for(const k of['dur','gap','len']){$('#v-'+k).textContent=$('#v-'+k,n).textContent;const i=$('#i-'+k),j=$('#i-'+k,n);i.style.cssText=j.style.cssText;i.setAttribute('aria-valuetext',j.getAttribute('aria-valuetext'));if(i!=t)i.value=S[k]}}
+if(t.dataset.t){const x=E.clips[E.cur],c=clip(x.id),k=t.dataset.t;if(!E.drag){snap();E.drag=1}x[k]=k=='a'?Math.min(+t.value,x.b-1):Math.max(+t.value,x.a+1);x[k]=+x[k].toFixed(1);t.value=x[k];$('#win').style.left=x.a/c.d*100+'%';$('#win').style.right=100-x.b/c.d*100+'%';$('#use').textContent=`Using ${(x.b-x.a).toFixed(1)} of ${c.d} sec`;$('#tot').textContent=clock(E.clips.reduce((a,y)=>a+y.b-y.a,0))}});
+document.addEventListener('change',e=>{if(e.target.dataset.t){E.drag=0;draw()}});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const boot=d=>{if(d?.S){S=d.S;cid=d.cid;if(!['record','sessions','account'].includes(S.route))S.route='record'}draw()};
+window.claude?.hot?.snapshot?.(()=>({S,cid}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script></body></html>

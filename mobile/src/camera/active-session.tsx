@@ -124,7 +124,10 @@ export function ActiveSession({ runner, turn, onScreen, onFinished }: Props) {
           style={StyleSheet.absoluteFill}
         />
       )}
-      <SafeAreaView style={styles.fill} pointerEvents="box-none">
+      <SafeAreaView
+        style={styles.fill}
+        pointerEvents="box-none"
+        importantForAccessibility={questionOpen ? 'no-hide-descendants' : 'auto'}>
         <View style={layout.top} pointerEvents="none" />
         <View style={layout.frame} pointerEvents="none">
           <Countdown snapshot={snapshot} turn={turn} locked={locked} />

@@ -43,7 +43,8 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
       <Animated.View entering={FadeIn.duration(150)} style={[StyleSheet.absoluteFill, styles.scrim]}>
-        <Pressable accessibilityLabel="Close settings" onPress={onClose} style={StyleSheet.absoluteFill} />
+        {/* A screen reader has the button with the cross. */}
+        <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={StyleSheet.absoluteFill} />
       </Animated.View>
       <SafeAreaView style={styles.fill} pointerEvents="box-none">
         <View style={styles.fill} pointerEvents="box-none">

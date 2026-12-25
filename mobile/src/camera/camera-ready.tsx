@@ -163,7 +163,8 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
 
   return (
     <ThemedView style={[styles.fill, dimmed && styles.black]}>
-      <SafeAreaView style={styles.fill}>
+      {/* A screen reader must not reach what lies behind the open settings. */}
+      <SafeAreaView style={styles.fill} importantForAccessibility={panel && !active ? 'no-hide-descendants' : 'auto'}>
         <View style={[layout.top, styles.top]}>
           {!active && (
             <>

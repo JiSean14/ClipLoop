@@ -65,7 +65,7 @@ Camera preview in a rounded frame with a flip-camera button. Below it, three lab
 
 ### 2. Recording
 
-Framed camera on top, solid near-black panel below with one large number, one line of status, and Pause and Stop side by side. No tabs, no other controls. Works upright and sideways; the direction is fixed when the session starts.
+Framed camera on top, solid dark brown panel below with one large number, one line of status, and Pause and Stop side by side. No tabs, no other controls. Works upright and sideways; the direction is fixed when the session starts.
 
 | State | Large number | Status line |
 |---|---|---|
@@ -156,15 +156,19 @@ System font on both platforms. It scales with the user's text size and needs no 
 
 | Value | Light | Dark | Used for |
 |---|---|---|---|
-| `text` | `#1B1213` | `#FAFAFA` | Text, main button fill |
-| `background` | `#FAFAFA` | `#120C0D` | Screens |
-| `backgroundElement` | `#FFFFFF` | `#231A1B` | Cards |
-| `backgroundSelected` | `#EBECE7` | `#372B2D` | Pills, icon buttons, selected items |
-| `textSecondary` | `#5F5758` | `#B8AEAF` | Second lines |
-| `border` | `#8A8283` | `#857A7C` | Checkboxes and controls |
-| `record` | `#C93A1B` | `#FF7A5C` | Recording states only |
-| `onRecord` | `#FFFFFF` | `#1B1213` | Text on `record` |
-| `panel` | `#1B1213` | `#1B1213` | Recording screen, with dark-mode text and record colors |
+| `text` | `#332C28` | `#F0E6DA` | Text |
+| `background` | `#F0E6DA` | `#211B17` | Screens |
+| `backgroundElement` | `#FBF7F1` | `#302823` | Cards |
+| `backgroundSelected` | `#E3D5C5` | `#4F443C` | Pills, second buttons, slider tracks |
+| `textSecondary` | `#5F534A` | `#C4B5A6` | Second lines |
+| `border` | `#8A7B6E` | `#94857A` | Checkboxes and controls |
+| `accent` | `#4C6B5C` | `#8FBBA5` | Main buttons, sliders, ticked boxes, active tab |
+| `onAccent` | `#FFFFFF` | `#211B17` | Text on `accent` |
+| `record` | `#B93A1E` | `#FF8A6B` | Recording states only |
+| `onRecord` | `#FFFFFF` | `#211B17` | Text on `record` |
+| `panel` | `#332C28` | `#332C28` | Recording screen, with the dark column's other colors |
+
+The palette follows the user's pet camera reference: its cream is the background, and its charcoal is warmed towards brown. Its sage `#6D9A84` gives white text only 3.2:1, so light mode uses a deeper shade of it. Stop is cream with dark text, never green, which would read as "go". On the dimmed screen both buttons are muted. The Apple and Google buttons follow those companies' own button rules. The dimmed waiting screen stays pure black to save battery.
 
 Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12 small, 20 cards, 28 camera frame, full for pills. Touch targets: at least 48, Pause and Stop at least 64 high. Countdown: 72, tabular digits.
 

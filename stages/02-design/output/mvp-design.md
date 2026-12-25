@@ -2,7 +2,7 @@
 
 Status: flow approved by the user on 25 December 2026. Detailed screens waiting for approval.
 
-From the [approved brief](../../01-shape/output/mvp-brief.md). Drawings of every screen: [mvp-screens.png](mvp-screens.png), made from `mvp-screens.html`. If a drawing and this file disagree, this file wins.
+From the [approved brief](../../01-shape/output/mvp-brief.md). Drawings of every screen: [light mode](mvp-screens-light.png) and [dark mode](mvp-screens-dark.png), both made from `mvp-screens.html`. If a drawing and this file disagree, this file wins.
 
 ## Screens
 
@@ -100,7 +100,7 @@ Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a
 
 ### 4. Clip preview
 
-Full-screen player with time, length, Select and Delete. Swipe, or use the previous and next buttons, to move between clips. If a clip cannot play: "This clip can't be played." with Delete.
+Full-screen player, dark in both modes like Recording, with time, length, Select and Delete. Swipe, or use the previous and next buttons, to move between clips. If a clip cannot play: "This clip can't be played." with Delete.
 
 ### 5. Reel
 

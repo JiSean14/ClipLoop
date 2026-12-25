@@ -2,11 +2,11 @@
 
 Filled in once by `setup`. Every stage treats this as fixed.
 
-- **Name:** IntervalCam, chosen by the user on 25 December 2026. See the open question below before renaming anything.
+- **Name:** Not chosen. ClipLoop is the working name, see the open questions.
 - **What it does:** Records short video clips automatically at set intervals, so creators can film long activities without filling their phone or editing one huge file.
 - **Who it is for:** Content creators filming long activities such as yoga classes, podcasts and events. Today they record everything and are left with massive unedited files and a full phone.
 - **Business model:** Freemium. 30 free minutes a month, counting only recorded clip time and not the gaps between clips. After that, pay for extra hours or a sign-up package, or watch ads to earn more minutes.
-- **Accounts, server, sync:** User accounts and a server are in the first version, by the user's decision. What the server stores is not decided, including whether videos ever leave the phone.
+- **Accounts, server, sync:** User accounts and a server are in the first version, by the user's decision. Videos stay on the phone. The server holds only the account, minutes and purchases.
 - **Look:** Minimalist, distraction-free and high contrast, readable outdoors or across a yoga studio. Soft rounded cards, intuitive icons, clean type. Neutral palette in light and dark, with one warm accent for record states (coral red or vibrant emerald, not chosen yet). No disliked app was named. References:
   - [Pet camera app](https://dribbble.com/shots/26125776-Pet-Camera-Mobile-iOS-App-Design): seen in the user's screenshots.
     - Colors: warm cream `#F0E6DA`, charcoal `#444444`, sage green `#6D9A84`. Fonts: Days One for headings, Inter for text.
@@ -36,5 +36,5 @@ Recorded as given, as raw input for `mvp`. The scope is decided in [01-shape](..
 
 ## Open questions
 
-- The name: an Apple TV app is called ClipLoop. An iPhone app called IntervalCam is [listed by Apptopia](https://apptopia.com/ios/app/733271339/about), but whether it is still on the App Store is not confirmed. The repository and `mobile/` still say ClipLoop until the user confirms.
-- What the server stores: only the account, minutes and purchases, or the videos too.
+- The name. Clipterval, Everyfew, Gapreel and Snipterval had no matches in a web search on 25 December 2026, which is not a trademark check. ClipLoop and IntervalCam were dropped because other apps have used them.
+- Whether to cut the 30 free minutes. The suggestion is in the [benchmark](../stages/01-shape/output/mvp-benchmark.md).

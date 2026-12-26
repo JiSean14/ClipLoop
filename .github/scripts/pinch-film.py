@@ -147,6 +147,25 @@ def print_strip(name, times, small, marks, worst):
     print(f'PICTURE {name}: {base64.b64encode(packed.getvalue()).decode()}', flush=True)
 
 
+def steps_of_app():
+    """What the app wrote of its pinches since the log was last emptied: noteStep in film-marks.tsx."""
+    return re.findall(r"'STEP', (\d+), '([^']*)'", adb('logcat', '-d', '-s', 'ReactNativeJS'))
+
+
+def wait_for_end():
+    """Until the app is done with a pinch. This phone translates the app's code, so that takes far longer than on a real one."""
+    until = time.time() + 40
+    time.sleep(1.5)
+    while time.time() < until:
+        steps = steps_of_app()
+        if steps and steps[-1][1] == 'end':
+            time.sleep(1)
+            if steps_of_app()[-1][1] == 'end':
+                return True
+        time.sleep(0.5)
+    return False
+
+
 def open_clips(folder, days):
     add_clips(folder, days)
     adb('shell', 'monkey', '-p', app.APP, '-c', 'android.intent.category.LAUNCHER', '1')
@@ -197,17 +216,19 @@ def main():
         print(f'Clips from {top:.0%} to {bottom:.0%} down, background {background}', flush=True)
         # From whatever size it had to the usual one.
         for steps in (pinch(80, 440, middle, 24), pinch(330, 170, middle, 10)):
+            adb('logcat', '-c')
             clips.touch(device, most, (width, height), steps)
-            time.sleep(2.5)
+            wait_for_end()
         for number, (name, steps) in enumerate(rounds):
             name = f'{title} {number + 1} {name}'
             count += 1
             adb('shell', 'rm', '-f', '/sdcard/film.mp4')
             (folder / 'film.mp4').unlink(missing_ok=True)
-            filming = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '9', '--bit-rate', '16000000', '/sdcard/film.mp4'])
+            filming = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '60', '--bit-rate', '16000000', '/sdcard/film.mp4'])
             time.sleep(1.5)
+            adb('logcat', '-c')
             touched = clips.touch(device, most, (width, height), steps)
-            time.sleep(2.5)
+            ended = wait_for_end()
             adb('shell', 'pkill', '-INT', 'screenrecord')
             filming.wait(20)
             time.sleep(0.5)
@@ -215,11 +236,12 @@ def main():
             if not (folder / 'film.mp4').exists():
                 app.fail(f'no film of {name}')
             times, small, marks, worst, faults = judge(folder / 'film.mp4', (top, bottom), background, touched)
+            if not ended:
+                faults.append('never finished')
             print(f'{name}: {len(times)} frames, fingers {touched:.0f} ms, {"; ".join(faults) or "smooth"}', flush=True)
             if faults:
                 failed.append(name)
-            steps_taken = re.findall(r"'STEP', (\d+), '([^']*)'", adb('logcat', '-d', '-s', 'ReactNativeJS'))
-            adb('logcat', '-c')
+            steps_taken = steps_of_app()
             if steps_taken:
                 print('  Steps in ms:', ', '.join(f'{int(at) - int(steps_taken[0][0])} {step}' for at, step in steps_taken))
             if faults or title == 'many':

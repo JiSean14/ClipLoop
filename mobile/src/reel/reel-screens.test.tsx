@@ -260,6 +260,8 @@ test('a suggested edit from the session it was opened from', async () => {
   // The person has the last word about what was left out.
   await press('See 1 clip left out');
   expect(screen.getByText('Too dark')).toBeTruthy();
+  expect(screen.getByText('0:15')).toBeTruthy();
+  expect(screen.queryByText('12:05')).toBeNull();
   await press('Add the clip from 12:05:00');
   expect(screen.getByText('Added')).toBeTruthy();
   await press('Back');

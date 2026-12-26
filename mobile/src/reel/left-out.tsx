@@ -6,7 +6,7 @@ import { Screen } from '@/components/screen';
 import { Still } from '@/components/still';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
-import { exactTime, longDate, timeOfDay } from '@/format';
+import { clock, exactTime, longDate } from '@/format';
 import { useHour24 } from '@/hooks/use-hour24';
 import { useTheme } from '@/hooks/use-theme';
 import type { LeftOut, Why } from './choose';
@@ -46,7 +46,7 @@ export function LeftOutClips({ clips, items, onAdd }: Props) {
                 <Still clip={clip} />
               </View>
               <View style={styles.words}>
-                <ThemedText type="strong">{timeOfDay(clip.startedAt, hour24)}</ThemedText>
+                <ThemedText type="strong">{clock(Math.round(clip.lengthMs / 1000) * 1000)}</ThemedText>
                 {severalDays && <ThemedText type="small">{longDate(clip.startedAt)}</ThemedText>}
                 <ThemedText type="small" themeColor="textSecondary">
                   {WHY[why]}

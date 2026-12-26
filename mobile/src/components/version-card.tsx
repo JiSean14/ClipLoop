@@ -2,6 +2,7 @@ import * as Updates from 'expo-updates';
 import { useState } from 'react';
 
 import { Button } from '@/components/button';
+import { CameraList } from '@/components/camera-list';
 import { Card } from '@/components/card';
 import { ThemedText } from '@/components/themed-text';
 import { longDate, timeOfDay } from '@/format';
@@ -11,6 +12,7 @@ import { useHour24 } from '@/hooks/use-hour24';
 export function VersionCard() {
   const hour24 = useHour24();
   const [busy, setBusy] = useState(false);
+  const [cameras, setCameras] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   if (!Updates.isEnabled) return null;
 
@@ -43,6 +45,7 @@ export function VersionCard() {
         disabled={busy}
         onPress={() => void getLatest()}
       />
+      {cameras ? <CameraList /> : <Button look="plain" label="Show cameras" onPress={() => setCameras(true)} />}
     </Card>
   );
 }

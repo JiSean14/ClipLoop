@@ -36,6 +36,9 @@ export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n ===
 export const longDate = (time: number) =>
   new Date(time).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
+export const shortDate = (time: number) =>
+  new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+
 export const timeOfDay = (time: number, hour24: boolean) =>
   new Date(time).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: !hour24 });
 

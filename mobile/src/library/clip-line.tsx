@@ -88,6 +88,9 @@ type LayerProps = Omit<Zooming, 'taken'> & {
   firstLine: number;
 };
 
+/** Too little to see. At zero the phone would leave drawing it for the first time, which is slow, to when it has to show. */
+const FAINT = 0.01;
+
 /** Another size, as it will lie in the list. It comes in over the rows that are there now. */
 export function OtherSize({ which, lines, size, selected, onShown, window, side, firstLine, pinched, plan, point, ready }: LayerProps) {
   const theme = useTheme();
@@ -100,7 +103,7 @@ export function OtherSize({ which, lines, size, selected, onShown, window, side,
     const { x, y } = point.get();
     const scale = Math.exp(pinch - stop.log);
     return {
-      opacity: seen(now, momentOf(now, pinch), which, ready),
+      opacity: Math.max(FAINT, seen(now, momentOf(now, pinch), which, ready)),
       transform: [
         { translateX: shiftFor(width / 2, stop.to.x, x, scale) },
         { translateY: shiftFor(height / 2, stop.to.y, y, scale) },

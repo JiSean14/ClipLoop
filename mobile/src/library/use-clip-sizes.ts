@@ -32,6 +32,7 @@ const PICTURES = 700;
 const OVERLAP = 150;
 /** And for how many frames at least, as those of a busy phone take long. */
 const FRAMES = 6;
+const DRAWN = 3;
 /** The list lets go of rows that do not show 50 ms after it is told to. */
 const LETS_GO = 60;
 
@@ -146,7 +147,13 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     dateShown.set(0);
     setZoom({ plan: made, clipTop: Math.max(0, headHeight - scroll), all: false });
     shown.sizes.forEach((pictures, which) => {
-      if (which !== at && made.stops[which]) pictures.when(clipsNear(made, which), () => appear(which), PICTURES);
+      if (which !== at && made.stops[which]) {
+        // The phone draws them a little later than it says.
+        const soon = () => afterFrames(DRAWN, () => {
+          if (going.current === made) appear(which);
+        });
+        pictures.when(clipsNear(made, which), soon, PICTURES);
+      }
     });
   };
   const appear = (which: number) => {

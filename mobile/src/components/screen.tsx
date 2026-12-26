@@ -37,7 +37,8 @@ export function Screen({ title, children, left, right, onTitle }: Props) {
           </Pressable>
           {right ?? <View style={styles.gap} />}
         </View>
-        {children}
+        {/* What floats over a screen is placed in this, so it stays clear of the phone's own buttons. */}
+        <View style={styles.fill}>{children}</View>
       </SafeAreaView>
     </ThemedView>
   );

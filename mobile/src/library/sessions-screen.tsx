@@ -1,27 +1,27 @@
 import { useRouter } from 'expo-router';
-import { Camera, Plus, Sparkles, User, Video } from 'lucide-react-native';
-import { useState } from 'react';
+import { Camera, ChevronDown, Plus, Sparkles, User, Video } from 'lucide-react-native';
+import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { Button } from '@/components/button';
 import { Card, CardRow } from '@/components/card';
 import { IconButton } from '@/components/icon-button';
 import { Loading } from '@/components/loading';
 import { Screen } from '@/components/screen';
-import { Shade } from '@/components/shade';
-import { Still } from '@/components/still';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { OnVideo, Radius, Spacing, TouchTarget } from '@/constants/theme';
-import { allSessions, recentClips, type SessionSummary } from '@/data/library';
+import { Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { allSessions, recentClips } from '@/data/library';
 import { useLibrary } from '@/data/use-library';
-import { count, fileSize, longDate, timeOfDay, videoLength } from '@/format';
-import { useHour24 } from '@/hooks/use-hour24';
+import { count, fileSize } from '@/format';
 import { useTheme } from '@/hooks/use-theme';
 import { ClipRow } from './clip-row';
+import { Pile } from './pile';
+import { SPRING } from './pile-places';
 import { rowsOf } from './rows';
 import { BAR_SPACE, SelectionBar } from './selection-bar';
-import { sessionTitle } from './session-screen';
+import { SessionGrid } from './session-grid';
 import { useSelection } from './use-selection';
 
 const DAY = 86_400_000;
@@ -41,9 +41,26 @@ export function SessionsScreen() {
   const [filter, setFilter] = useState<Filter>('All');
   const [selecting, setSelecting] = useState(false);
   const [cover, setCover] = useState(0);
+  const [showsAll, setShowsAll] = useState(false);
+  const spread = useSharedValue(0);
+  const pileTop = useSharedValue(0);
+  const scrolled = useSharedValue(0);
+  const gridTop = useDerivedValue(() => Spacing.three - pileTop.get() + scrolled.get());
   const sessions = useLibrary('sessions', allSessions);
   const clips = useLibrary(`recent ${filter}`, (db) => recentClips(db, since(filter)));
   const selection = useSelection(clips ?? []);
+
+  const spreadTo = useCallback(
+    (to: 0 | 1, velocity: number) => {
+      if (to === 1) setShowsAll(true);
+      spread.set(
+        withSpring(to, { ...SPRING, velocity, overshootClamping: true }, (finished) => {
+          if (finished && to === 0) scheduleOnRN(setShowsAll, false);
+        }),
+      );
+    },
+    [spread],
+  );
 
   if (!sessions) return <Loading />;
   const bytes = sessions.reduce((sum, session) => sum + session.bytes, 0);
@@ -53,9 +70,21 @@ export function SessionsScreen() {
 
   return (
     <Screen
-      title="Sessions"
-      left={<IconButton label="Camera" icon={Camera} onPress={() => router.dismissTo('/')} />}
-      right={<IconButton label="Account" icon={User} onPress={() => router.push('/account')} />}>
+      title={showsAll ? 'All sessions' : 'Sessions'}
+      left={
+        showsAll ? (
+          <IconButton label="Back to Sessions" icon={ChevronDown} onPress={() => spreadTo(0, 0)} />
+        ) : (
+          <IconButton label="Camera" icon={Camera} onPress={() => router.dismissTo('/')} />
+        )
+      }
+      right={
+        showsAll ? (
+          <IconButton label="New session" icon={Plus} onPress={newSession} />
+        ) : (
+          <IconButton label="Account" icon={User} onPress={() => router.push('/account')} />
+        )
+      }>
       {sessions.length === 0 ? (
         <View style={styles.none}>
           <ThemedText type="subtitle" style={styles.centered}>
@@ -73,14 +102,28 @@ export function SessionsScreen() {
             data={rowsOf(clips ?? [], fontScale > 1.5)}
             keyExtractor={(row) => row[0].item.id}
             contentContainerStyle={styles.list}
+            // The cards spread out over the clips below them.
+            ListHeaderComponentStyle={styles.above}
+            scrollEnabled={!showsAll}
+            importantForAccessibility={showsAll ? 'no-hide-descendants' : 'auto'}
+            accessibilityElementsHidden={showsAll}
+            scrollEventThrottle={16}
+            onScroll={({ nativeEvent }) => scrolled.set(nativeEvent.contentOffset.y)}
             ListHeaderComponent={
               <View style={styles.header}>
                 <View style={styles.heading}>
                   <Heading title="Sessions" detail={`${count(sessions.length, 'session')} · ${fileSize(bytes)}`} />
                   <Button small look="second" icon={Plus} label="New" onPress={newSession} />
-                  <Button small look="second" label="All" onPress={() => router.push('/sessions/all')} />
+                  <Button small look="second" label="All" onPress={() => spreadTo(1, 0)} />
                 </View>
-                <Covers sessions={sessions.slice(0, MOST_COVERS)} at={cover} onMove={setCover} />
+                <Pile
+                  sessions={sessions.slice(0, MOST_COVERS)}
+                  front={cover}
+                  onFront={setCover}
+                  onLetGo={spreadTo}
+                  onLayout={({ nativeEvent }) => pileTop.set(nativeEvent.layout.y)}
+                  {...{ spread, gridTop }}
+                />
                 <Card>
                   <CardRow
                     icon={Sparkles}
@@ -124,8 +167,9 @@ export function SessionsScreen() {
           {selection.chosen.length > 0 ? (
             <SelectionBar chosen={selection.chosen} onChoose={selection.choose} />
           ) : (
-            total > 0 && <FilterBar filter={filter} onChange={setFilter} />
+            total > 0 && <FilterBar filter={filter} onChange={setFilter} spread={spread} />
           )}
+          {showsAll && <SessionGrid sessions={sessions} spread={spread} onLetGo={spreadTo} />}
         </>
       )}
     </Screen>
@@ -145,82 +189,13 @@ function Heading({ title, detail }: { title: string; detail: string }) {
   );
 }
 
-type CoversProps = { sessions: SessionSummary[]; at: number; onMove: (at: number) => void };
+type FilterBarProps = { filter: Filter; onChange: (filter: Filter) => void; spread: SharedValue<number> };
 
-/** The newest session in front, the next ones behind it. Swipe to move between them. */
-function Covers({ sessions, at, onMove }: CoversProps) {
-  const router = useRouter();
+function FilterBar({ filter, onChange, spread }: FilterBarProps) {
   const theme = useTheme();
-  const hour24 = useHour24();
-  const width = useWindowDimensions().width - 2 * Spacing.three;
-  const behind = sessions.slice(at + 1, at + 3);
+  const away = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - spread.get() * 3) }));
   return (
-    <View>
-      <View style={styles.stack}>
-        {behind
-          .map((session, index) => (
-            <View
-              key={session.id}
-              style={[
-                styles.behind,
-                { left: 24 * (index + 1), right: 24 * (index + 1), bottom: 12 * (1 - index), opacity: 1 - 0.3 * index },
-                { backgroundColor: theme.backgroundSelected },
-              ]}>
-              {session.cover && <Still clip={session.cover} />}
-            </View>
-          ))
-          .reverse()}
-        <FlatList
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          data={sessions}
-          keyExtractor={(session) => session.id}
-          style={styles.front}
-          onMomentumScrollEnd={({ nativeEvent }) => onMove(Math.round(nativeEvent.contentOffset.x / width))}
-          renderItem={({ item, index }) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${sessionTitle(item)}, ${count(item.clips, 'clip')}. ${index + 1} of ${sessions.length}`}
-              onPress={() => router.push(`/sessions/${item.id}`)}
-              style={[styles.cover, { width, backgroundColor: theme.backgroundSelected }]}>
-              {item.cover && <Still clip={item.cover} />}
-              <View style={styles.coverWords}>
-                <Shade />
-                <ThemedText type="subtitle" numberOfLines={2} maxFontSizeMultiplier={1.4} style={styles.onVideo}>
-                  {sessionTitle(item)}
-                </ThemedText>
-                <ThemedText type="small" style={styles.onVideo}>
-                  {[
-                    ...(item.name ? [longDate(item.date)] : []),
-                    timeOfDay(item.date, hour24),
-                    ...(item.clips > 0 ? [videoLength(item.lengthMs), fileSize(item.bytes)] : []),
-                    count(item.clips, 'clip'),
-                  ].join(' · ')}
-                </ThemedText>
-              </View>
-            </Pressable>
-          )}
-        />
-      </View>
-      {sessions.length > 1 && (
-        <View style={styles.dots} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          {sessions.map(({ id }, index) => (
-            <View
-              key={id}
-              style={[styles.dot, index === at && styles.dotOn, { backgroundColor: index === at ? theme.text : theme.border }]}
-            />
-          ))}
-        </View>
-      )}
-    </View>
-  );
-}
-
-function FilterBar({ filter, onChange }: { filter: Filter; onChange: (filter: Filter) => void }) {
-  const theme = useTheme();
-  return (
-    <ThemedView type="backgroundElement" style={styles.filters} accessibilityRole="tablist">
+    <Animated.View style={[styles.filters, { backgroundColor: theme.backgroundElement }, away]} accessibilityRole="tablist">
       {(Object.keys(FILTERS) as Filter[]).map((name) => (
         <Pressable
           key={name}
@@ -233,7 +208,7 @@ function FilterBar({ filter, onChange }: { filter: Filter; onChange: (filter: Fi
           </ThemedText>
         </Pressable>
       ))}
-    </ThemedView>
+    </Animated.View>
   );
 }
 
@@ -244,15 +219,7 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1, flexShrink: 1 },
   none: { flex: 1, justifyContent: 'center', padding: Spacing.four, gap: Spacing.three },
   centered: { textAlign: 'center' },
-  stack: { height: 264 },
-  front: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 24, borderRadius: Radius.camera },
-  behind: { position: 'absolute', top: 40, borderRadius: Radius.camera, overflow: 'hidden' },
-  cover: { height: 240, borderRadius: Radius.camera, overflow: 'hidden', justifyContent: 'flex-end' },
-  coverWords: { padding: Spacing.three, paddingTop: Spacing.five },
-  onVideo: { color: OnVideo.text },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, paddingTop: Spacing.two },
-  dot: { width: 7, height: 7, borderRadius: Radius.full },
-  dotOn: { width: 24 },
+  above: { zIndex: 1 },
   filters: {
     position: 'absolute',
     alignSelf: 'center',

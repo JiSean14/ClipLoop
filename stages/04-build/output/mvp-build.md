@@ -407,3 +407,15 @@ Built and tested without any account. The test apps have no server address, so f
 New words for `ux-designer` and the user to approve: Sign in, "Get more minutes", the notices about minutes, and the deletion questions.
 
 **Review, 26 December 2026.** `code-reviewer` found 11 points, 5 of them serious: a busy sign-in server or a slow phone clock could sign people out or lose a guest's bought minutes, a deletion could be called done when it was not, and an answer that stopped halfway or one failed read of secure storage blocked the account until a restart. All 11 are fixed, each with a test or, for the Google page, a check of the answer. When the answer to a deletion is lost, the app now says that the sign-in ended instead of claiming that the account is gone. The reviewer has not looked at the fixes.
+
+## Flipping through sessions, 26 December 2026
+
+Chosen by the user from an interactive concept. It replaces two things in the design: the cover cards on Sessions, and the plain list behind "All".
+
+- **Deck.** The front card follows the finger, tilts and leaves at the left while the next one grows into its place. It goes round without an end, both ways. With two to four sessions the pile repeats them, so it always looks full.
+- **Grid.** Swiping up on the cards, or "All", spreads the pile out into a grid of every session, each with its pencil. Pulling down, the arrow or Android's Back closes it. The separate screen `/sessions/all` is gone; moving clips still uses the plain list.
+- **Scrolling.** A swipe up on the cards opens the grid, so the page itself scrolls from anywhere below them.
+- **Reduced motion.** With the phone's setting for it, the cards change at once. A screen reader gets "Next session" and "Previous session" on the front card.
+- **Fixed with it.** Bars that float at the bottom of a screen, such as Week, Month and All, lay partly under Android's buttons. They now stay above them on every screen.
+
+Where the cards lie is worked out in `src/library/pile-places.ts`, with tests. Not yet tried on a phone: how smooth it is there.

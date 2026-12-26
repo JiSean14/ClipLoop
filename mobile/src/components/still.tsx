@@ -5,10 +5,15 @@ import { StyleSheet, type StyleProp, type ImageStyle } from 'react-native';
 import { stillOf } from '@/data/clip-files';
 import type { Clip } from '@/data/library';
 
-type Props = { clip: Pick<Clip, 'id' | 'fileName' | 'turns'>; style?: StyleProp<ImageStyle> };
+type Props = {
+  clip: Pick<Clip, 'id' | 'fileName' | 'turns'>;
+  /** Its size changes in an animation, so Android must not load it again for each size. */
+  resizes?: boolean;
+  style?: StyleProp<ImageStyle>;
+};
 
 /** A clip's picture. Shows nothing until it is ready, so the tile behind it is the loading state. */
-export function Still({ clip: { id, fileName, turns }, style }: Props) {
+export function Still({ clip: { id, fileName, turns }, resizes = false, style }: Props) {
   const [found, setFound] = useState<{ key: string; uri: string }>();
   const key = `${id}-${turns}`;
   useEffect(() => {
@@ -27,6 +32,7 @@ export function Still({ clip: { id, fileName, turns }, style }: Props) {
     <Image
       source={found.uri}
       contentFit="cover"
+      allowDownscaling={!resizes}
       accessible={false}
       transition={150}
       style={[StyleSheet.absoluteFill, style]}

@@ -189,3 +189,14 @@ test('a typed name is kept when going Back', async () => {
   await press('Back');
   expect((await allSessions(mockDb)).map(({ name }) => name)).toContain('Evening flow');
 });
+
+test('"All" spreads every session out, and the arrow or Back closes it again', async () => {
+  await open('/sessions');
+  await press('All');
+  expect(screen.getByText('All sessions')).toBeTruthy();
+  expect(screen.queryByLabelText('Camera')).toBeNull();
+  for (const { name } of await allSessions(mockDb)) if (name) expect(screen.getByLabelText(`Edit ${name}`)).toBeTruthy();
+  await press('Back to Sessions');
+  expect(screen.queryByText('All sessions')).toBeNull();
+  expect(screen.getByLabelText('Camera')).toBeTruthy();
+});

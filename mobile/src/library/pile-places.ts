@@ -29,6 +29,12 @@ export function depthOf(card: number, at: number, cards: number): number {
   return depth > cards - 1 ? depth - cards : depth;
 }
 
+/** Whether this card goes to the grid. Exactly one card of each session does. */
+export function isTile(depth: number, sessions: number, cards: number): boolean {
+  'worklet';
+  return wrap(Math.floor(depth + 0.5), cards) < sessions;
+}
+
 export function placeInPile(depth: number, width: number) {
   'worklet';
   if (depth < 0) {

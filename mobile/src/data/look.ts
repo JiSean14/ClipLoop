@@ -1,0 +1,29 @@
+import Storage from 'expo-sqlite/kv-store';
+import { Appearance } from 'react-native';
+
+/** Automatic follows the phone. */
+export const LOOKS = ['auto', 'light', 'dark'] as const;
+export type Look = (typeof LOOKS)[number];
+
+const KEY = 'look';
+
+/** Read at once, not in the background, so the app never opens in the wrong colors first. */
+export function savedLook(): Look {
+  try {
+    const saved = Storage.getItemSync(KEY);
+    return LOOKS.find((look) => look === saved) ?? 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+export function chooseLook(look: Look) {
+  Appearance.setColorScheme(look);
+  Storage.setItem(KEY, look).catch(() => {}); // Only the memory of the choice is lost.
+}
+
+/** Before the first screen. */
+export function applySavedLook() {
+  const look = savedLook();
+  if (look !== 'auto') Appearance.setColorScheme(look);
+}

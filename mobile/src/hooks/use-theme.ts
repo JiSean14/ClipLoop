@@ -1,7 +1,9 @@
 import { useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { AroundPicture, Colors } from '@/constants/theme';
 
-export function useTheme() {
-  return Colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
-}
+const useMode = () => (useColorScheme() === 'dark' ? 'dark' : 'light');
+
+export const useTheme = () => Colors[useMode()];
+
+export const useAroundPicture = () => AroundPicture[useMode()];

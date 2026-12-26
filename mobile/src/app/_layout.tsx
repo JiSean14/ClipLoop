@@ -7,7 +7,10 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ProblemScreen } from '@/components/problem-screen';
 import { recover } from '@/data/clip-files';
 import { DATABASE_NAME, openForUse, type Database } from '@/data/database';
+import { applySavedLook } from '@/data/look';
 import { useTheme } from '@/hooks/use-theme';
+
+applySavedLook();
 
 async function open(db: Database) {
   await openForUse(db);

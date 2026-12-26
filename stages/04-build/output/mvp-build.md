@@ -312,3 +312,12 @@ New words for `ux-designer` to check: "Clip 3 was not recorded.", "2 missed", "T
 `code-reviewer` then found 4 medium and 4 low problems in these fixes, all fixed since: most clips being blurry hid that they were, the "stopped answering" message stayed after the camera recovered, the count of missed clips was lost when the app closed, and a long wait ended by a call was not counted. The last fixes were not reviewed again.
 
 **Colors of an edited reel are not proven on a real phone.** On the virtual phone they shift a little: a green of 48,186,102 became 60,210,102. That is exactly what happens when HD color (BT.709) is read as the older standard (BT.601). Android does that reading, not the app, and the virtual phone's graphics are the likely cause. To check on the Honor: make a reel with one clip trimmed, save the reel and that clip, and compare the two files. Reels of whole clips are copied, so their colors cannot change.
+
+## Fit and colors of the camera screen, 26 December 2026
+
+Asked by the user after trying it on the Honor X9d. Both came as quick updates.
+
+- **Fit.** Each row of controls lies wholly on the picture or wholly beside it. `camera/layout.ts` decides which, and its tests try five screen sizes. The picture never gets smaller for it.
+- **Beige.** Around the picture it is the app's beige in light mode and black in dark mode. The user approved a concept image first. The screen between clips stays pure black in both, to save battery.
+- **Light or dark.** Settings on the camera screen has Automatic (follows the phone), Light and Dark. New words for `ux-designer`: "Light or dark", "Automatic", "Follows your phone.". The panel is now called "Settings".
+- **Known gap.** If the choice differs from the phone's own mode, Android's back and home buttons keep the phone's color until the next full build adds a small native part.

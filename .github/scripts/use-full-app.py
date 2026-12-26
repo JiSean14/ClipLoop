@@ -100,7 +100,7 @@ def main():
     wait('^Sessions$', 60)
     time.sleep(3)
     show('Record setup')
-    tap('^Session settings$')
+    tap('^Settings$')
     wait('^Close settings$')
     time.sleep(1)
     show('Settings')
@@ -108,6 +108,17 @@ def main():
     tap('^Session, ', at=0.05) # An hour of these does not fit on the virtual phone.
     if any(words == '1080p' for words, *_ in nodes()):
         tap('^1080p$', last=True)
+    for look in ('Dark', 'Light'):
+        adb('shell', 'input', 'swipe', '540', '1900', '540', '900', '300')
+        time.sleep(1)
+        tap(f'^{look}$', last=True)
+        time.sleep(2)
+        show(f'{look} settings')
+        tap('^Close settings$', last=True)
+        time.sleep(2)
+        show(f'{look} camera')
+        tap('^Settings$')
+        wait('^Close settings$')
     show('Settings changed')
     wait('^One clip every, 30 sec', 10)
     tap('^Close settings$', last=True)

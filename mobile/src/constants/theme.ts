@@ -52,6 +52,18 @@ export const OnVideo = {
   onRecord: Colors.dark.onRecord,
 } as const;
 
+/** Around the camera picture: the app's beige in light mode, black in dark mode. */
+export const AroundPicture = {
+  light: {
+    fill: Colors.light.background,
+    ink: Colors.light.text,
+    line: Colors.light.border,
+    marker: Colors.light.marker,
+    record: Colors.light.record,
+  },
+  dark: { fill: DIMMED, ink: OnVideo.text, line: OnVideo.mark, marker: OnVideo.marker, record: OnVideo.record },
+} as const;
+
 /** Keeps words and thin lines readable straight on the picture, without a dark area behind them. */
 export const OUTLINE = {
   words: { textShadowColor: '#000000', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },

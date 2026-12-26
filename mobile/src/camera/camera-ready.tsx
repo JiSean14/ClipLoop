@@ -35,11 +35,12 @@ import { DIMMED, OnVideo, OUTLINE, Radius, Spacing, TouchTarget } from '@/consta
 import { recentClips, type SessionSummary } from '@/data/library';
 import { saveSetup } from '@/data/setup';
 import { useLibrary } from '@/data/use-library';
+import { useAroundPicture } from '@/hooks/use-theme';
 import { bestMatch } from '@/recording/quality';
 import { bytesNeeded, SPARE_BYTES, type Snapshot } from '@/recording/runner';
 import { change, expected, planOf, type Setup } from '@/recording/setup';
 import { ActiveSession, type ScreenWish } from './active-session';
-import { FIRST_PLACES, placesIn, SIDE, topIsOnPicture } from './layout';
+import { FIRST_PLACES, placesIn, SIDE, topIsOnPicture, trayIsOnPicture } from './layout';
 import { beginRun, camera as cameraState, finishRun, type Run } from './run';
 import { setupNotice, summary } from './setup-notice';
 import { SetupPanel } from './setup-panel';
@@ -129,7 +130,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
     return allowed;
   };
 
-  const start = async () => {
+  const startSession = async () => {
     if (starting.current || active) return;
     // The first tap only asks. The person then sees the picture before starting.
     if (!camera.hasPermission) {
@@ -183,12 +184,16 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const hasLight = device?.hasTorch === true && camera.hasPermission;
   const totals = summary(expected(setup, quality.bytesPerSecond), setup.sessionMinutes === null);
   const covers = topIsOnPicture(places);
+  const around = useAroundPicture();
+  const start = trayIsOnPicture(places)
+    ? { ring: OnVideo.text, dot: OnVideo.record, bar: OnVideo.mark, outline: OUTLINE.shape }
+    : { ring: around.ink, dot: around.record, bar: around.line, outline: null };
   const showCamera = camera.hasPermission && device !== undefined;
 
   return (
     <GestureDetector gesture={pinch}>
-      <View style={[styles.fill, styles.black]}>
-        {focused && <StatusBar style="light" hidden={dimmed} />}
+      <View style={[styles.fill, dimmed ? styles.black : { backgroundColor: around.fill }]}>
+        {focused && <StatusBar style={dimmed ? 'light' : 'auto'} hidden={dimmed} />}
         {/* A screen reader must not reach what lies behind the open settings. */}
         <SafeAreaView style={styles.fill} importantForAccessibility={panel && !active ? 'no-hide-descendants' : 'auto'}>
           {/* Its own view: the safe area counts the phone's bars as part of itself. */}
@@ -268,7 +273,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                     )}
                     <Top
                       covers={covers}
-                      label="Session settings"
+                      label="Settings"
                       icon={SlidersHorizontal}
                       turn={turn}
                       onPress={() => setPanel(true)}
@@ -317,7 +322,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                       accessibilityLabel="All settings"
                       onPress={() => setPanel(true)}
                       style={styles.handle}>
-                      <View style={styles.bar} />
+                      <View style={[styles.bar, start.outline, { backgroundColor: start.bar }]} />
                     </Pressable>
                     <View style={styles.buttons}>
                       <Pressable
@@ -333,12 +338,14 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                         accessibilityLabel="Start session"
                         accessibilityState={{ disabled: !canStart }}
                         disabled={!canStart}
-                        onPress={() => void start()}
+                        onPress={() => void startSession()}
                         style={({ pressed }) => [
                           styles.start,
+                          start.outline,
+                          { borderColor: start.ring },
                           (pressed || !canStart) && styles.faded,
                         ]}>
-                        <View style={styles.dot} />
+                        <View style={[styles.dot, { backgroundColor: start.dot }]} />
                       </Pressable>
                       <IconButton
                         label="Flip camera"
@@ -404,7 +411,9 @@ function Grid() {
 type TopProps = Omit<Parameters<typeof IconButton>[0], 'fill' | 'ink'> & { covers: boolean };
 
 function Top({ covers, ...props }: TopProps) {
-  return <IconButton {...props} fill={covers ? OnVideo.button : OnVideo.clear} ink={props.on ? OnVideo.marker : OnVideo.text} />;
+  const around = useAroundPicture();
+  const { ink, marker } = covers ? { ink: OnVideo.text, marker: OnVideo.marker } : around;
+  return <IconButton {...props} fill={covers ? OnVideo.button : OnVideo.clear} ink={props.on ? marker : ink} />;
 }
 
 const styles = StyleSheet.create({
@@ -417,11 +426,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
   },
   switches: { flexDirection: 'row' },
-  picture: { overflow: 'hidden' },
+  // Black behind the camera, also before it is on.
+  picture: { overflow: 'hidden', backgroundColor: DIMMED },
   across: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: OnVideo.line },
   down: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: OnVideo.line },
   handle: { height: 20, alignItems: 'center', justifyContent: 'center' },
-  bar: { ...OUTLINE.shape, width: 32, height: 3, borderRadius: Radius.full, backgroundColor: OnVideo.mark },
+  bar: { width: 32, height: 3, borderRadius: Radius.full },
   buttons: {
     flex: 1,
     flexDirection: 'row',
@@ -439,15 +449,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   start: {
-    ...OUTLINE.shape,
     width: 68,
     height: 68,
     borderRadius: 24,
     borderWidth: 3,
-    borderColor: OnVideo.text,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dot: { width: 48, height: 48, borderRadius: 15, backgroundColor: OnVideo.record },
+  dot: { width: 48, height: 48, borderRadius: 15 },
   faded: { opacity: 0.4 },
 });

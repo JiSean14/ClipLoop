@@ -38,4 +38,7 @@ export type Places = ReturnType<typeof placesIn>;
 /** Before the screen is measured, and close to right for most phones. */
 export const FIRST_PLACES = placesIn({ width: 360, height: 712 });
 
+/** Off the picture, the controls take the colors of what is around it. */
+export const trayIsOnPicture = ({ tray }: Places) => tray.marginBottom > 0;
+
 export const topIsOnPicture = ({ picture }: Places) => picture.top < TOP;

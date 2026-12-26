@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Upright } from '@/components/upright';
 import { OnVideo, OUTLINE, Radius, Spacing } from '@/constants/theme';
 import { clock, count } from '@/format';
+import { useAroundPicture } from '@/hooks/use-theme';
 import type { Turn } from '@/modules/video-tools';
 import type { Snapshot } from '@/recording/runner';
 import type { PauseReason } from '@/recording/session';
@@ -125,7 +126,11 @@ export function Countdown({ snapshot, turn, locked, zoom }: CountdownProps) {
 }
 
 /** One mark for each clip. The status says the same in words. */
-export function Marks({ snapshot, turn }: { snapshot: Snapshot; turn: Turn }) {
+type MarksProps = { snapshot: Snapshot; turn: Turn; onPicture: boolean };
+
+export function Marks({ snapshot, turn, onPicture }: MarksProps) {
+  const around = useAroundPicture();
+  const colors = onPicture ? { record: OnVideo.record, marker: OnVideo.marker, line: OnVideo.mark } : around;
   const { totalClips, phase } = snapshot.session;
   // Sideways, the buttons need the room.
   if (!Number.isFinite(totalClips) || totalClips > MOST_MARKS || snapshot.dimmed || turn % 180 !== 0) return null;
@@ -135,11 +140,11 @@ export function Marks({ snapshot, turn }: { snapshot: Snapshot; turn: Turn }) {
       {Array.from({ length: totalClips }, (_, index) => {
         const now = phase.kind === 'recording' && index + 1 === at;
         const lost = snapshot.missed.includes(index + 1);
-        const color = now ? OnVideo.record : index + 1 < at && !lost ? OnVideo.marker : OnVideo.mark;
+        const color = now ? colors.record : index + 1 < at && !lost ? colors.marker : colors.line;
         return (
           <View
             key={index}
-            style={[styles.mark, OUTLINE.shape, now && styles.markNow, lost && styles.markLost, { backgroundColor: color }]}
+            style={[styles.mark, onPicture && OUTLINE.shape, now && styles.markNow, lost && styles.markLost, { backgroundColor: color }]}
           />
         );
       })}
@@ -150,13 +155,14 @@ export function Marks({ snapshot, turn }: { snapshot: Snapshot; turn: Turn }) {
 type ControlsProps = {
   snapshot: Snapshot;
   turn: Turn;
+  onPicture: boolean;
   onPause: () => void;
   onResume: () => void;
   onStop: () => void;
   onLock: () => void;
 };
 
-export function Controls({ snapshot, turn, onPause, onResume, onStop, onLock }: ControlsProps) {
+export function Controls({ snapshot, turn, onPicture, onPause, onResume, onStop, onLock }: ControlsProps) {
   const { kind } = snapshot.session.phase;
   if (kind === 'finished') return null;
   const paused = kind === 'paused';
@@ -185,7 +191,7 @@ export function Controls({ snapshot, turn, onPause, onResume, onStop, onLock }: 
       )}
       <Button
         small
-        look={snapshot.dimmed ? 'glass' : 'bright'}
+        look={snapshot.dimmed ? 'glass' : onPicture ? 'bright' : 'strong'}
         icon={Square}
         label="Stop"
         onPress={onStop}

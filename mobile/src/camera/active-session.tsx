@@ -11,7 +11,7 @@ import { count } from '@/format';
 import type { Turn } from '@/modules/video-tools';
 import { LockCover } from '@/recording/lock-cover';
 import type { SessionRunner, Snapshot } from '@/recording/runner';
-import type { Places } from './layout';
+import { trayIsOnPicture, type Places } from './layout';
 import { Controls, Countdown, Marks, wordsFor } from './recording-view';
 
 const DIM_BRIGHTNESS = 0.02;
@@ -102,6 +102,7 @@ export function ActiveSession({ runner, turn, zoom, places, onScreen, onFinished
     };
   }, [dimmed]);
 
+  const onPicture = trayIsOnPicture(places);
   const { status } = wordsFor(snapshot);
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(status);
@@ -135,12 +136,13 @@ export function ActiveSession({ runner, turn, zoom, places, onScreen, onFinished
           <Countdown snapshot={snapshot} turn={turn} locked={locked} zoom={zoom} />
         </View>
         <View style={places.tray} pointerEvents="box-none">
-          <Marks snapshot={snapshot} turn={turn} />
+          <Marks snapshot={snapshot} turn={turn} onPicture={onPicture} />
           <View style={styles.fill} pointerEvents="box-none">
             {!locked && (
               <Controls
                 snapshot={snapshot}
                 turn={turn}
+                onPicture={onPicture}
                 onPause={() => runner.pause('user')}
                 onResume={runner.resume}
                 onStop={() => setAsking(true)}

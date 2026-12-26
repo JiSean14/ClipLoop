@@ -1,9 +1,11 @@
+import { NavigationBar } from 'expo-navigation-bar';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { AccountProvider } from '@/account/use-account';
 import { ProblemScreen } from '@/components/problem-screen';
 import { recover } from '@/data/clip-files';
 import { DATABASE_NAME, openForUse, type Database } from '@/data/database';
@@ -34,8 +36,11 @@ export default function RootLayout() {
       {/* Keeps the screen in the app's color while the database opens. */}
       <GestureHandlerRootView style={[styles.screen, { backgroundColor: theme.background }]}>
         <SQLiteProvider databaseName={DATABASE_NAME} onInit={open}>
-          <StatusBar style="auto" />
-          <Stack screenOptions={{ headerShown: false }} />
+          <AccountProvider>
+            <StatusBar style="auto" />
+            <NavigationBar style="auto" />
+            <Stack screenOptions={{ headerShown: false }} />
+          </AccountProvider>
         </SQLiteProvider>
       </GestureHandlerRootView>
     </ThemeProvider>

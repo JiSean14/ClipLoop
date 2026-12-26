@@ -1,12 +1,15 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
+import { ThemedText } from '@/components/themed-text';
 import { Radius, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
   label: string;
   icon: LucideIcon;
+  /** A few letters instead of the icon. */
+  text?: string;
   onPress: () => void;
   /** Set for a switch, such as the grid. */
   on?: boolean;
@@ -20,7 +23,8 @@ type Props = {
 };
 
 export function IconButton(props: Props) {
-  const { label, icon: Icon, onPress, on, disabled = false, fill, ink, turn = 0, style } = props;
+  const { label, icon: Icon, onPress, on, disabled = false, fill, ink, turn = 0, text, style } = props;
+  const upright = { transform: [{ rotate: `${turn}deg` }] };
   const theme = useTheme();
   return (
     <Pressable
@@ -35,7 +39,13 @@ export function IconButton(props: Props) {
         (pressed || disabled) && styles.faded,
         style,
       ]}>
-      <Icon size={22} color={ink ?? theme.text} style={{ transform: [{ rotate: `${turn}deg` }] }} />
+      {text === undefined ? (
+        <Icon size={22} color={ink ?? theme.text} style={upright} />
+      ) : (
+        <ThemedText type="small" numberOfLines={1} maxFontSizeMultiplier={1.1} style={[upright, { color: ink ?? theme.text }]}>
+          {text}
+        </ThemedText>
+      )}
     </Pressable>
   );
 }

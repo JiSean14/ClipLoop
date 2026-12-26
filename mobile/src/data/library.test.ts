@@ -9,10 +9,10 @@ const clip = (id: string, startedAt: number): library.NewClip => ({
 async function twoSessions() {
   const db = testDatabase();
   await openForUse(db);
-  await library.startRun(db, { runId: 'r1', sessionId: 's1', clipsExpected: 3, now: 1000 });
+  await library.startRun(db, { runId: 'r1', sessionId: 's1', clipsExpected: 3, now: 1000, payer: null });
   for (const n of [1, 2, 3]) await library.addClip(db, 'r1', clip(`a${n}`, n * 1000));
   await library.endRun(db, 'r1', 'complete', 9000);
-  await library.startRun(db, { runId: 'r2', sessionId: 's2', clipsExpected: null, now: 20_000 });
+  await library.startRun(db, { runId: 'r2', sessionId: 's2', clipsExpected: null, now: 20_000, payer: null });
   await library.addClip(db, 'r2', clip('b1', 20_000));
   await library.endRun(db, 'r2', 'stopped', 30_000);
   return db;
@@ -59,7 +59,7 @@ test('a chosen cover that moves away gives way to the first clip', async () => {
 
 test('after a crash the run is ended, its clips stay and the person is told once', async () => {
   const db = await twoSessions();
-  await library.startRun(db, { runId: 'r3', sessionId: 's3', clipsExpected: 12, now: 60_000 });
+  await library.startRun(db, { runId: 'r3', sessionId: 's3', clipsExpected: 12, now: 60_000, payer: null });
   await library.addClip(db, 'r3', clip('c1', 61_000));
   await library.endCrashedRuns(db);
   expect(await library.unseenEnd(db, 's3')).toMatchObject({ end_reason: 'crash', clips_saved: 1 });
@@ -70,7 +70,7 @@ test('after a crash the run is ended, its clips stay and the person is told once
 
 test('a recording without a single clip leaves no session behind', async () => {
   const db = await twoSessions();
-  await library.startRun(db, { runId: 'r3', sessionId: 's3', clipsExpected: 12, now: 60_000 });
+  await library.startRun(db, { runId: 'r3', sessionId: 's3', clipsExpected: 12, now: 60_000, payer: null });
   expect(await library.sessionById(db, 's3')).not.toBeNull();
   await library.endRun(db, 'r3', 'stopped', 61_000);
   expect(await library.sessionById(db, 's3')).toBeNull();
@@ -78,7 +78,7 @@ test('a recording without a single clip leaves no session behind', async () => {
 
 test('recording into a session adds to it', async () => {
   const db = await twoSessions();
-  await library.startRun(db, { runId: 'r3', sessionId: 's1', clipsExpected: 1, now: 60_000 });
+  await library.startRun(db, { runId: 'r3', sessionId: 's1', clipsExpected: 1, now: 60_000, payer: null });
   await library.addClip(db, 'r3', clip('c1', 61_000));
   expect(await names(db, 's1')).toEqual(['a1', 'a2', 'a3', 'c1']);
   expect(await library.allSessions(db)).toHaveLength(2);
@@ -103,7 +103,7 @@ test('a session emptied by deleting its clips stays, also after moving others', 
 
 test('missed clips survive a crash, and one that arrives after all is no longer missed', async () => {
   const db = await twoSessions();
-  await library.startRun(db, { runId: 'r3', sessionId: 's3', clipsExpected: 12, now: 60_000 });
+  await library.startRun(db, { runId: 'r3', sessionId: 's3', clipsExpected: 12, now: 60_000, payer: null });
   await library.addClip(db, 'r3', clip('c1', 61_000));
   await library.countMissed(db, 'r3', 2);
   await library.endCrashedRuns(db);

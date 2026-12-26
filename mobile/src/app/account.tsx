@@ -1,9 +1,13 @@
 import { useRouter } from 'expo-router';
 import { FileText, LifeBuoy, LogOut, RotateCcw, Shield, Trash2 } from 'lucide-react-native';
-import { ScrollView, StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, ScrollView, StyleSheet } from 'react-native';
 
 import { LookCard } from '@/account/look-card';
 import { notConnected } from '@/account/not-connected';
+import { wordOf } from '@/account/server';
+import { useAccount } from '@/account/use-account';
+import { balanceWords, troubleWords } from '@/account/words';
 import { Button } from '@/components/button';
 import { Card, CardRow } from '@/components/card';
 import { Screen } from '@/components/screen';
@@ -13,15 +17,65 @@ import { Spacing } from '@/constants/theme';
 
 export default function Account() {
   const router = useRouter();
+  const { account, state } = useAccount();
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => void account?.refresh(), [account]);
+
+  const { title, detail } =
+    account && state
+      ? balanceWords(state)
+      : { title: account ? ' ' : 'No limit', detail: account ? ' ' : 'Minutes are not counted in this test version.' };
+  const person = state?.person ?? null;
+  const canDelete = person !== null || state?.guestOnServer === true;
+
+  const askToSignOut = () =>
+    Alert.alert('Sign out?', 'Your clips stay on this phone. Your minutes are here again when you sign back in.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', onPress: () => void account?.signOut() },
+    ]);
+
+  const deleteNow = async () => {
+    setDeleting(true);
+    try {
+      await account?.deleteEverything();
+      Alert.alert(person ? 'Your account is deleted' : 'Your data is deleted', 'Your clips are still on this phone.');
+    } catch (error) {
+      Alert.alert('Not deleted yet', troubleWords(wordOf(error), 'Connect to the internet and try again.'));
+    } finally {
+      setDeleting(false);
+    }
+  };
+  const askToDelete = () =>
+    Alert.alert(
+      person ? 'Delete your account?' : 'Delete your data?',
+      `You'll lose ${person ? 'your remaining minutes' : 'any minutes you bought'}. Clips on this phone are not deleted.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => void deleteNow() },
+      ],
+    );
+
   return (
     <Screen title="Account">
       <ScrollView contentContainerStyle={styles.content}>
         <Card>
-          <ThemedText type="subtitle">No limit</ThemedText>
-          <ThemedText themeColor="textSecondary">Minutes are not counted in this test version.</ThemedText>
+          <ThemedText type="subtitle">{title}</ThemedText>
+          <ThemedText themeColor="textSecondary">{detail}</ThemedText>
           <Button look="second" label="Get minutes" onPress={() => router.push('/minutes')} />
         </Card>
-        <Button label="Sign in" onPress={() => router.push('/sign-in')} />
+        {state?.wasSignedOut && (
+          <ThemedText accessibilityLiveRegion="polite">
+            You&apos;ve been signed out. Sign in again to see your minutes.
+          </ThemedText>
+        )}
+        {person ? (
+          <ThemedText themeColor="textSecondary">
+            {person.email === null ? 'Signed in' : `Signed in as ${person.email}`}
+          </ThemedText>
+        ) : (
+          <Button label="Sign in" onPress={() => router.push('/sign-in')} />
+        )}
         <LookCard />
         <Card>
           <CardRow icon={RotateCcw} label="Restore purchases" onPress={notConnected} />
@@ -29,10 +83,16 @@ export default function Account() {
           <CardRow icon={Shield} label="Privacy policy" onPress={notConnected} />
           <CardRow icon={FileText} label="Terms" onPress={notConnected} />
         </Card>
-        <Card>
-          <CardRow icon={LogOut} label="Sign out" onPress={notConnected} />
-          <CardRow icon={Trash2} label="Delete account" onPress={notConnected} />
-        </Card>
+        {canDelete && (
+          <Card>
+            {person && <CardRow icon={LogOut} label="Sign out" onPress={askToSignOut} />}
+            <CardRow
+              icon={Trash2}
+              label={deleting ? 'Deleting…' : person ? 'Delete account' : 'Delete my data'}
+              onPress={() => !deleting && askToDelete()}
+            />
+          </Card>
+        )}
         <VersionCard />
       </ScrollView>
     </Screen>

@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import type { AccountState } from '@/account/account';
 import { CameraScreen } from '@/camera/camera-screen';
 import { camera as cameraState } from '@/camera/run';
 import type { Database } from '@/data/database';
@@ -16,6 +17,7 @@ import { loadSetup } from '@/data/setup';
 import { testDatabase } from '../../test-support/database';
 
 let mockDb: Database;
+const mockAccount: { account: unknown; state: Partial<AccountState> | null } = { account: null, state: null };
 const mockPhone = {
   allowed: true, microphone: true, answer: true, freeBytes: 90e9, battery: 0.8, call: 'none', held: 'up', openRecordings: 0, stopWorks: true,
 };
@@ -23,6 +25,7 @@ const mockCamera = jest.fn();
 const mockOutput = jest.fn();
 
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
+jest.mock('@/account/use-account', () => ({ useAccount: () => mockAccount }));
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: () => {} }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${Math.random().toString(36).slice(2)}` }));
 jest.mock('expo-brightness', () => ({
@@ -121,6 +124,7 @@ const open = async () => {
     'sessions/[id]/index': () => <Text>Session clips</Text>,
     account: () => <Text>Account screen</Text>,
     minutes: () => <Text>Minutes screen</Text>,
+    'sign-in': () => <Text>Sign in screen</Text>,
   });
   await wait(100);
 };
@@ -133,6 +137,7 @@ beforeEach(async () => {
     allowed: true, microphone: true, answer: true, freeBytes: 90e9, battery: 0.8, call: 'none', held: 'up', openRecordings: 0, stopWorks: true,
   });
   cameraState.stuck = false;
+  Object.assign(mockAccount, { account: null, state: null });
   mockDb = testDatabase();
   await openForUse(mockDb);
 });
@@ -391,4 +396,60 @@ test.each(['up', 'left', 'right', 'down'])('held %s, there is one bar that opens
   expect(screen.getAllByLabelText('All settings')).toHaveLength(1);
   await press('All settings');
   expect(screen.getByLabelText('Close settings')).toBeTruthy();
+});
+
+describe('with minutes that are counted', () => {
+  const refresh = jest.fn();
+  const mine = (secondsLeft: number, more: Partial<AccountState> = {}) =>
+    Object.assign(mockAccount, {
+      account: { refresh, payer: () => ({ owner: 'guest', unlimited: false }) },
+      state: {
+        balance: {
+          freeLeft: secondsLeft, extraLeft: 0, renewsAt: Date.UTC(2027, 0, 1), freeAllowance: 300, unlimitedUntil: null, willRenew: false,
+        },
+        unlimited: false,
+        shouldAskToSignIn: false,
+        ...more,
+      },
+    });
+
+  test('a session longer than what is left says so, still starts, and is written down as this person’s', async () => {
+    mine(61);
+    await open();
+    expect(screen.getByText('2 min')).toBeTruthy();
+    expect(screen.getByText('This session uses 3 min. You have 2 min left, and it will still finish.')).toBeTruthy();
+    await press('Start session');
+    await wait(30_000);
+    expect(await mockDb.getFirstAsync('SELECT owner, seconds_recorded, unlimited, sent_at FROM runs')).toEqual({
+      owner: 'guest', seconds_recorded: 15, unlimited: 0, sent_at: null,
+    });
+    await press('Stop');
+    await press('End session');
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  test('without minutes there is no Start, only the way to more', async () => {
+    mine(0);
+    await open();
+    expect(screen.getByText('No minutes left until January 1.')).toBeTruthy();
+    expect(screen.queryByLabelText('Start session')).toBeNull();
+    await press('Get more minutes');
+    expect(screen.getByText('Minutes screen')).toBeTruthy();
+  });
+
+  test('before the second session a guest is asked to sign in', async () => {
+    mine(200, { shouldAskToSignIn: true });
+    await open();
+    await press('Start session');
+    expect(screen.getByText('Sign in screen')).toBeTruthy();
+    expect(await mockDb.getAllAsync('SELECT * FROM runs')).toEqual([]);
+  });
+
+  test('unlimited shows no number and no warning', async () => {
+    mine(0, { unlimited: true });
+    await open();
+    expect(screen.getByLabelText('Unlimited minutes')).toBeTruthy();
+    expect(screen.queryByText(/You have/)).toBeNull();
+    expect(screen.getByLabelText('Start session')).toBeEnabled();
+  });
 });

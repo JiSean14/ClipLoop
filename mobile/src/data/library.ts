@@ -50,7 +50,7 @@ export const libraryVersion = {
 let lastWrite: Promise<unknown> = Promise.resolve();
 
 /** One at a time: a clip can be saved while the person is renaming, and transactions cannot overlap. */
-function write(db: Database, task: () => Promise<void>): Promise<void> {
+export function write(db: Database, task: () => Promise<void>): Promise<void> {
   const work = lastWrite.then(() => db.withTransactionAsync(task));
   lastWrite = work.catch(() => {});
   return work.then(() => {
@@ -67,15 +67,28 @@ type StartRun = {
   sessionId: string;
   clipsExpected: number | null;
   now: number;
+  /** Who pays with minutes. */
+  payer: Payer;
 };
 
-export const startRun = (db: Database, { runId, sessionId, clipsExpected, now }: StartRun) =>
+/** Nobody pays while the app has no server. */
+export type Payer = { owner: string; unlimited: boolean } | null;
+
+export const startRun = (db: Database, { runId, sessionId, clipsExpected, now, payer }: StartRun) =>
   write(db, async () => {
     await db.runAsync('INSERT OR IGNORE INTO sessions (id, created_at) VALUES (?, ?)', [sessionId, now]);
     await db.runAsync(
-      `INSERT INTO runs (id, session_id, owner, state, clips_expected, started_at)
-       VALUES (?, ?, 'guest', 'recording', ?, ?)`,
-      [runId, sessionId, clipsExpected, now],
+      `INSERT INTO runs (id, session_id, owner, state, clips_expected, started_at, unlimited, sent_at)
+       VALUES (?, ?, ?, 'recording', ?, ?, ?, ?)`,
+      [
+        runId,
+        sessionId,
+        payer?.owner ?? 'guest',
+        clipsExpected,
+        now,
+        Number(payer?.unlimited ?? true),
+        payer ? null : now,
+      ],
     );
   });
 

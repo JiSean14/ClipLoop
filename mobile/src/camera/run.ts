@@ -2,7 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import type { CameraVideoOutput } from 'react-native-vision-camera';
 
 import type { Database } from '@/data/database';
-import { endRun, startRun } from '@/data/library';
+import { endRun, startRun, type Payer } from '@/data/library';
 import type { Quality } from '@/recording/quality';
 import { SessionRunner } from '@/recording/runner';
 import { expected, planOf, type Setup } from '@/recording/setup';
@@ -31,11 +31,12 @@ export async function beginRun(
   quality: Quality,
   sound: boolean,
   into: string | null,
+  payer: Payer,
 ): Promise<Run> {
   const runId = randomUUID();
   const sessionId = into ?? randomUUID();
   const clipsExpected = setup.sessionMinutes === null ? null : expected(setup, 0).clips;
-  await startRun(db, { runId, sessionId, clipsExpected, now: Date.now() });
+  await startRun(db, { runId, sessionId, clipsExpected, now: Date.now(), payer });
   return { runId, sessionId, quality, sound, runner: new SessionRunner(appPhone(output, db, runId), planOf(setup), quality) };
 }
 

@@ -1,3 +1,4 @@
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -15,6 +16,7 @@ export function Question({ title, text, turn = 0, children }: Props) {
   return (
     <View style={styles.cover} accessibilityViewIsModal onStartShouldSetResponder={() => true}>
       <StatusBar style="light" />
+      <NavigationBar style="light" />
       <Upright turn={turn} style={styles.middle}>
         <ThemedView style={styles.card}>
           <ScrollView contentContainerStyle={styles.content}>

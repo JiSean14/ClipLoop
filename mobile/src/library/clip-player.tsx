@@ -1,4 +1,5 @@
 import { useEvent } from 'expo';
+import { NavigationBar } from 'expo-navigation-bar';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
@@ -83,6 +84,7 @@ export function ClipPlayer({ clip, place, previous, next, onDeleted }: Props) {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
+      <NavigationBar style="light" />
       <SafeAreaView style={styles.fill}>
         <View style={styles.top}>
           <Round label="Close" icon={X} onPress={() => router.back()} />

@@ -10,8 +10,7 @@ export type Database = Pick<
 
 /**
  * One entry for each version. Only add to the end: phones that already ran an entry never run it
- * again. Times are milliseconds since 1970. Tables for minutes come with that
- * piece.
+ * again. Times are milliseconds since 1970.
  */
 export const MIGRATIONS: readonly string[] = [
   `
@@ -87,6 +86,33 @@ export const MIGRATIONS: readonly string[] = [
 
   -- A named session stays, also without clips.
   UPDATE sessions SET made_by_user = 1 WHERE name IS NOT NULL;
+  `,
+  `
+  -- Free of minutes: a subscription covered it, or minutes were not counted yet.
+  ALTER TABLE runs ADD COLUMN unlimited INTEGER NOT NULL DEFAULT 0 CHECK (unlimited IN (0, 1));
+  -- No recording, but the one message to an account about what a guest used before signing in.
+  ALTER TABLE runs ADD COLUMN is_summary INTEGER NOT NULL DEFAULT 0 CHECK (is_summary IN (0, 1));
+  UPDATE runs SET unlimited = 1, sent_at = started_at;
+
+  -- What the server last said. The owner is an account's ID or 'guest'.
+  CREATE TABLE balance (
+    owner TEXT PRIMARY KEY NOT NULL,
+    last_balance TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  ) STRICT;
+
+  -- One row, made at the first opening after an install.
+  CREATE TABLE phone (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    -- Used on this phone in this month, but no longer in runs: before a reinstall, or by a deleted account.
+    month INTEGER NOT NULL,
+    guest_seconds INTEGER NOT NULL,
+    other_seconds INTEGER NOT NULL,
+    guest_free_seconds INTEGER NOT NULL DEFAULT 300,
+    -- The first message about a new guest, until the server has it.
+    guest_start TEXT,
+    goes_on_as_guest INTEGER NOT NULL DEFAULT 0 CHECK (goes_on_as_guest IN (0, 1))
+  ) STRICT;
   `,
 ];
 

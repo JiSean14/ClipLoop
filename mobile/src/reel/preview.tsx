@@ -1,3 +1,4 @@
+import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import { Pause, Play, SkipBack, SkipForward, X } from 'lucide-react-native';
 import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
@@ -37,6 +38,7 @@ export function Preview({ items, onSeen, onClose, onMake }: Props) {
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
+      <NavigationBar style="light" />
       <SafeAreaView style={styles.fill}>
         <View style={styles.top}>
           <Round label="Close the preview" icon={X} onPress={onClose} />

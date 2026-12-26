@@ -1,5 +1,6 @@
 import { usePowerState, BatteryState } from 'expo-battery';
 import { Paths } from 'expo-file-system';
+import { NavigationBar } from 'expo-navigation-bar';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
@@ -29,8 +30,11 @@ import {
   type CameraRef,
 } from 'react-native-vision-camera';
 
+import { useAccount } from '@/account/use-account';
+import { minutesOf, noneLeft, secondsLeft } from '@/account/words';
 import { IconButton } from '@/components/icon-button';
 import { Still } from '@/components/still';
+import { ThemedText } from '@/components/themed-text';
 import { DIMMED, OnVideo, OUTLINE, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { recentClips, type SessionSummary } from '@/data/library';
 import { saveSetup } from '@/data/setup';
@@ -97,6 +101,11 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const lens = useRef<CameraRef>(null);
   const { zoom, kept, pinch, normal, step, forget } = useZoom(device, lens, camera.hasPermission && !panel && !dimmed && !locked);
 
+  const { account, state: mine } = useAccount();
+  const left = mine && secondsLeft(mine);
+  const noMinutes = left === 0;
+  const totalExpected = expected(setup, quality.bytesPerSecond);
+
   const plan = planOf(setup);
   const notice = setupNotice({
     bytesNeeded: bytesNeeded(plan, [quality]) - SPARE_BYTES,
@@ -107,6 +116,9 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
     battery: power.batteryLevel,
     charging: power.batteryState === BatteryState.CHARGING || power.batteryState === BatteryState.FULL,
     cameraStuck,
+    secondsLeft: left,
+    videoSeconds: totalExpected.videoSeconds,
+    endless: setup.sessionMinutes === null,
   });
   const access: CameraAccess = camera.hasPermission
     ? 'allowed'
@@ -114,7 +126,8 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
       ? 'refused'
       : 'unasked';
   /** What stops the start comes first. */
-  const words = notice?.stopsStart ? notice.text : (message ?? notice?.text ?? null);
+  const none = noMinutes && mine?.balance ? noneLeft(mine.balance.renewsAt) : undefined;
+  const words = notice?.stopsStart ? notice.text : (message ?? none ?? notice?.text ?? null);
   const canStart = notice?.stopsStart !== true && access !== 'refused';
 
   const choose = (choice: Partial<Setup>) => {
@@ -138,6 +151,10 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
       await turnOn();
       return;
     }
+    if (mine?.shouldAskToSignIn) {
+      router.push('/sign-in');
+      return;
+    }
     starting.current = true;
     try {
       if (setup.sound && !microphone.hasPermission && microphone.canRequestPermission) {
@@ -147,7 +164,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
           return;
         }
       }
-      const run = await beginRun(db, output, setup, quality, sound, into?.id ?? null);
+      const run = await beginRun(db, output, setup, quality, sound, into?.id ?? null, account?.payer() ?? null);
       setMessage(null);
       setPanel(false);
       setActive(run);
@@ -173,11 +190,12 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
       );
     }
     await finishRun(db, active, reason);
+    void account?.refresh();
     onDone(savedClips > 0 ? active.sessionId : null);
   };
 
   const hasLight = device?.hasTorch === true && camera.hasPermission;
-  const totals = summary(expected(setup, quality.bytesPerSecond), setup.sessionMinutes === null);
+  const totals = summary(totalExpected, setup.sessionMinutes === null);
   const covers = topIsOnPicture(places);
   const around = useAroundPicture();
   const start = trayIsOnPicture(places)
@@ -189,6 +207,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
     <GestureDetector gesture={pinch}>
       <View style={[styles.fill, dimmed ? styles.black : { backgroundColor: around.fill }]}>
         {focused && <StatusBar style={dimmed ? 'light' : 'auto'} hidden={dimmed} />}
+        {focused && <NavigationBar style={dimmed ? 'light' : 'auto'} />}
         {/* A screen reader must not reach what lies behind the open settings. */}
         <SafeAreaView style={styles.fill} importantForAccessibility={panel && !active ? 'no-hide-descendants' : 'auto'}>
           {/* Its own view: the safe area counts the phone's bars as part of itself. */}
@@ -283,7 +302,14 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                       onPress={() => router.setParams({ into: undefined })}
                     />
                   ) : (
-                    <Top covers={covers} label="Minutes" icon={Timer} turn={turn} onPress={() => router.push('/minutes')} />
+                    <Top
+                      covers={covers}
+                      label={left === null ? 'Minutes' : left === Infinity ? 'Unlimited minutes' : `${minutesOf(left)} minutes left`}
+                      icon={Timer}
+                      text={left === null || left === Infinity ? undefined : `${minutesOf(left)} min`}
+                      turn={turn}
+                      onPress={() => router.push('/minutes')}
+                    />
                   )}
                 </>
               )}
@@ -321,6 +347,16 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                       <Images size={20} color={OnVideo.text} style={{ transform: [{ rotate: `${turn}deg` }] }} />
                       {newest && <Still clip={newest} style={{ transform: [{ rotate: `${turn}deg` }] }} />}
                     </Pressable>
+                    {noMinutes ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => router.push('/minutes')}
+                        style={({ pressed }) => [styles.more, { transform: [{ rotate: `${turn}deg` }] }, pressed && styles.faded]}>
+                        <ThemedText type="small" maxFontSizeMultiplier={1.2} style={styles.moreWords}>
+                          Get more minutes
+                        </ThemedText>
+                      </Pressable>
+                    ) : (
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Start session"
@@ -335,6 +371,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                       ]}>
                       <View style={[styles.dot, { backgroundColor: start.dot }]} />
                     </Pressable>
+                    )}
                     <IconButton
                       label="Flip camera"
                       icon={RefreshCw}
@@ -448,6 +485,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // As high as the start button, so nothing moves.
+  more: {
+    width: 96,
+    height: 68,
+    borderRadius: 24,
+    paddingHorizontal: Spacing.two,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: OnVideo.buttonOn,
+  },
+  moreWords: { textAlign: 'center', color: OnVideo.onButtonOn },
   dot: { width: 48, height: 48, borderRadius: 15 },
   faded: { opacity: 0.4 },
 });

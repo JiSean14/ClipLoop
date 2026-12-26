@@ -51,7 +51,7 @@ beforeEach(async () => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   db = testDatabase();
   await openForUse(db);
-  await library.startRun(db, { runId: 'run', sessionId: 's', clipsExpected: 3, now: 1000 });
+  await library.startRun(db, { runId: 'run', sessionId: 's', clipsExpected: 3, now: 1000, payer: null });
 });
 
 test('after a crash, finished clips are listed and the unfinished one is removed', async () => {

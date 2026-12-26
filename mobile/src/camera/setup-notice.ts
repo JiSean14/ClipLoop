@@ -1,3 +1,4 @@
+import { minutesOf } from '@/account/words';
 import { count, fileSize, videoLength } from '@/format';
 import { SPARE_BYTES } from '@/recording/runner';
 
@@ -10,6 +11,11 @@ type Facts = {
   battery: number;
   charging: boolean;
   cameraStuck: boolean;
+  /** Null while minutes are not counted or not known. */
+  secondsLeft: number | null;
+  /** For the whole session, or for an hour without an end. */
+  videoSeconds: number;
+  endless: boolean;
 };
 
 type Notice = { text: string; stopsStart: boolean };
@@ -28,6 +34,11 @@ export function setupNotice(facts: Facts): Notice | null {
       text: `Not enough space for this session. Free up ${fileSize(missing)} or choose fewer clips.`,
       stopsStart: true,
     };
+  }
+  const { secondsLeft, videoSeconds } = facts;
+  if (secondsLeft !== null && secondsLeft > 0 && videoSeconds > secondsLeft) {
+    const uses = `This session uses ${videoLength(videoSeconds * 1000)}${facts.endless ? ' an hour' : ''}.`;
+    return { text: `${uses} You have ${minutesOf(secondsLeft)} min left, and it will still finish.`, stopsStart: false };
   }
   if (facts.soundOn && !facts.soundAllowed) return { text: 'Clips will have no sound.', stopsStart: false };
   if (facts.battery >= 0 && facts.battery < 0.2 && !facts.charging) {

@@ -173,7 +173,7 @@ test('a full phone gets no half copy in its gallery', async () => {
 });
 
 test('clips the camera missed are told on the session', async () => {
-  await startRun(mockDb, { runId: 'r', sessionId: 'yoga', clipsExpected: 12, now: 1 });
+  await startRun(mockDb, { runId: 'r', sessionId: 'yoga', clipsExpected: 12, now: 1, payer: null });
   await endRun(mockDb, 'r', 'complete', 2);
   await countMissed(mockDb, 'r', 11);
   await open('/sessions/yoga');

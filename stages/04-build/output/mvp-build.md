@@ -369,3 +369,39 @@ Written and tested without any account. Nothing is online. Code: [`supabase/`](.
 **Reviews, 26 December 2026.** `code-reviewer` found 10 points and `security-reviewer` 13, some of them the same. The code is fixed for all of them, except what stands above under "Not proven yet" and "By hand". The reviewers have not looked at the fixes.
 
 New words for `ux-designer`: the code email, the warning email and the web page.
+
+## Piece 7: sign-in and minutes in the app, 26 December 2026
+
+Built and tested without any account. The test apps have no server address, so for now they say "No limit" and count nothing.
+
+**Built.** Email code, Google, "Continue without an account", sign out, delete account, minutes on the camera, "Get more minutes" at zero, balance on Account and Get minutes. Code: `mobile/src/account/` and `mobile/src/data/minutes.ts`.
+
+**To connect it:** set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY` (the public key) for the build. `clipterval://sign-in` must be allowed as a return address in Supabase.
+
+**Tested**
+
+- Rules, repeats, lost answers, offline, reinstall and deletion against a small stand-in server, also with every message's answer lost once.
+- The real screens in a browser against the real sign-in server (Supabase's own program), our own database and our own requests: email code, wrong code, Google's round with a stand-in for Google, zero minutes, server down, deletion.
+
+**New packages**
+
+| Package | Why |
+|---|---|
+| `@supabase/auth-js` | Only the sign-in part of Supabase's library |
+| `expo-secure-store` | Keeps the sign-in in the phone's secure storage |
+| `expo-web-browser` | Opens Google's page. The architecture asked for no extra package, but React Native alone cannot close that page or tell that it was closed |
+| `expo-navigation-bar` | Android's navigation buttons follow light and dark, also when chosen in the app |
+
+**Changes from the plan**
+
+- Apple sign-in is left out until the Apple membership exists: it would stop free installs on an iPhone. It must be added before the App Store.
+- The phone gives the sign-in library real random numbers (`crypto.ts`). Without them the library silently uses weak ones.
+
+**Known gaps**
+
+- Minutes used as a guest that the server never knew are sent as one session when signing in. They come off the account's free minutes first, then bought ones.
+- "10" and "5" free minutes in the words on Sign in are fixed. If the server's settings change, change them too.
+- Secure storage, Google's page and the return to the app have not run on a phone.
+- Purchases, packs, ads, support, privacy policy and terms still say "Not connected".
+
+New words for `ux-designer` and the user to approve: Sign in, "Get more minutes", the notices about minutes, and the deletion questions.

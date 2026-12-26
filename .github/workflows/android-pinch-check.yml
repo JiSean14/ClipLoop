@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['mobile/src/library/**', '.github/workflows/android-pinch-check.yml', '.github/scripts/pinch-clips.py', '.github/scripts/swap-bundle.sh', '.github/scripts/use-full-app.py']
+    paths: ['mobile/src/library/**', '.github/workflows/android-pinch-check.yml', '.github/scripts/pinch-clips.py', '.github/scripts/pinch-film.py', '.github/scripts/swap-bundle.sh', '.github/scripts/use-full-app.py']
 
 permissions:
   contents: read
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   pinch:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     env:
       APP_VARIANT: full
       OFFLINE: 1
@@ -43,3 +43,6 @@ jobs:
         run: .github/scripts/open-on-android.sh app-release.apk com.clipterval.preview 'One clip every'
       - name: Pinch the clips
         run: pip install --quiet --break-system-packages pillow && .github/scripts/pinch-clips.py pictures
+      - name: Film the pinches and look for blinks and jumps
+        if: success() || failure()
+        run: pip install --quiet --break-system-packages opencv-python-headless && .github/scripts/pinch-film.py

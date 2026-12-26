@@ -34,7 +34,7 @@ def touch_screen():
     return path, most
 
 
-def fingers(device, most, size, steps, name):
+def touch(device, most, size, steps):
     """Each step is a list of places, one for each finger that is down, or None for one that is not."""
     width, height = size
     down = [False, False]
@@ -58,17 +58,21 @@ def fingers(device, most, size, steps, name):
                 event(3, 0x35, int(place[0] * most / width))
                 event(3, 0x36, int(place[1] * most / height))
                 event(3, 0x3A, 50)
-            if any(down) and not getattr(fingers, 'key', False):
+            if any(down) and not getattr(touch, 'key', False):
                 event(1, 0x14A, 1)
-                fingers.key = True
-            if not any(down) and getattr(fingers, 'key', False):
+                touch.key = True
+            if not any(down) and getattr(touch, 'key', False):
                 event(1, 0x14A, 0)
-                fingers.key = False
+                touch.key = False
             event(0, 0, 0)
             pathlib.Path(folder, f'{number:03}').write_bytes(out)
         adb('shell', 'rm', '-rf', '/data/local/tmp/fingers')
         adb('push', folder, '/data/local/tmp/fingers')
     adb('shell', f'for f in /data/local/tmp/fingers/*; do cat $f > {device}; sleep 0.012; done')
+
+
+def fingers(device, most, size, steps, name):
+    touch(device, most, size, steps)
     time.sleep(2)
     if not adb('shell', 'pidof', app.APP).strip():
         fail(f'the app closed: {name}')
@@ -174,4 +178,5 @@ def main():
     print('\nPinching worked.')
 
 
-main()
+if __name__ == '__main__':
+    main()

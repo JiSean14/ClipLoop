@@ -16,8 +16,7 @@ import { Still } from '@/components/still';
 import { ThemedText } from '@/components/themed-text';
 import { OnVideo, Radius, Spacing } from '@/constants/theme';
 import type { SessionSummary } from '@/data/library';
-import { count, fileSize, longDate, timeOfDay, videoLength } from '@/format';
-import { useHour24 } from '@/hooks/use-hour24';
+import { count, fileSize, longDate, videoLength } from '@/format';
 import { useTheme } from '@/hooks/use-theme';
 import {
   cardsOf,
@@ -163,7 +162,6 @@ type CoverCardProps = {
 function CoverCard({ session, label, card, cards, all, isFront, at, spread, gridTop, width, columns, onFlip }: CoverCardProps) {
   const router = useRouter();
   const theme = useTheme();
-  const hour24 = useHour24();
   const narrow = tileWidth(width, columns);
 
   const place = useAnimatedStyle(() => {
@@ -220,7 +218,6 @@ function CoverCard({ session, label, card, cards, all, isFront, at, spread, grid
           <ThemedText type="small" style={styles.onVideo}>
             {[
               ...(session.name ? [longDate(session.date)] : []),
-              timeOfDay(session.date, hour24),
               ...(session.clips > 0 ? [videoLength(session.lengthMs), fileSize(session.bytes)] : []),
               count(session.clips, 'clip'),
             ].join(' · ')}

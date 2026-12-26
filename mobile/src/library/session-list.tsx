@@ -6,8 +6,7 @@ import { Still } from '@/components/still';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import type { SessionSummary } from '@/data/library';
-import { count, fileSize, longDate, timeOfDay } from '@/format';
-import { useHour24 } from '@/hooks/use-hour24';
+import { count, fileSize, longDate } from '@/format';
 import { useTheme } from '@/hooks/use-theme';
 import { sessionTitle } from './session-screen';
 
@@ -17,10 +16,8 @@ type Props = { session: SessionSummary; onPress: () => void; right?: ReactNode }
 export function SessionLine({ session, onPress, right }: Props) {
   const theme = useTheme();
   const { fontScale } = useWindowDimensions();
-  const time = timeOfDay(session.date, useHour24());
   const details = [
     ...(session.name ? [longDate(session.date)] : []),
-    time,
     count(session.clips, 'clip'),
     ...(session.clips > 0 ? [fileSize(session.bytes)] : []),
   ];

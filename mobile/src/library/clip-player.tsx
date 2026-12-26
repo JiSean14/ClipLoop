@@ -17,8 +17,7 @@ import { DIMMED, OnVideo, Spacing } from '@/constants/theme';
 import { removeClips } from '@/data/clip-actions';
 import { extraTurn, videoFile } from '@/data/clip-files';
 import { turnClips, type Clip } from '@/data/library';
-import { clock, timeOfDay } from '@/format';
-import { useHour24 } from '@/hooks/use-hour24';
+import { clock, longDate } from '@/format';
 
 const SWIPE = 60;
 
@@ -35,7 +34,6 @@ type Props = {
 export function ClipPlayer({ clip, place, previous, next, onDeleted }: Props) {
   const db = useSQLiteContext();
   const router = useRouter();
-  const time = timeOfDay(clip.startedAt, useHour24());
   const [busy, setBusy] = useState(false);
   const player = useVideoPlayer(videoFile(clip.fileName).uri, (made) => made.play());
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
@@ -90,7 +88,7 @@ export function ClipPlayer({ clip, place, previous, next, onDeleted }: Props) {
           <Round label="Close" icon={X} onPress={() => router.back()} />
           <View accessible style={styles.words}>
             <ThemedText type="strong" style={styles.onVideo}>
-              {time}
+              {longDate(clip.startedAt)}
             </ThemedText>
             <ThemedText type="small" style={styles.onVideo}>
               {`${clock(clip.lengthMs)} · ${place}`}

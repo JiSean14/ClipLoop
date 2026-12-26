@@ -16,8 +16,7 @@ import { OnVideo, Radius, Spacing } from '@/constants/theme';
 import { addFromPhone } from '@/data/clip-actions';
 import { clipsOf, markEndSeen, sessionById, unseenEnd, type SessionSummary } from '@/data/library';
 import { useLibrary } from '@/data/use-library';
-import { count, fileSize, longDate, timeOfDay } from '@/format';
-import { useHour24 } from '@/hooks/use-hour24';
+import { count, fileSize, longDate } from '@/format';
 import { useTheme } from '@/hooks/use-theme';
 import { ClipRow } from './clip-row';
 import { rowsOf } from './rows';
@@ -169,8 +168,7 @@ function endWords({ end_reason, clips_saved, clips_missed }: NonNullable<Awaited
 
 function Cover({ session }: { session: SessionSummary }) {
   const theme = useTheme();
-  const hour24 = useHour24();
-  const parts = [timeOfDay(session.date, hour24), count(session.clips, 'clip'), fileSize(session.bytes)];
+  const parts = [count(session.clips, 'clip'), fileSize(session.bytes)];
   if (session.name) parts.unshift(longDate(session.date));
   return (
     <View style={[styles.cover, { backgroundColor: theme.backgroundSelected }]}>

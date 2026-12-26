@@ -12,8 +12,7 @@ import { Still } from '@/components/still';
 import { ThemedText } from '@/components/themed-text';
 import { OnVideo, Radius, Spacing } from '@/constants/theme';
 import type { SessionSummary } from '@/data/library';
-import { count, fileSize, shortDate, timeOfDay } from '@/format';
-import { useHour24 } from '@/hooks/use-hour24';
+import { count, fileSize, shortDate } from '@/format';
 import { useTheme } from '@/hooks/use-theme';
 import { columnsFor, FIRST, PULL, TILE_GAP, TILE_HEIGHT, tileWidth } from './pile-places';
 import { sessionTitle } from './session-screen';
@@ -108,7 +107,6 @@ function Tile({ session, width, left }: { session: SessionSummary; width: number
 }
 
 export function TileWords({ session }: { session: SessionSummary }) {
-  const time = timeOfDay(session.date, useHour24());
   return (
     <View style={styles.words}>
       <Shade />
@@ -116,7 +114,7 @@ export function TileWords({ session }: { session: SessionSummary }) {
         {sessionTitle(session)}
       </ThemedText>
       <ThemedText type="small" numberOfLines={2} maxFontSizeMultiplier={1.4} style={styles.onVideo}>
-        {`${session.name ? `${shortDate(session.date)}, ` : ''}${time}\n${count(session.clips, 'clip')}${session.clips > 0 ? ` · ${fileSize(session.bytes)}` : ''}`}
+        {`${session.name ? `${shortDate(session.date)}\n` : ''}${count(session.clips, 'clip')}${session.clips > 0 ? ` · ${fileSize(session.bytes)}` : ''}`}
       </ThemedText>
     </View>
   );

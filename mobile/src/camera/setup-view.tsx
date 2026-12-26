@@ -1,15 +1,16 @@
 import { Camera as CameraIcon } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { Upright } from '@/components/upright';
-import { OnVideo, OUTLINE, Radius, Spacing } from '@/constants/theme';
+import { OnVideo, OUTLINE, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { shortTime } from '@/format';
 import type { Turn } from '@/modules/video-tools';
 import { GAP_SECONDS, type Setup } from '@/recording/setup';
 import { Ruler } from './ruler';
 import type { summary } from './setup-notice';
+import { zoomWords } from './use-zoom';
 
 export type CameraAccess = 'unasked' | 'refused' | 'allowed';
 
@@ -21,6 +22,9 @@ type Props = {
   words: ReturnType<typeof summary>;
   notice: string | null;
   access: CameraAccess;
+  zoom: number;
+  onNormalZoom: () => void;
+  onZoomStep: (closer: boolean) => void;
   onTurnOn: () => void;
   onOpenSettings: () => void;
   onChange: (choice: Partial<Setup>) => void;
@@ -51,6 +55,7 @@ export function SetupView(props: Props) {
               {shortTime(setup.gapSeconds)}
             </ThemedText>
           </View>
+          {access === 'allowed' && <Zoom {...props} />}
           <View accessible style={styles.summary}>
             <ThemedText type="strong" maxFontSizeMultiplier={1.6} style={styles.onVideo}>
               {words.clips}
@@ -84,6 +89,27 @@ function Into({ name }: { name: string }) {
   );
 }
 
+/** Shows how far the pinch has zoomed. A tap goes back to normal. */
+function Zoom({ zoom, onNormalZoom, onZoomStep }: Props) {
+  return (
+    <Pressable
+      accessibilityRole="adjustable"
+      accessibilityLabel="Zoom"
+      accessibilityHint="Double tap for the normal view"
+      accessibilityValue={{ text: zoomWords(zoom) }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
+      onAccessibilityAction={({ nativeEvent: { actionName } }) =>
+        actionName === 'activate' ? onNormalZoom() : onZoomStep(actionName === 'increment')
+      }
+      onPress={onNormalZoom}
+      style={styles.zoom}>
+      <ThemedText type="small" maxFontSizeMultiplier={1.2} style={styles.onVideo}>
+        {zoomWords(zoom)}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
 function AskForCamera({ access, onTurnOn, onOpenSettings }: Props) {
   const refused = access === 'refused';
   return (
@@ -110,6 +136,7 @@ function AskForCamera({ access, onTurnOn, onOpenSettings }: Props) {
 const styles = StyleSheet.create({
   view: { justifyContent: 'space-between' },
   ask: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.three },
+  zoom: { minWidth: TouchTarget.normal, height: TouchTarget.normal, alignItems: 'center', justifyContent: 'center' },
   into: { marginTop: Spacing.two, marginHorizontal: Spacing.three },
   lower: { paddingHorizontal: Spacing.three },
   onVideo: { ...OUTLINE.words, color: OnVideo.text, textAlign: 'center' },

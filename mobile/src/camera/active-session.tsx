@@ -29,17 +29,18 @@ const savedWords = (clips: number) =>
     ? 'No clips are saved yet.'
     : `Your ${count(clips, 'clip')} ${clips === 1 ? 'is' : 'are'} saved.`;
 
-export type ScreenWish = { cameraOn: boolean; dimmed: boolean };
+export type ScreenWish = { cameraOn: boolean; dimmed: boolean; locked: boolean };
 
 type Props = {
   runner: SessionRunner;
   turn: Turn;
+  zoom: number;
   onScreen: (screen: ScreenWish) => void;
   onFinished: (reason: string, snapshot: Snapshot) => void;
 };
 
 /** Everything over the camera while a session runs. */
-export function ActiveSession({ runner, turn, onScreen, onFinished }: Props) {
+export function ActiveSession({ runner, turn, zoom, onScreen, onFinished }: Props) {
   useKeepAwake();
   const snapshot = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
   const [lockOn, setLockOn] = useState(false);
@@ -63,8 +64,8 @@ export function ActiveSession({ runner, turn, onScreen, onFinished }: Props) {
 
   const tellScreen = useEffectEvent(onScreen);
   useEffect(() => {
-    tellScreen({ cameraOn, dimmed });
-  }, [cameraOn, dimmed]);
+    tellScreen({ cameraOn, dimmed, locked });
+  }, [cameraOn, dimmed, locked]);
 
   const finished = useEffectEvent(() => {
     if (reason) onFinished(reason, snapshot);
@@ -130,7 +131,7 @@ export function ActiveSession({ runner, turn, onScreen, onFinished }: Props) {
         importantForAccessibility={questionOpen ? 'no-hide-descendants' : 'auto'}>
         <View style={layout.top} pointerEvents="none" />
         <View style={layout.frame} pointerEvents="none">
-          <Countdown snapshot={snapshot} turn={turn} locked={locked} />
+          <Countdown snapshot={snapshot} turn={turn} locked={locked} zoom={zoom} />
         </View>
         <View style={layout.tray} pointerEvents="box-none">
           <Marks snapshot={snapshot} turn={turn} />

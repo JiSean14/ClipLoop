@@ -51,7 +51,7 @@ jest.mock('@/modules/video-tools', () => ({
 jest.mock('react-native-vision-camera', () => {
   const { useState } = jest.requireActual<typeof import('react')>('react');
   const device = {
-    hasTorch: true, supportsFPS: () => true,
+    hasTorch: true, supportsFPS: () => true, minZoom: 0.6, maxZoom: 8,
     getSupportedResolutions: () => [{ width: 3840, height: 2160 }],
   };
   const usePermission = (allowed: boolean) => {
@@ -362,4 +362,25 @@ test('the light stays on for the clips, rests with the camera, and goes off afte
   await press('End session');
   await wait(2_000);
   expect(last().torchMode).toBe('off');
+});
+
+test('zoom goes as far as the camera does, and comes back after the camera rests', async () => {
+  await open();
+  const last = () => mockCamera.mock.lastCall?.[0] as { zoom?: number; onStarted: () => void; onStopped: () => void };
+  const step = (actionName: string) =>
+    act(async () => fireEvent(screen.getByLabelText('Zoom'), 'accessibilityAction', { nativeEvent: { actionName } }));
+  expect(screen.getByText('1x')).toBeTruthy();
+  expect(last().zoom).toBeUndefined();
+  await step('increment');
+  expect(last().zoom).toBe(1.25);
+  await act(async () => last().onStopped());
+  expect(last().zoom).toBeUndefined();
+  await act(async () => last().onStarted());
+  expect(last().zoom).toBe(1.25);
+  await press('Zoom');
+  expect(last().zoom).toBe(1);
+  for (let index = 0; index < 4; index += 1) await step('decrement');
+  expect(screen.getByText('0.6x')).toBeTruthy();
+  await press('Flip camera');
+  expect(last().zoom).toBeUndefined();
 });

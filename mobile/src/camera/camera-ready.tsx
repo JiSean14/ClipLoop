@@ -26,6 +26,7 @@ import {
   useCameraPermission,
   useMicrophonePermission,
   useVideoOutput,
+  type CameraRef,
 } from 'react-native-vision-camera';
 
 import { IconButton } from '@/components/icon-button';
@@ -45,9 +46,10 @@ import { SetupPanel } from './setup-panel';
 import { SetupView, type CameraAccess } from './setup-view';
 import { useQualities } from './use-qualities';
 import { useTurn } from './use-turn';
+import { onlyASetting, useZoom } from './use-zoom';
 
 const CAMERA_PROBLEM = 'The camera had a problem. Close other apps that use it, then open Clipterval again.';
-const LIVE: ScreenWish = { cameraOn: true, dimmed: false };
+const LIVE: ScreenWish = { cameraOn: true, dimmed: false, locked: false };
 
 type Props = {
   saved: Setup;
@@ -78,7 +80,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [active, setActive] = useState<Run | null>(null);
   /** What the running session wants. */
-  const [{ cameraOn, dimmed }, setScreen] = useState(LIVE);
+  const [{ cameraOn, dimmed, locked }, setScreen] = useState(LIVE);
   const [cameraStuck, setCameraStuck] = useState(cameraState.stuck);
   const [room, setRoom] = useState<{ width: number; height: number } | null>(null);
   const starting = useRef(false);
@@ -89,6 +91,9 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const quality = active?.quality ?? bestMatch(setup.quality, qualities);
   const sound = active?.sound ?? (setup.sound && microphone.hasPermission);
   const output = useVideoOutput({ targetResolution: quality.size, enableAudio: sound });
+
+  const lens = useRef<CameraRef>(null);
+  const { zoom, kept, pinch, normal, step, forget } = useZoom(device, lens, camera.hasPermission && !panel && !dimmed && !locked);
 
   const plan = planOf(setup);
   const notice = setupNotice({
@@ -183,185 +188,195 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const showCamera = camera.hasPermission && device !== undefined;
 
   return (
-    <View style={[styles.fill, styles.black]}>
-      {focused && <StatusBar style="light" hidden={dimmed} />}
-      {/* A screen reader must not reach what lies behind the open settings. */}
-      <SafeAreaView style={styles.fill} importantForAccessibility={panel && !active ? 'no-hide-descendants' : 'auto'}>
-        <View
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-          onLayout={({ nativeEvent }) => {
-            const { width, height } = nativeEvent.layout;
-            setRoom({ width, height });
-          }}
-        />
-        <View pointerEvents="none" style={picture ? [styles.picture, picture] : StyleSheet.absoluteFill}>
-          {showCamera && (
-            <Camera
-              style={StyleSheet.absoluteFill}
-              resizeMode="contain"
-              device={device}
-              // Off when another screen covers this one or the app is left: it costs heat and battery.
-              isActive={active ? cameraOn : focused && inFront}
-              outputs={[output]}
-              constraints={[
-                { fps: quality.fps },
-                { videoStabilizationMode: quality.stabilise ? 'standard' : 'off' },
-              ]}
-              torchMode={hasLight && !resting && light !== null ? (light ? 'on' : 'off') : undefined}
-              onStarted={() => {
-                setResting(false);
-                setMessage((now) => (now === CAMERA_PROBLEM ? null : now));
-              }}
-              // In a session the light comes back with the camera, before the next clip.
-              onStopped={() => {
-                setResting(true);
-                if (!active) setLight(null);
-              }}
-              onError={(error) => {
-                console.warn('Camera problem', error);
-                setMessage(CAMERA_PROBLEM);
-              }}
-            />
-          )}
-          {showCamera && setup.grid && !dimmed && <Grid />}
-          {dimmed && <View style={[StyleSheet.absoluteFill, styles.black]} />}
-        </View>
+    <GestureDetector gesture={pinch}>
+      <View style={[styles.fill, styles.black]}>
+        {focused && <StatusBar style="light" hidden={dimmed} />}
+        {/* A screen reader must not reach what lies behind the open settings. */}
+        <SafeAreaView style={styles.fill} importantForAccessibility={panel && !active ? 'no-hide-descendants' : 'auto'}>
+          <View
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+            onLayout={({ nativeEvent }) => {
+              const { width, height } = nativeEvent.layout;
+              setRoom({ width, height });
+            }}
+          />
+          <View pointerEvents="none" style={picture ? [styles.picture, picture] : StyleSheet.absoluteFill}>
+            {showCamera && (
+              <Camera
+                ref={lens}
+                style={StyleSheet.absoluteFill}
+                resizeMode="contain"
+                device={device}
+                // Off when another screen covers this one or the app is left: it costs heat and battery.
+                isActive={active ? cameraOn : focused && inFront}
+                outputs={[output]}
+                constraints={[
+                  { fps: quality.fps },
+                  { videoStabilizationMode: quality.stabilise ? 'standard' : 'off' },
+                ]}
+                // Resting puts the camera back to normal, so it is told again when it runs.
+                zoom={resting || kept === null ? undefined : kept}
+                torchMode={hasLight && !resting && light !== null ? (light ? 'on' : 'off') : undefined}
+                onStarted={() => {
+                  setResting(false);
+                  setMessage((now) => (now === CAMERA_PROBLEM ? null : now));
+                }}
+                // In a session the light comes back with the camera, before the next clip.
+                onStopped={() => {
+                  setResting(true);
+                  if (!active) setLight(null);
+                }}
+                onError={(error) => {
+                  if (onlyASetting(error)) return;
+                  console.warn('Camera problem', error);
+                  setMessage(CAMERA_PROBLEM);
+                }}
+              />
+            )}
+            {showCamera && setup.grid && !dimmed && <Grid />}
+            {dimmed && <View style={[StyleSheet.absoluteFill, styles.black]} />}
+          </View>
 
-        <View style={[layout.top, styles.top]}>
-          {!active && (
-            <>
-              <Top covers={covers} label="Account" icon={User} turn={turn} onPress={() => router.push('/account')} />
-              <View style={styles.switches}>
-                <Top
-                  covers={covers}
-                  label="Sound"
-                  icon={setup.sound ? Mic : MicOff}
-                  on={setup.sound}
-                  turn={turn}
-                  onPress={() => choose({ sound: !setup.sound })}
-                />
-                <Top
-                  covers={covers}
-                  label="Grid"
-                  icon={Grid3x3}
-                  on={setup.grid}
-                  turn={turn}
-                  onPress={() => choose({ grid: !setup.grid })}
-                />
-                {hasLight && (
+          <View style={[layout.top, styles.top]}>
+            {!active && (
+              <>
+                <Top covers={covers} label="Account" icon={User} turn={turn} onPress={() => router.push('/account')} />
+                <View style={styles.switches}>
                   <Top
                     covers={covers}
-                    label="Light"
-                    icon={light ? Flashlight : FlashlightOff}
-                    on={light === true}
+                    label="Sound"
+                    icon={setup.sound ? Mic : MicOff}
+                    on={setup.sound}
                     turn={turn}
-                    onPress={() => setLight(!light)}
+                    onPress={() => choose({ sound: !setup.sound })}
                   />
-                )}
-                <Top
-                  covers={covers}
-                  label="Session settings"
-                  icon={SlidersHorizontal}
-                  turn={turn}
-                  onPress={() => setPanel(true)}
-                />
-              </View>
-              {into ? (
-                <Top
-                  covers={covers}
-                  label="Record a new session instead"
-                  icon={X}
-                  turn={turn}
-                  onPress={() => router.setParams({ into: undefined })}
-                />
-              ) : (
-                <Top covers={covers} label="Minutes" icon={Timer} turn={turn} onPress={() => router.push('/minutes')} />
-              )}
-            </>
-          )}
-        </View>
-
-        <View style={layout.frame} pointerEvents="box-none">
-          {!active && (
-            <SetupView
-              turn={turn}
-              setup={setup}
-              into={into && (into.name ?? 'Adding to a session')}
-              words={totals}
-              notice={words}
-              access={showCamera ? 'allowed' : access}
-              onTurnOn={() => void turnOn()}
-              onOpenSettings={() => void Linking.openSettings()}
-              onChange={choose}
-            />
-          )}
-        </View>
-
-        <View style={layout.tray}>
-          {!active && (
-            <GestureDetector gesture={pull}>
-              <View style={styles.fill}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="All settings"
-                  onPress={() => setPanel(true)}
-                  style={styles.handle}>
-                  <View style={styles.bar} />
-                </Pressable>
-                <View style={styles.buttons}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Sessions"
-                    onPress={() => router.push('/sessions')}
-                    style={styles.round}>
-                    <Images size={20} color={OnVideo.text} style={{ transform: [{ rotate: `${turn}deg` }] }} />
-                    {newest && <Still clip={newest} style={{ transform: [{ rotate: `${turn}deg` }] }} />}
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Start session"
-                    accessibilityState={{ disabled: !canStart }}
-                    disabled={!canStart}
-                    onPress={() => void start()}
-                    style={({ pressed }) => [
-                      styles.start,
-                      (pressed || !canStart) && styles.faded,
-                    ]}>
-                    <View style={styles.dot} />
-                  </Pressable>
-                  <IconButton
-                    label="Flip camera"
-                    icon={RefreshCw}
+                  <Top
+                    covers={covers}
+                    label="Grid"
+                    icon={Grid3x3}
+                    on={setup.grid}
                     turn={turn}
-                    fill={OnVideo.button}
-                    ink={OnVideo.text}
-                    onPress={() => {
-                      setLight(null);
-                      setSide(side === 'back' ? 'front' : 'back');
-                    }}
+                    onPress={() => choose({ grid: !setup.grid })}
+                  />
+                  {hasLight && (
+                    <Top
+                      covers={covers}
+                      label="Light"
+                      icon={light ? Flashlight : FlashlightOff}
+                      on={light === true}
+                      turn={turn}
+                      onPress={() => setLight(!light)}
+                    />
+                  )}
+                  <Top
+                    covers={covers}
+                    label="Session settings"
+                    icon={SlidersHorizontal}
+                    turn={turn}
+                    onPress={() => setPanel(true)}
                   />
                 </View>
-              </View>
-            </GestureDetector>
-          )}
-        </View>
-      </SafeAreaView>
+                {into ? (
+                  <Top
+                    covers={covers}
+                    label="Record a new session instead"
+                    icon={X}
+                    turn={turn}
+                    onPress={() => router.setParams({ into: undefined })}
+                  />
+                ) : (
+                  <Top covers={covers} label="Minutes" icon={Timer} turn={turn} onPress={() => router.push('/minutes')} />
+                )}
+              </>
+            )}
+          </View>
 
-      {active && (
-        <ActiveSession runner={active.runner} turn={turn} onScreen={setScreen} onFinished={(...end) => void finish(...end)} />
-      )}
-      {panel && !active && (
-        <SetupPanel
-          setup={setup}
-          quality={quality}
-          qualities={qualities}
-          turn={turn}
-          onChange={choose}
-          onClose={() => setPanel(false)}
-        />
-      )}
-    </View>
+          <View style={layout.frame} pointerEvents="box-none">
+            {!active && (
+              <SetupView
+                turn={turn}
+                setup={setup}
+                into={into && (into.name ?? 'Adding to a session')}
+                words={totals}
+                notice={words}
+                zoom={zoom}
+                onNormalZoom={normal}
+                onZoomStep={step}
+                access={showCamera ? 'allowed' : access}
+                onTurnOn={() => void turnOn()}
+                onOpenSettings={() => void Linking.openSettings()}
+                onChange={choose}
+              />
+            )}
+          </View>
+
+          <View style={layout.tray}>
+            {!active && (
+              <GestureDetector gesture={pull}>
+                <View style={styles.fill}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="All settings"
+                    onPress={() => setPanel(true)}
+                    style={styles.handle}>
+                    <View style={styles.bar} />
+                  </Pressable>
+                  <View style={styles.buttons}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Sessions"
+                      onPress={() => router.push('/sessions')}
+                      style={styles.round}>
+                      <Images size={20} color={OnVideo.text} style={{ transform: [{ rotate: `${turn}deg` }] }} />
+                      {newest && <Still clip={newest} style={{ transform: [{ rotate: `${turn}deg` }] }} />}
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Start session"
+                      accessibilityState={{ disabled: !canStart }}
+                      disabled={!canStart}
+                      onPress={() => void start()}
+                      style={({ pressed }) => [
+                        styles.start,
+                        (pressed || !canStart) && styles.faded,
+                      ]}>
+                      <View style={styles.dot} />
+                    </Pressable>
+                    <IconButton
+                      label="Flip camera"
+                      icon={RefreshCw}
+                      turn={turn}
+                      fill={OnVideo.button}
+                      ink={OnVideo.text}
+                      onPress={() => {
+                        setLight(null);
+                        forget();
+                        setSide(side === 'back' ? 'front' : 'back');
+                      }}
+                    />
+                  </View>
+                </View>
+              </GestureDetector>
+            )}
+          </View>
+        </SafeAreaView>
+
+        {active && (
+          <ActiveSession runner={active.runner} turn={turn} zoom={zoom} onScreen={setScreen} onFinished={(...end) => void finish(...end)} />
+        )}
+        {panel && !active && (
+          <SetupPanel
+            setup={setup}
+            quality={quality}
+            qualities={qualities}
+            turn={turn}
+            onChange={choose}
+            onClose={() => setPanel(false)}
+          />
+        )}
+      </View>
+    </GestureDetector>
   );
 }
 

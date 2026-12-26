@@ -11,6 +11,7 @@ import { clock, count } from '@/format';
 import type { Turn } from '@/modules/video-tools';
 import type { Snapshot } from '@/recording/runner';
 import type { PauseReason } from '@/recording/session';
+import { zoomWords } from './use-zoom';
 
 const PAUSED: Record<Exclude<PauseReason, 'user'>, string> = {
   call: 'Paused because of a call.',
@@ -81,16 +82,25 @@ export function StatusPill({ snapshot }: { snapshot: Snapshot }) {
 }
 
 /** The countdown over the lower part of the camera, or in the middle of the black screen. */
-type CountdownProps = { snapshot: Snapshot; turn: Turn; locked: boolean };
+type CountdownProps = { snapshot: Snapshot; turn: Turn; locked: boolean; zoom: number };
 
-export function Countdown({ snapshot, turn, locked }: CountdownProps) {
+export function Countdown({ snapshot, turn, locked, zoom }: CountdownProps) {
   const { status, line, number } = wordsFor(snapshot);
   const { dimmed } = snapshot;
   const sideways = turn === 90 || turn === 270;
   const size = (dimmed ? 96 : 56) * (sideways ? 0.7 : 1) * (number.length > 4 ? 0.8 : 1);
   return (
     <Upright turn={turn} style={dimmed ? styles.middle : styles.lower}>
-      {!dimmed && <StatusPill snapshot={snapshot} />}
+      {!dimmed && (
+        <View style={styles.top}>
+          <StatusPill snapshot={snapshot} />
+          {zoom !== 1 && (
+            <ThemedText type="small" maxFontSizeMultiplier={1.4} accessibilityLabel={`Zoom ${zoomWords(zoom)}`} style={styles.onVideo}>
+              {zoomWords(zoom)}
+            </ThemedText>
+          )}
+        </View>
+      )}
       <View style={[styles.count, sideways && styles.edge]} pointerEvents="none">
         {line !== '' && (
           <ThemedText maxFontSizeMultiplier={1.6} style={styles.onVideo}>
@@ -200,6 +210,7 @@ const styles = StyleSheet.create({
   pillOn: { backgroundColor: OnVideo.record },
   pillOff: { backgroundColor: OnVideo.shade },
   count: { alignItems: 'center', alignSelf: 'stretch', gap: Spacing.one, paddingHorizontal: Spacing.three },
+  top: { alignItems: 'center', gap: Spacing.one },
   edge: { paddingBottom: Spacing.three },
   onVideo: {
     ...OUTLINE.words,

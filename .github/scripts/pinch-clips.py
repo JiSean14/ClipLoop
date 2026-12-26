@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Records a few clips on the virtual phone and pinches them, with two fingers that the phone takes for real ones.
+
+Fails with the phone's own report when the app closes, and when the clips do not change size.
+"""
+import importlib.util
+import pathlib
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+
+spec = importlib.util.spec_from_file_location('app', pathlib.Path(__file__).with_name('use-full-app.py'))
+app = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(app)
+adb, tap, wait, show, fail = app.adb, app.tap, app.wait, app.show, app.fail
+
+FULL = 32767  # The virtual touch screen counts to this both ways.
+
+
+def touch_screen():
+    name = None
+    for line in adb('shell', 'getevent', '-pl').splitlines():
+        if line.startswith('add device'):
+            name = line.split()[-1]
+        elif 'ABS_MT_POSITION_X' in line:
+            print(name, line.strip())
+            return name, int(re.search(r'max (\d+)', line)[1])
+    fail('no touch screen')
+
+
+def fingers(device, most, size, steps, name):
+    """Each step is a list of places, one for each finger that is down, or None for one that is not."""
+    width, height = size
+    down = [False, False]
+    with tempfile.TemporaryDirectory() as folder:
+        for number, step in enumerate(steps):
+            out = b''
+            def event(kind, code, value):
+                nonlocal out
+                out += struct.pack('<qqHHi', 0, 0, kind, code, value)
+            for slot, place in enumerate(step):
+                if place is None and not down[slot]:
+                    continue
+                event(3, 0x2F, slot)
+                if place is None:
+                    event(3, 0x39, -1)
+                    down[slot] = False
+                    continue
+                if not down[slot]:
+                    event(3, 0x39, 100 + slot)
+                    down[slot] = True
+                event(3, 0x35, int(place[0] * most / width))
+                event(3, 0x36, int(place[1] * most / height))
+                event(3, 0x3A, 50)
+            if any(down) and not getattr(fingers, 'key', False):
+                event(1, 0x14A, 1)
+                fingers.key = True
+            if not any(down) and getattr(fingers, 'key', False):
+                event(1, 0x14A, 0)
+                fingers.key = False
+            event(0, 0, 0)
+            pathlib.Path(folder, f'{number:03}').write_bytes(out)
+        adb('shell', 'rm', '-rf', '/data/local/tmp/fingers')
+        adb('push', folder, '/data/local/tmp/fingers')
+    adb('shell', f'for f in /data/local/tmp/fingers/*; do cat $f > {device}; sleep 0.012; done')
+    time.sleep(2)
+    if not adb('shell', 'pidof', app.APP).strip():
+        fail(f'the app closed: {name}')
+    show(name)
+
+
+def pinch(start, end, middle, count=20):
+    x, y = middle
+    steps = [[(x, y - start), None], [(x, y - start), (x, y + start)]]
+    for number in range(count + 1):
+        apart = start + (end - start) * number / count
+        steps.append([(x, y - apart), (x, y + apart)])
+    return [*steps, [None, None]]
+
+
+def clip_width():
+    boxes = [box for words, _, _, box in app.nodes() if words.startswith('Clip from')]
+    return min((box[2] - box[0] for box in boxes), default=0)
+
+
+def main():
+    wait('^Sessions$', 60)
+    tap('Start session')
+    time.sleep(75)
+    if any('Brighten' in words for words, *_ in app.nodes()):
+        tap('Brighten')
+    tap('^Stop$')
+    tap('^End session$')
+    wait('^Suggested edit$', 40)
+    adb('shell', 'am', 'force-stop', app.APP)
+    adb('shell', 'monkey', '-p', app.APP, '-c', 'android.intent.category.LAUNCHER', '1')
+    tap('^Sessions$', 60)
+    time.sleep(3)
+    adb('logcat', '-c')
+    width, height = map(int, re.search(r'(\d+)x(\d+)', adb('shell', 'wm', 'size')).groups())
+    device, most = touch_screen()
+    def go(steps, name):
+        fingers(device, most, (width, height), steps, name)
+
+    drag = lambda a, b: [[(width / 2, a + (b - a) * n / 15), None] for n in range(16)] + [[None, None]]
+    middle = (width * 0.5, height * 0.6)
+    go(drag(height * 0.8, height * 0.3), 'Scrolled to the clips')
+    first = clip_width()
+    go(pinch(500, 150, middle), 'Pinched together')
+    second = clip_width()
+    go(pinch(120, 700, middle), 'Pinched apart')
+    third = clip_width()
+    go(pinch(700, 90, middle, 30), 'All the way together')
+    fourth = clip_width()
+    go(pinch(100, 260, middle, 6), 'Quickly apart')
+    # A second finger while the first one scrolls.
+    x, y = middle
+    late = [[(x, y - 10 * n), None] for n in range(12)]
+    late += [[(x, y - 120 - 12 * n), (x, y + 100 + 12 * n)] for n in range(20)] + [[None, None]]
+    go(late, 'Pinched while scrolling')
+    go(drag(height * 0.5, height * 0.8), 'Scrolled back')
+    for _ in range(4):
+        go(pinch(400, 150, middle, 8), 'Again and again, together')
+        go(pinch(150, 400, middle, 8), 'Again and again, apart')
+    print('Widths of the clips:', first, second, third, fourth)
+    if not (second < first and third > second and fourth < third):
+        fail('the clips did not change size')
+    print(adb('logcat', '-d', '-b', 'crash')[-3000:])
+    print('\nPinching worked.')
+
+
+main()

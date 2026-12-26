@@ -200,4 +200,5 @@ def main():
     print('\nThe whole way through worked.')
 
 
-main()
+if __name__ == '__main__':
+    main()

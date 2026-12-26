@@ -33,6 +33,8 @@ for _ in $(seq 1 30); do
 done
 echo "The phone settled at load $load"
 
+# Offline it cannot replace its screens with ones that were published before.
+[ -n "${OFFLINE:-}" ] && adb shell svc wifi disable && adb shell svc data disable
 adb install -g "$apk" || exit 1
 # React Native looks inside the APK for the parts of the phone's own chip, and these apps have only the ARM ones.
 # Unpacked, it finds them. On an ARM phone this is not needed.

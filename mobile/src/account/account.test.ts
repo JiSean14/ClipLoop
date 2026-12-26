@@ -41,7 +41,7 @@ async function phone({ keys = testKeys(), db = testDatabase() } = {}) {
   return {
     db, keys, world, settle,
     get account() { return account; },
-    reopen: async () => { account = await launch(); },
+    reopen: async () => { stops.splice(0).forEach((stop) => stop()); account = await launch(); },
     later: (ms: number) => { now += ms; },
     record: async (minutes: number) => { await record(db, account, minutes * MINUTE, now); await settle(); },
     signIn: async (email = 'ana@example.com') => { await account.checkCode(email, '123456'); await settle(); },
@@ -208,7 +208,7 @@ test('a guest the server lost keeps counting on the phone, and does not sign the
   expect(p.left()).toEqual([8, 0]);
 });
 
-test('deleting an account leaves nothing of it, but this month still counts for the phone', async () => {
+test('deleting without a clear answer is not called done', async () => {
   const p = await phone();
   await p.signIn();
   await p.record(3);
@@ -217,14 +217,26 @@ test('deleting an account leaves nothing of it, but this month still counts for 
   expect(p.account.get()?.person).not.toBeNull();
   p.world.trouble = (path) => (path.endsWith('/me') ? 'lost' : undefined);
   await expect(p.account.deleteEverything()).rejects.toThrow('offline');
+  // It is gone, but the phone cannot know that, so it does not claim it.
   p.world.trouble = null;
+  await expect(p.account.deleteEverything()).rejects.toThrow('signed_out');
+  expect(p.account.get()).toMatchObject({ person: null, wasSignedOut: true });
+  expect(p.world.people.size).toBe(0);
+});
+
+test('deleting an account leaves nothing of it, but this month still counts for the phone', async () => {
+  const p = await phone();
+  await p.signIn();
+  await p.record(3);
   await p.account.deleteEverything();
   expect(p.world.people.size).toBe(0);
-  expect(p.account.get()).toMatchObject({ person: null });
+  expect(p.account.get()).toMatchObject({ person: null, wasSignedOut: false });
   expect(p.left()).toEqual([2, 0]);
-  expect(await p.db.getAllAsync('SELECT * FROM runs')).toEqual([]);
   expect(await p.db.getAllAsync('SELECT * FROM balance')).toEqual([]);
   expect(await p.db.getAllAsync('SELECT * FROM clips')).toHaveLength(1);
+  // Still known as recorded on this phone, but no longer by whom.
+  expect(await p.db.getAllAsync('SELECT DISTINCT owner FROM runs')).toEqual([{ owner: '' }]);
+  expect(await p.db.getFirstAsync('SELECT run_id FROM clips')).not.toEqual({ run_id: null });
   expect([...p.keys.kept.keys()]).toEqual(['phone-use']);
   await p.signIn();
   expect(p.left()).toEqual([10, 0]);
@@ -273,4 +285,105 @@ test('a wrong code says so and signs nobody in', async () => {
   const p = await phone();
   await expect(p.account.checkCode('ana@example.com', '000000')).rejects.toThrow('wrong_code');
   expect(p.account.get()?.person).toBeNull();
+});
+
+test.each([429, 503, 540])('a sign-in server that answers %s ends no sign-in and loses no bought minutes', async (status) => {
+  const p = await phone();
+  await p.account.meetGuest();
+  p.world.of(null).extra = 60 * MINUTE;
+  await p.settle();
+  p.later(2 * 3_600_000);
+  p.world.trouble = (path) => (path.includes('/token') ? status : undefined);
+  await p.account.meetGuest().catch(() => {});
+  p.world.trouble = null;
+  await p.reopen();
+  expect(p.left()).toEqual([5, 60]);
+  expect(p.world.people.size).toBe(1);
+});
+
+test('a phone with a slow clock renews its sign-in instead of ending it', async () => {
+  const p = await phone();
+  await p.signIn();
+  p.world.tooOldBefore = p.world.tokensMade();
+  await p.settle();
+  expect(p.account.get()).toMatchObject({ wasSignedOut: false, person: { email: 'ana@example.com' } });
+});
+
+test('deleting is not called done when the sign-in had ended', async () => {
+  const p = await phone();
+  await p.signIn();
+  p.world.revoke();
+  p.later(2 * 3_600_000);
+  await expect(p.account.deleteEverything()).rejects.toThrow('signed_out');
+  expect(p.world.people.size).toBe(1);
+  expect(p.account.get()).toMatchObject({ person: null, wasSignedOut: true });
+});
+
+test('an answer that stops halfway is given up, and the next try works', async () => {
+  const p = await phone();
+  await p.signIn();
+  p.world.trouble = () => 'halfway';
+  jest.useFakeTimers({ now: NOW });
+  const stuck = expect(p.account.refresh()).rejects.toThrow('offline');
+  await jest.advanceTimersByTimeAsync(20_000);
+  jest.useRealTimers();
+  await stuck;
+  p.world.trouble = null;
+  await p.record(1);
+  expect(p.left()).toEqual([9, 0]);
+});
+
+test.each(['person', 'phone-use'])('secure storage that fails once at opening (%s) blocks nothing', async (name) => {
+  const p = await phone();
+  if (name === 'person') await p.signIn();
+  const { get } = p.keys.keys;
+  let broken = true;
+  p.keys.keys.get = async (asked) => {
+    if (broken && asked === name) throw new Error('Storage is busy');
+    return get(asked);
+  };
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  if (name === 'phone-use') await p.db.runAsync('DELETE FROM phone');
+  await p.reopen();
+  expect(p.account.get()).toBeNull();
+  expect(p.account.payer()).toEqual({ owner: 'unknown', unlimited: false });
+  await p.record(3);
+  broken = false;
+  await p.settle();
+  expect(p.left()).toEqual([name === 'person' ? 7 : 2, 0]);
+  warn.mockRestore();
+});
+
+test('a new month counts without internet too', async () => {
+  const p = await phone();
+  await p.record(5);
+  expect(p.left()).toEqual([0, 0]);
+  p.world.trouble = () => 'offline';
+  p.later(20 * 86_400_000);
+  await p.settle();
+  expect(p.left()).toEqual([5, 0]);
+});
+
+test('minutes of a guest that joined are not charged again when that answer was lost', async () => {
+  for (const next of ['ana@example.com', 'ben@example.com']) {
+    for (const seenAsGuest of [true, false]) {
+      const p = await phone();
+      await p.account.meetGuest();
+      await p.record(4);
+      p.world.trouble = (path) => (path.endsWith('/merge-guest') ? 'lost' : undefined);
+      await p.signIn();
+      await p.account.signOut();
+      p.world.trouble = null;
+      if (seenAsGuest) await p.settle();
+      await p.signIn(next);
+      expect([next, seenAsGuest, p.left()]).toEqual([next, seenAsGuest, [next.startsWith('ana') ? 6 : 10, 0]]);
+      expect(p.world.of('ana@example.com').used).toBe(4 * MINUTE);
+    }
+  }
+});
+
+test('saying no on the Google page is not an error', async () => {
+  const p = await phone();
+  const back = 'clipterval://sign-in?error=access_denied&error_description=No';
+  expect(await p.account.withGoogle(async () => back)).toBe(false);
 });

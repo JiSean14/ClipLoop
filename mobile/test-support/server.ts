@@ -23,15 +23,18 @@ export function testServer(now: () => number) {
   const joined = new Map<string, string>();
   const refresh = new Set<string>();
   let count = 0;
+  let made = 0;
   const world = {
     people,
     asked: [] as { path: string; body: Record<string, unknown> | null }[],
     /** `offline` never arrives. `lost` arrives, but the answer does not. */
-    trouble: null as null | ((path: string) => 'offline' | 'lost' | 'busy' | undefined),
+    trouble: null as null | ((path: string) => 'offline' | 'lost' | 'busy' | 'halfway' | number | undefined),
     guestFreeSeconds: 300,
-    keysExpired: false,
+    /** The server finds tokens made before this too old, whatever the phone's clock says. */
+    tooOldBefore: 0,
     of: (email: string | null) => [...people.values()].findLast((someone) => someone.email === email)!,
     revoke: () => refresh.clear(),
+    tokensMade: () => made,
   };
 
   const say = (body: unknown, status = 200) =>
@@ -41,7 +44,7 @@ export function testServer(now: () => number) {
     const token = `refresh-${(count += 1)}`;
     refresh.add(token + someone.id);
     return say({
-      access_token: `access ${someone.id}`,
+      access_token: `access ${someone.id} ${(made += 1)}`,
       refresh_token: token + someone.id,
       token_type: 'bearer',
       expires_in: 3600,
@@ -82,12 +85,14 @@ export function testServer(now: () => number) {
     if (path.startsWith('/auth/v1/token')) {
       const id = String(body.refresh_token).replace(/^refresh-\d+/, '');
       if (!refresh.delete(body.refresh_token)) return say({ error_code: 'refresh_token_not_found', msg: 'Invalid' }, 400);
-      return signIn(people.get(id) ?? add(null));
+      const someone = people.get(id);
+      return someone ? signIn(someone) : say({ error_code: 'user_not_found', msg: 'Gone' }, 400);
     }
     const api = path.replace('/functions/v1/api', '');
     if (api === '/settings') return say({ guestFreeSeconds: world.guestFreeSeconds });
-    const me = people.get(token?.replace('Bearer access ', '') ?? '');
-    if (!me || joined.has(me.id)) return refuse('signed_out', 401);
+    const [, id = '', number] = token?.replace('Bearer ', '').split(' ') ?? [];
+    const me = people.get(id);
+    if (!me || Number(number) <= world.tooOldBefore || joined.has(me.id)) return refuse('signed_out', 401);
     if (api === '/guest-start') {
       if (!me.started) Object.assign(me, { started: true, used: Math.min(300, me.used + body.seconds), carried: body.otherSeconds });
       return say(balance(me));
@@ -102,7 +107,7 @@ export function testServer(now: () => number) {
       return say({ ...balance(me), refused: [] });
     }
     if (api === '/merge-guest') {
-      const guest = people.get(String(body.guestToken).replace('access ', ''));
+      const guest = people.get(String(body.guestToken).split(' ')[1]);
       if (!guest || (joined.has(guest.id) && joined.get(guest.id) !== me.id)) return refuse('not_a_guest');
       if (!joined.has(guest.id)) {
         joined.set(guest.id, me.id);
@@ -121,6 +126,8 @@ export function testServer(now: () => number) {
     const trouble = world.trouble?.(path);
     if (trouble === 'offline') throw new TypeError('Network request failed');
     if (trouble === 'busy') return refuse('server_error', 500);
+    if (typeof trouble === 'number') return say({ message: 'Not now' }, trouble);
+    if (trouble === 'halfway') return { ...say({}), text: () => new Promise(() => {}) } as Response;
     world.asked.push({ path: `${options?.method ?? 'GET'} ${path.replace('/functions/v1/api', '')}`, body });
     const token = new Headers(options?.headers).get('Authorization') ?? undefined;
     const said = answer(path, options?.method ?? 'GET', body ?? {}, token);

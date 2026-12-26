@@ -31,12 +31,27 @@ export const wordOf = (error: unknown): Word => (error instanceof Trouble ? erro
 
 const WAIT_MS = 15_000;
 
-/** The phone's own `fetch` can wait for ever. */
+/**
+ * The phone's own `fetch` can wait for ever, also halfway through an answer. So the whole answer is
+ * read here, in time, and only the parts that are used are passed on.
+ */
 export async function fetchInTime(address: RequestInfo | URL, options?: RequestInit): Promise<Response> {
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), WAIT_MS);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new TypeError('No answer in time'));
+      stop.abort();
+    }, WAIT_MS);
+  });
+  const whole = async () => {
+    const answer = await fetch(address, { ...options, signal: stop.signal });
+    const { ok, status, headers } = answer;
+    const text = await answer.text();
+    return { ok, status, headers, text: async () => text, json: async () => JSON.parse(text) as unknown } as Response;
+  };
   try {
-    return await fetch(address, { ...options, signal: stop.signal });
+    return await Promise.race([whole(), late]);
   } finally {
     clearTimeout(timer);
   }

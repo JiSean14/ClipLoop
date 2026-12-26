@@ -55,13 +55,18 @@ export class Login {
     this.forPages = client('pkce');
   }
 
+  /**
+   * When a renewal fails, the library drops the sign-in for almost every reason, also "too busy".
+   * So it only hears about a clear "no". Anything else looks like no internet to it.
+   */
   private readonly fetch = async (address: RequestInfo | URL, options?: RequestInit) => {
     try {
       const answer = await fetchInTime(address, options);
-      if (answer.status >= 500) this.onFailure(new Trouble('server_error'));
-      return answer;
+      const renewing = String(address).includes('grant_type=refresh_token');
+      if (answer.ok || !renewing || (await isClearNo(answer))) return answer;
+      throw new Trouble(answer.status === 429 ? 'too_many_requests' : 'server_error');
     } catch (error) {
-      this.onFailure(new Trouble('offline'));
+      this.onFailure(error instanceof Trouble ? error : new Trouble('offline'));
       throw error;
     }
   };
@@ -85,7 +90,7 @@ export class Login {
     return personFrom(data.user);
   }
 
-  /** Null when the person closed the page. */
+  /** Null when the person closed the page or said no there. */
   async withGoogle(open: OpenPage): Promise<Person | null> {
     const started = await this.forPages.signInWithOAuth({
       provider: 'google',
@@ -95,6 +100,7 @@ export class Login {
     const back = await open(started.data.url, RETURN_ADDRESS);
     if (back === null) return null;
     // Only the code is used. Tokens in the address are ignored: anyone could send such a link.
+    if (/[?&]error=access_denied/.test(back)) return null;
     const code = /[?&]code=([^&#]+)/.exec(back)?.[1];
     if (code === undefined) throw new Trouble('server_error');
     const { data, error } = await this.forPages.exchangeCodeForSession(decodeURIComponent(code));
@@ -118,9 +124,10 @@ export class Login {
     throw new Trouble('signed_out');
   }
 
+  /** Says `signed_out` only after a clear "no". */
   async renew() {
     const { error } = await this.orFailure(this.client.refreshSession());
-    if (error) throw troubleFrom(error);
+    if (error) throw isAuthRetryableFetchError(error) ? troubleFrom(error) : new Trouble('signed_out');
   }
 
   /** Never waits for the internet. The server is told if it can be reached, so the sign-in ends there too. */
@@ -128,12 +135,26 @@ export class Login {
     const kept = await this.keys.get(this.name);
     await this.keys.remove(this.name);
     if (kept === null) return;
-    const { access_token } = JSON.parse(kept) as { access_token?: string };
+    const access_token = /"access_token":"([^"]+)"/.exec(kept)?.[1];
     void fetchInTime(`${this.server.url}/auth/v1/logout?scope=local`, {
       method: 'POST',
       headers: { apikey: this.server.key, Authorization: `Bearer ${access_token}` },
     }).catch(() => {});
   }
+}
+
+const CLEAR_NO = [
+  'refresh_token_not_found',
+  'refresh_token_already_used',
+  'session_not_found',
+  'session_expired',
+  'user_not_found',
+  'user_banned',
+];
+
+async function isClearNo(answer: Response) {
+  const said = (await answer.json().catch(() => null)) as { error_code?: unknown } | null;
+  return CLEAR_NO.some((code) => code === said?.error_code);
 }
 
 function personFrom(user: User | null): Person {

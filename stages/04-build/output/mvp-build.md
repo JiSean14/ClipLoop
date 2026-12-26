@@ -380,7 +380,7 @@ Built and tested without any account. The test apps have no server address, so f
 
 **Tested**
 
-- Rules, repeats, lost answers, offline, reinstall and deletion against a small stand-in server, also with every message's answer lost once.
+- Rules, repeats, lost answers, offline, a slow clock, a busy server, failing secure storage, reinstall and deletion against a small stand-in server, also with every message's answer lost once.
 - The real screens in a browser against the real sign-in server (Supabase's own program), our own database and our own requests: email code, wrong code, Google's round with a stand-in for Google, zero minutes, server down, deletion.
 
 **New packages**
@@ -405,3 +405,5 @@ Built and tested without any account. The test apps have no server address, so f
 - Purchases, packs, ads, support, privacy policy and terms still say "Not connected".
 
 New words for `ux-designer` and the user to approve: Sign in, "Get more minutes", the notices about minutes, and the deletion questions.
+
+**Review, 26 December 2026.** `code-reviewer` found 11 points, 5 of them serious: a busy sign-in server or a slow phone clock could sign people out or lose a guest's bought minutes, a deletion could be called done when it was not, and an answer that stopped halfway or one failed read of secure storage blocked the account until a restart. All 11 are fixed, each with a test or, for the Google page, a check of the answer. When the answer to a deletion is lost, the app now says that the sign-in ended instead of claiming that the account is gone. The reviewer has not looked at the fixes.

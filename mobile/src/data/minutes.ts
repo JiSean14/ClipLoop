@@ -7,6 +7,8 @@ import { write } from './library';
 /** Who used which minutes on this phone, and what the server knows of it. */
 
 export const GUEST = 'guest';
+/** For a session that starts before the phone's secure storage has said who this is. */
+export const UNKNOWN = 'unknown';
 
 /** Used in this month, by guests and by accounts. Kept outside the app too, where a reinstall may not reach. */
 export type PhoneUse = { month: number; guest: number; other: number };
@@ -18,6 +20,7 @@ type PhoneRow = {
   guest_free_seconds: number;
   guest_start: string | null;
   goes_on_as_guest: number;
+  joining: string | null;
 };
 
 const phoneRow = (db: Database) => db.getFirstAsync<PhoneRow>('SELECT * FROM phone WHERE id = 1');
@@ -56,6 +59,18 @@ export async function readPhone(db: Database, now: number) {
     recordedBefore: (await db.getFirstAsync("SELECT 1 FROM runs WHERE seconds_recorded > 0 AND is_summary = 0")) !== null,
   };
 }
+
+/** Once it is known who uses this phone. */
+export const claimUnknown = (db: Database, owner: string) =>
+  write(db, async () => {
+    await db.runAsync('UPDATE runs SET owner = ? WHERE owner = ?', [owner, UNKNOWN]);
+  });
+
+export const joiningTo = async (db: Database) => (await phoneRow(db))?.joining ?? null;
+export const setJoining = (db: Database, account: string | null) =>
+  write(db, async () => {
+    await db.runAsync('UPDATE phone SET joining = ?', [account]);
+  });
 
 export const setGuestFreeSeconds = (db: Database, seconds: number) =>
   write(db, async () => {
@@ -147,7 +162,7 @@ export const guestArrived = (db: Database, balance: Balance, now: number) =>
 export const forgetGuest = (db: Database) =>
   write(db, async () => {
     await db.runAsync('DELETE FROM balance WHERE owner = ?', [GUEST]);
-    await db.runAsync('UPDATE phone SET guest_start = NULL');
+    await db.runAsync('UPDATE phone SET guest_start = NULL, joining = NULL');
   });
 
 /**
@@ -171,19 +186,24 @@ export const handOver = (db: Database, account: string, joinedOnServer: boolean,
         GUEST,
       ]);
     }
-    await db.runAsync("UPDATE runs SET owner = ? WHERE owner = ? AND state = 'ended'", [account, GUEST]);
+    // One the server has not heard of was recorded after joining, so it is still the guest's.
+    await db.runAsync('UPDATE runs SET owner = ? WHERE owner = ? AND sent_at IS NOT NULL', [account, GUEST]);
     await db.runAsync('UPDATE phone SET other_seconds = other_seconds + guest_seconds, guest_seconds = 0');
     await db.runAsync('DELETE FROM balance WHERE owner = ?', [GUEST]);
-    await db.runAsync('UPDATE phone SET guest_start = NULL');
+    await db.runAsync('UPDATE phone SET guest_start = NULL, joining = NULL');
   });
 
 /** After deleting an account or a guest. Only how much this phone used this month stays, without a name. */
 export const forgetOwner = (db: Database, owner: string, now: number) =>
   write(db, async () => {
     const { use } = await readPhone(db, now);
-    await db.runAsync('DELETE FROM runs WHERE owner = ? AND state = ?', [owner, 'ended']);
+    // The runs stay, because they tell recorded clips from added ones. They no longer say whose or count.
+    await db.runAsync(
+      "UPDATE runs SET owner = '', unlimited = 1, sent_at = coalesce(sent_at, ?) WHERE owner = ? AND state = 'ended'",
+      [now, owner],
+    );
     await db.runAsync('DELETE FROM balance WHERE owner = ?', [owner]);
-    if (owner === GUEST) await db.runAsync('UPDATE phone SET guest_start = NULL, guest_seconds = 0');
+    if (owner === GUEST) await db.runAsync('UPDATE phone SET guest_start = NULL, joining = NULL, guest_seconds = 0');
     const { use: rest } = await readPhone(db, now);
     const gone = use.guest + use.other - rest.guest - rest.other;
     await db.runAsync(

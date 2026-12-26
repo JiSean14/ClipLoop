@@ -26,6 +26,7 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: async (key: string, value: string) => void mockSafe.set(key, value),
   deleteItemAsync: async (key: string) => void mockSafe.delete(key),
 }));
+jest.mock('react-native-vision-camera', () => ({}));
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: async () => mockPage() }));
 jest.mock('@/account/server', () => ({
   ...jest.requireActual<object>('@/account/server'),
@@ -34,6 +35,7 @@ jest.mock('@/account/server', () => ({
 
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 const realFetch = globalThis.fetch;
+const realTimeout = globalThis.setTimeout;
 const settle = () => act(async () => { await jest.advanceTimersByTimeAsync(200); });
 const press = async (label: string) => {
   await fireEvent.press(screen.queryAllByLabelText(label).at(-1) ?? screen.getAllByText(label).at(-1)!);
@@ -108,6 +110,12 @@ test('without internet or after closing the Google page, signing in can be tried
   mockPage.mockResolvedValue({ type: 'cancel' });
   await open('/sign-in');
   await press('Continue with Google');
+  // The one-time proof is really worked out, which takes real time.
+  for (let tries = 0; tries < 200 && mockPage.mock.calls.length === 0; tries++) {
+    await act(() => new Promise<void>((done) => { realTimeout(done, 10); }));
+  }
+  expect(mockPage).toHaveBeenCalled();
+  await settle();
   expect(screen.getByText('Continue without an account')).toBeTruthy();
   await press('Continue with email');
   await fireEvent.changeText(screen.getByLabelText('Email address'), 'ana@example.com');
@@ -161,4 +169,18 @@ test('a guest the server knows can sign out of nothing, but can delete its data'
   await press('Delete my data');
   await answer('Delete');
   expect(world.people.size).toBe(0);
+});
+
+test('trouble on Get minutes goes away after signing in', async () => {
+  world.trouble = () => 'offline';
+  await open('/minutes');
+  world.trouble = null;
+  await press('Sign in for 5 more free minutes');
+  await press('Continue with email');
+  await fireEvent.changeText(screen.getByLabelText('Email address'), 'ana@example.com');
+  await press('Send code');
+  await fireEvent.changeText(screen.getByLabelText('6-digit code'), '123456');
+  await press('Sign in');
+  expect(screen.getByText('10 min left')).toBeTruthy();
+  expect(screen.queryByText('Connect to the internet to get more minutes.')).toBeNull();
 });

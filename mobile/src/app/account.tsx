@@ -41,7 +41,14 @@ export default function Account() {
       await account?.deleteEverything();
       Alert.alert(person ? 'Your account is deleted' : 'Your data is deleted', 'Your clips are still on this phone.');
     } catch (error) {
-      Alert.alert('Not deleted yet', troubleWords(wordOf(error), 'Connect to the internet and try again.'));
+      const word = wordOf(error);
+      if (word !== 'signed_out') {
+        Alert.alert('Not deleted yet', troubleWords(word, 'Connect to the internet and try again.'));
+      } else if (person) {
+        Alert.alert("You've been signed out", 'If your account is still there, sign in again to delete it.');
+      } else {
+        Alert.alert('Nothing left to delete here', 'This phone no longer has access to any data on our server.');
+      }
     } finally {
       setDeleting(false);
     }

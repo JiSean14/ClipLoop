@@ -19,15 +19,19 @@ export default function Minutes() {
   const { account, state } = useAccount();
   const [trouble, setTrouble] = useState<string | null>(null);
 
+  const person = state?.person?.id;
   useEffect(() => {
     let open = true;
-    account?.meetGuest().catch((error: unknown) => {
-      if (open) setTrouble(troubleWords(wordOf(error), 'Connect to the internet to get more minutes.'));
-    });
+    account?.meetGuest().then(
+      () => open && setTrouble(null),
+      (error: unknown) => {
+        if (open) setTrouble(troubleWords(wordOf(error), 'Connect to the internet to get more minutes.'));
+      },
+    );
     return () => {
       open = false;
     };
-  }, [account]);
+  }, [account, person]); // Tried again after signing in.
 
   const { title, detail } = state
     ? balanceWords(state)

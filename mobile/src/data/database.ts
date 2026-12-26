@@ -111,7 +111,9 @@ export const MIGRATIONS: readonly string[] = [
     guest_free_seconds INTEGER NOT NULL DEFAULT 300,
     -- The first message about a new guest, until the server has it.
     guest_start TEXT,
-    goes_on_as_guest INTEGER NOT NULL DEFAULT 0 CHECK (goes_on_as_guest IN (0, 1))
+    goes_on_as_guest INTEGER NOT NULL DEFAULT 0 CHECK (goes_on_as_guest IN (0, 1)),
+    -- The account the server was asked to join the guest to, until the answer is known.
+    joining TEXT
   ) STRICT;
   `,
 ];

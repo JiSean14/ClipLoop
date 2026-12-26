@@ -28,3 +28,7 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
       - run: npm run check
+      # Puts the full app's code together as the build for Android does. That also runs it as a web page once.
+      - run: npx expo export:embed --platform android --dev false --entry-file node_modules/expo-router/entry.js --bundle-output "$RUNNER_TEMP/app.bundle" --assets-dest "$RUNNER_TEMP/assets"
+        env:
+          APP_VARIANT: full

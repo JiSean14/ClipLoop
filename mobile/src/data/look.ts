@@ -1,5 +1,5 @@
 import Storage from 'expo-sqlite/kv-store';
-import { Appearance } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 
 /** Automatic follows the phone. */
 export const LOOKS = ['auto', 'light', 'dark'] as const;
@@ -25,8 +25,9 @@ export function chooseLook(look: Look) {
   Storage.setItem(KEY, look).catch(() => {}); // Only the memory of the choice is lost.
 }
 
-/** Before the first screen. */
+/** Before the first screen. Building the app for a phone also starts it as a web page once, which has no such setting. */
 export function applySavedLook() {
+  if (Platform.OS === 'web') return;
   const look = savedLook();
   if (look !== 'auto') Appearance.setColorScheme(look);
 }

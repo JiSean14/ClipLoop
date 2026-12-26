@@ -171,6 +171,10 @@ def open_clips(folder, days):
     adb('shell', 'monkey', '-p', app.APP, '-c', 'android.intent.category.LAUNCHER', '1')
     tap('^Sessions$', 60)
     time.sleep(3)
+    # A phone still busy with opening the app can miss a tap.
+    if any(name == 'Start session' for name, *_ in app.nodes()):
+        tap('^Sessions$')
+        time.sleep(3)
     tap('^All$', last=True)  # Below the clips. The first one opens the grid of sessions.
 
 

@@ -13,10 +13,18 @@ jest.mock('expo-sqlite/kv-store', () => ({
   },
 }));
 
+test('it is light until something else is chosen', async () => {
+  const setColorScheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
+  applySavedLook();
+  expect(setColorScheme).toHaveBeenLastCalledWith('light');
+  await render(<LookCard />);
+  expect(screen.queryByText('Follows your phone.')).toBeNull();
+  setColorScheme.mockRestore();
+});
+
 test('light, dark or automatic is chosen and remembered', async () => {
   const setColorScheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
   await render(<LookCard />);
-  expect(screen.getByText('Follows your phone.')).toBeTruthy();
   await fireEvent.press(screen.getByText('Dark'));
   expect(setColorScheme).toHaveBeenLastCalledWith('dark');
   expect(screen.queryByText('Follows your phone.')).toBeNull();
@@ -24,4 +32,5 @@ test('light, dark or automatic is chosen and remembered', async () => {
   expect(setColorScheme).toHaveBeenCalledTimes(2);
   await fireEvent.press(screen.getByText('Automatic'));
   expect(setColorScheme).toHaveBeenLastCalledWith('auto');
+  expect(screen.getByText('Follows your phone.')).toBeTruthy();
 });

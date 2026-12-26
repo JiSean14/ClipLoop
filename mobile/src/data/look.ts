@@ -5,15 +5,18 @@ import { Appearance } from 'react-native';
 export const LOOKS = ['auto', 'light', 'dark'] as const;
 export type Look = (typeof LOOKS)[number];
 
+/** Until someone chooses. */
+const FIRST: Look = 'light';
+
 const KEY = 'look';
 
 /** Read at once, not in the background, so the app never opens in the wrong colors first. */
 export function savedLook(): Look {
   try {
     const saved = Storage.getItemSync(KEY);
-    return LOOKS.find((look) => look === saved) ?? 'auto';
+    return LOOKS.find((look) => look === saved) ?? FIRST;
   } catch {
-    return 'auto';
+    return FIRST;
   }
 }
 

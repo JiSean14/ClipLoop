@@ -748,7 +748,8 @@ What shows for whom:
 ##### Light or dark
 
 - "Light or dark": "Automatic", "Light" or "Dark".
-- Automatic is the default, with "Follows your phone." below it.
+- Light is the default, also on a phone in dark mode. Asked for by the user on 26 December 2026.
+- Automatic has "Follows your phone." below it.
 - The choice applies to the whole app at once and is remembered.
 - It is not among the session settings on the camera screen.
 

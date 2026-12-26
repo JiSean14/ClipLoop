@@ -249,12 +249,12 @@ They should be checked again with real yoga clips.
 - Looking through many 4K clips can take minutes the first time. It is remembered after that.
 - The edit is lost if the phone closes the app while it is open. The design says reels are not kept.
 - Not in the design, for `ux-designer` to check: "Discard this reel? It is not saved or shared yet.", "Add more clips for a longer edit.", "Back to the edit".
-- HDR videos added from the phone lose their HDR when a reel is encoded. The app's own clips have none. **The user should decide** whether that matters.
+- HDR videos added from the phone lose their HDR when a reel is encoded. The app's own clips have none. The user accepted this for the first version on 26 December 2026.
 - Whole clips over 4 GB together, about 8 minutes of 4K, are encoded instead of copied.
 
 **Review, 25 December 2026**
 
-`code-reviewer` found 3 high, 7 medium and 11 low findings in the reels and in the earlier fixes. All are fixed except HDR, above.
+`code-reviewer` found 3 high, 7 medium and 11 low findings in the reels and in the earlier fixes. All are fixed except HDR, which the user accepted, above.
 
 | Found | Now |
 |---|---|
@@ -280,7 +280,7 @@ They should be checked again with real yoga clips.
 | Finding | Now |
 |---|---|
 | 1. Clips could go missing without a word | The session says which clip was not recorded and counts the missed ones. If the camera stops answering, it says what to do. Session clips says it too, until closed |
-| 2. The light goes off at the start | Same behavior, but turning it on now says so. **The user should decide** whether it stays on |
+| 2. The light goes off at the start | Same behavior, but turning it on now says so. The user agreed on 26 December 2026 to keep it off while recording, and to look again after the one-hour 4K test |
 | 3. Good clips could be called blurry | A clip must also be clearly less sharp than the sharpest of its session, so a plain room is no longer "blurry". The other side: if every clip is equally blurry, nothing says so |
 | 4. A failed save could leave a hidden half copy | Free space is checked before each copy |
 | 5. Emptied sessions vanished later | They stay until deleted, and so does any session with a name |

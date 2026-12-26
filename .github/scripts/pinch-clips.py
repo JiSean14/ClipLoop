@@ -153,7 +153,11 @@ def main():
     print(adb('shell', 'dumpsys', 'meminfo', app.APP)[:2500])
 
     # The size is kept, and a tap still opens a clip.
-    changes(pinch(700, 90, middle, 30) if clip_width() > min(widths[1:]) else pinch(120, 700, middle), 'Another size', clip_width() <= min(widths[1:]))
+    widths.append(clip_width())
+    if widths[-1] > min(widths):
+        changes(pinch(700, 90, middle, 30), 'Another size', False)
+    else:
+        changes(pinch(120, 700, middle), 'Another size', True)
     adb('shell', 'am', 'force-stop', app.APP)
     adb('shell', 'monkey', '-p', app.APP, '-c', 'android.intent.category.LAUNCHER', '1')
     tap('^Sessions$', 60)

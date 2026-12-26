@@ -218,10 +218,6 @@ def main():
             print(f'{name}: {len(times)} frames, fingers {touched:.0f} ms, {"; ".join(faults) or "smooth"}', flush=True)
             if faults:
                 failed.append(name)
-            for line in adb('logcat', '-d', '-s', 'ReactNativeJS').splitlines():
-                if 'NUDGE' in line:
-                    print(line)
-            adb('logcat', '-c')
             if faults or title == 'many':
                 print_strip(name, times, small, marks, worst)
         if not adb('shell', 'pidof', app.APP).strip():

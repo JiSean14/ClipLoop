@@ -39,6 +39,11 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > full.zip && unzip -q full.zip && rm full.zip
       - run: npm ci
         working-directory: mobile
+      # As mobile/package.json says, for builds from before it did. A busy phone lost what an animation ended with.
+      - run: |
+          sed -i "s/^  getStaticFeatureFlag('FORCE_REACT_RENDER_FOR_SETTLED_ANIMATIONS') &&/  false \&\&/" src/createAnimatedComponent/AnimatedComponent.native.tsx
+          grep -A2 '^const FORCE_REACT_RENDER' src/createAnimatedComponent/AnimatedComponent.native.tsx | grep '^  false &&'
+        working-directory: mobile/node_modules/react-native-reanimated
       - run: .github/scripts/swap-bundle.sh app-release.apk
       - name: Open it on a virtual phone
         run: .github/scripts/open-on-android.sh app-release.apk com.clipterval.preview 'One clip every'

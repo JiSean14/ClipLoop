@@ -22,11 +22,6 @@ export class PicturesShown {
     this.check();
   }
 
-  /** Whether any of these is there. */
-  any(ids: readonly string[]) {
-    return ids.some((id) => this.shown.has(id));
-  }
-
   stop() {
     clearTimeout(this.waiting?.timer);
     this.waiting = null;
@@ -37,7 +32,7 @@ export class PicturesShown {
     if (!waiting) return;
     if (waiting.ids.every((id) => this.shown.has(id))) {
       this.go();
-    } else if (!waiting.started && this.any(waiting.ids)) {
+    } else if (!waiting.started && waiting.ids.some((id) => this.shown.has(id))) {
       waiting.started = true;
       clearTimeout(waiting.timer);
       waiting.timer = setTimeout(() => this.go(), waiting.atMost);

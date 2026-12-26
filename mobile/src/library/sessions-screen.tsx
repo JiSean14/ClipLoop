@@ -56,7 +56,7 @@ export function SessionsScreen() {
   const clips = from === 0 ? every : every?.filter(({ startedAt }) => startedAt >= from);
   const clipsWidth = width - 2 * Spacing.three;
   const {
-    changing, list, lines, nudges, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
+    changing, list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
     zooming, others, onShown, motion, date, dateShown, onScroll,
   } = useClipSizes({
     clips: clips ?? NONE,
@@ -122,7 +122,6 @@ export function SessionsScreen() {
             <FlatList
               ref={list}
               data={lines}
-              extraData={nudges}
               // Android would take rows out by where they were before a pinch moved the list, and leave it empty.
               removeClippedSubviews={false}
               keyExtractor={({ key }) => key}

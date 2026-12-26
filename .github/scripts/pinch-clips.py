@@ -17,18 +17,21 @@ app = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(app)
 adb, tap, wait, show, fail = app.adb, app.tap, app.wait, app.show, app.fail
 
-FULL = 32767  # The virtual touch screen counts to this both ways.
-
-
 def touch_screen():
-    name = None
+    """The phone has several, one for each display. The first belongs to the one in use."""
+    found, path, label = [], None, ''
     for line in adb('shell', 'getevent', '-pl').splitlines():
         if line.startswith('add device'):
-            name = line.split()[-1]
+            path = line.split()[-1]
+        elif line.strip().startswith('name:'):
+            label = line.split('"')[1]
         elif 'ABS_MT_POSITION_X' in line:
-            print(name, line.strip())
-            return name, int(re.search(r'max (\d+)', line)[1])
-    fail('no touch screen')
+            found.append((label, path, int(re.search(r'max (\d+)', line)[1])))
+    print('Touch screens:', found, flush=True)
+    if not found:
+        fail('no touch screen')
+    _, path, most = next((one for one in found if one[0].endswith('_1')), found[0])
+    return path, most
 
 
 def fingers(device, most, size, steps, name):
@@ -88,19 +91,31 @@ def clip_width():
 
 def main():
     wait('^Sessions$', 60)
+    tap('^Session settings$')
+    wait('^Close settings$')
+    time.sleep(1)
+    tap('^One clip every, ', at=0.05, last=True)
+    tap('^Session, ', at=0.05)  # An hour of these does not fit on the virtual phone.
+    if any(words == '1080p' for words, *_ in app.nodes()):
+        tap('^1080p$', last=True)
+    wait('^One clip every, 30 sec', 10)
+    tap('^Close settings$', last=True)
+    time.sleep(2)
+    width, height = map(int, re.search(r'(\d+)x(\d+)', adb('shell', 'wm', 'size')).groups())
     tap('Start session')
-    time.sleep(75)
-    if any('Brighten' in words for words, *_ in app.nodes()):
-        tap('Brighten')
-    tap('^Stop$')
-    tap('^End session$')
+    time.sleep(100)
+    # The clock keeps moving, so the screen can rarely be read here. The first tap brightens it.
+    for _ in range(2):
+        adb('shell', 'input', 'tap', str(int(width * 0.72)), str(int(height * 0.86)))
+        time.sleep(2)
+    show('Asked to stop')
+    tap('^End session$', 90)
     wait('^Suggested edit$', 40)
     adb('shell', 'am', 'force-stop', app.APP)
     adb('shell', 'monkey', '-p', app.APP, '-c', 'android.intent.category.LAUNCHER', '1')
     tap('^Sessions$', 60)
     time.sleep(3)
     adb('logcat', '-c')
-    width, height = map(int, re.search(r'(\d+)x(\d+)', adb('shell', 'wm', 'size')).groups())
     device, most = touch_screen()
     def go(steps, name):
         fingers(device, most, (width, height), steps, name)

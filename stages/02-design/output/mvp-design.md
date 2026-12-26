@@ -1,13 +1,8 @@
 # Design: mvp
 
-Status: **this update of 26 December 2026 awaits the user's approval.** It writes down what the user has chosen in chat since the last approved version, of 25 December 2026.
+Status: **this update of 26 December 2026 awaits the user's approval.** It writes down what the user has chosen in chat since the last approved version, of 25 December 2026, and details the app already has.
 
 From the [approved brief](../../01-shape/output/mvp-brief.md). The [prototype](mvp-prototype.html) ([online copy](https://clipterval-prototype.vercel.app)) and the [light](mvp-screens-light.png) and [dark](mvp-screens-dark.png) drawings are out of date and were not redone. Where they disagree with this file, this file wins.
-
-**Questions for the user**
-
-1. Should clips in Recent clips still show their duration at the smallest sizes, where the words hardly fit?
-2. Controls on the camera should be small. Does that include Pause and Stop? This file keeps them at least 64 high, so they are easy to hit.
 
 ## Screens
 
@@ -40,7 +35,7 @@ First run opens on Record setup with sensible defaults and no tutorial. Camera a
 
 Not in this version: clips that start when the person changes pose. The user keeps that idea for later.
 
-**Test build only.** A button whose service is not ready opens "Not connected in this test version", "Nothing is charged, and recording is not limited." No such button or message goes into the store version.
+**Test build only.** A button whose service is not ready opens "Not connected in this test version", "Nothing is charged, and recording is not limited." Without a server, the balance reads "No limit", "Minutes are not counted in this test version." Account ends with a "Test version" card: its date and time, "Get the latest version" and "Show cameras". None of this goes into the store version.
 
 ## Rules behind the screens
 
@@ -52,20 +47,24 @@ Not in this version: clips that start when the person changes pose. The user kee
 - **Pause** ends the current clip early and keeps it. Resume carries on the countdown. Paused time does not count towards the session length.
 - **Saved means saved.** Each clip is stored as soon as it ends, so a crash loses at most the clip being recorded.
 - Clips live inside the app until saved to the phone's gallery. Deleting the app deletes them.
+- **Emptied sessions.** After its last clip is deleted, a session stays until the user deletes it. After its last clip is moved to another session, it goes, unless it has a name or the user created it.
+- **Dates, not times.** No screen shows the time of day of a session or clip. Dates are written in full, "Thursday 25 December". A screen reader says a clip's time to the second, to tell clips apart.
 
 ## Screens in detail
 
 ### 1. Record setup
 
-The preview is the full 9:16 picture, exactly what is recorded, as large as the screen allows, with a thin grid. Over its lower part sit **one** slider, "One clip every 5 min", with "12 clips, 3 min of video" beside it, and small buttons for sound, grid, light (where the phone has one) and settings.
+The preview is the full 9:16 picture, exactly what is recorded, as large as the screen allows, with a thin grid. Over its lower part sits **one** slider, "One clip every 5 min", with "12 clips, 3 min of video" beside it.
 
-**Controls.** They are small and sit straight on the picture, with no box and no dark gradient. They never make the picture smaller, and they stay clear of its edges. Words and thin lines have a dark outline, so they can be read on a bright picture. The outline stays for now.
+**Top row,** above the picture where the screen has room, otherwise on it: the person icon, small buttons for sound, grid, light (where the phone has one) and settings, and the minutes button. A button that is on turns yellow. When adding to a chosen session, the minutes button gives way to a cross, read out as "Record a new session instead".
+
+**Controls.** They are small and sit straight on the picture, with no box or dark gradient behind the group. They never make the picture smaller, and they stay clear of its edges. Words and thin lines have a dark outline, so they can be read on a bright picture. The outline stays for now. Only these have their own dark, see-through fill: the thumbnail, flip camera, Pause, Lock, the top row's buttons when they lie on the picture, the status and messages.
 
 **Around the picture** the screen is the app's beige in light mode and black in dark mode.
 
 Near the bottom: thumbnail of the last session, record button, flip camera. They sit below the picture where the screen has room, otherwise on it. Dragging this area up, tapping the settings bar above it or tapping settings raises a panel with all three sliders and the summary. The panel has the screen's background color.
 
-**Zoom.** Pinch the picture to zoom. There are no fixed zoom buttons. It uses the phone's own lenses, as far as the phone lets other apps use them. A screen reader can zoom in and out in steps.
+**Zoom.** Pinch the picture to zoom. There are no fixed zoom buttons. It uses the phone's own lenses, as far as the phone lets other apps use them. The zoom, such as "2x", stands between the two texts above the slider, and a tap on it returns to "1x". Pinching works during a session too, but not while locked or on the black screen. There the number stands under the status, unless it is 1x. Flipping the camera returns to 1x. A screen reader can zoom in and out in steps.
 
 **Upright or sideways.** There is no shape button, because the user does not want the picture cropped. Holding the phone upright records vertical video, holding it sideways records horizontal, and the camera's whole picture is always kept. The real app must do this even when the phone's rotation lock is on.
 
@@ -84,27 +83,36 @@ The controls turn with the phone. The record button stays on the same physical e
 | Access refused | "Clipterval needs the camera and microphone to record." Button "Open settings". Start is off |
 | Microphone only refused | "Clips will have no sound." Start still works |
 | Uses more than is left | "This session uses 3 min. You have 1 min left, and it will still finish." |
-| No minutes left | Main button becomes "Get more minutes" |
+| No minutes left | "No minutes left until 1 January." Main button becomes "Get more minutes" |
+| Microphone allowed just now | "Sound is on. Tap the record button when you are ready." |
+| Start failed | "The session could not start. Try again." |
+| Nothing saved | "No clips were saved this time." |
+| Camera failed | "The camera had a problem. Close other apps that use it, then open Clipterval again." |
+| No clip could be recorded | "The camera could not record, so no clips were saved. Close other apps that use it, then try again." |
+| Camera stopped answering | "The camera stopped answering. Close Clipterval fully and open it again." Start is off |
 | Not enough storage | "Not enough space for this session. Free up 200 MB or choose fewer clips." Start is off |
 | Battery below 20%, not charging | "Low battery. Plug in for long sessions." Start still works |
 | Offline | Works with the last known balance. No message |
 
 ### 2. Recording
 
-The picture stays exactly where it was, with the same rules for controls on it. The status is at the top, the large countdown sits over the lower part of the picture, and below it are a row of marks, one per clip, then Pause, Lock and Stop. There is no "Save this moment" button. If the light was on, it may stay on while recording. Works upright and sideways; each clip keeps the direction it started in, and turning the phone changes the next clip. Sideways, Pause and Stop stack in the column on the right.
+The picture stays exactly where it was, with the same rules for controls on it. The status is at the top, the large countdown sits over the lower part of the picture, and below it are a row of marks, one per clip, then Pause, Lock and Stop. There is no "Save this moment" button. If the light was on, it is on for every clip. It rests with the camera while paused and during longer waits on the black screen, comes back shortly before the next clip, and goes off when the session ends. Works upright and sideways; each clip keeps the direction it started in, and turning the phone changes the next clip. Sideways, Pause and Stop stack in the column on the right, and the row of marks is hidden to make room.
 
 | State | Large number | Status line |
 |---|---|---|
 | Getting ready | 10, counting down | "First clip starts in" |
-| Recording | Seconds left in the clip | Record-color pill with a dot: "Recording clip 3 of 12". The picture gets a record-color border |
+| Recording | Seconds left in the clip | Record-color pill with a dot: "Recording clip 3 of 12". No border around the picture |
 | Waiting | Time to next clip, "4:32" | "Next clip in", "3 of 12 saved" |
 | Waiting, after 10 seconds | Same, on a black screen at low brightness, no preview | "Tap to brighten". Brightens by itself when a clip starts |
 | Paused | "Paused" | "3 clips saved". Pause becomes Resume |
 | Call answered | "Paused" | "Paused because of a call." |
 | App left | "Paused" | "Paused because the app was interrupted." |
 | Locked | Same as before | Pause and Stop give way to "Hold to unlock" |
+| Clip missed | Time to next clip | "Clip 3 was not recorded.", then "Next clip in". The count adds "2 missed", and the mark of a missed clip stays thin and unfilled |
+| Camera stopped answering | Time to next clip | "The camera stopped answering. Stop, then close Clipterval fully and open it again." |
+| Ending | None | "Saving", "Saving the last clip" |
 | Too hot | "Paused" | "Your phone is too hot. Let it cool, then tap Resume." |
-| Storage full | Session ends | On Session clips: "Session ended early because your phone is full. 7 clips are saved." |
+| Storage full | Session ends | On Session clips: "Session ended early because your phone is full. 7 clips saved." |
 
 **Lock.** Approved by the user on 25 December 2026. A small lock button sits beside Pause and Stop. While locked, every touch is ignored except holding "Hold to unlock" for a second and a half. It then says "Keep holding". A screen reader can unlock with one double tap. Pausing for heat, a call or leaving the app shows Resume without unlocking first. Android's back button does nothing while locked.
 
@@ -114,13 +122,13 @@ Only a call that is answered pauses the session. A ringing phone does not.
 
 ### 3. Session clips
 
-A cover on top shows a frame from the session, "Thursday 25 Dec", "9:00 AM · 12 clips · 180 MB", Back and "Add clips", which records more into this session. A named session shows its name, with the date below. Tapping the name, or the pencil beside it, opens "Edit session". Below it, "3 selected" and "Select all", which becomes "Clear" once all are ticked.
+A cover on top shows a frame from the session, its date, "12 clips · 180 MB", Back and "Add clips", which records more into this session. A named session shows its name, with the date below. Tapping the name, or the pencil beside it, opens "Edit session". Below it, "3 selected" and "Select all", which becomes "Clear" once all are ticked.
 
-Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a pattern: one wide and two narrow, two narrow and one wide, then two. Leftover clips share the last row. Every tile is the same height. Tiles may be as narrow as 72 on the smallest phones. Each has its duration at the bottom left, never the time of day, and a round checkbox at the top right. Horizontal clips show a small wide rectangle. Tapping the checkbox selects, tapping elsewhere opens the preview. The toolbar floats over the bottom edge, and the list scrolls clear of it.
+Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a pattern: one wide and two narrow, two narrow and one wide, then two. Leftover clips share the last row. Every tile is the same height. Tiles may be as narrow as 72 on the smallest phones. Each has its duration at the bottom left, such as "0:15", and a round checkbox at the top right. Horizontal clips show a small wide rectangle. Tapping the checkbox selects, tapping elsewhere opens the preview. The toolbar floats over the bottom edge, and the list scrolls clear of it.
 
 - Heading "Select clips" with "Select all". With nothing selected, the floating bar shows "Suggested edit". Once a clip is selected, it shows "Compile 2", "Move", "Save" and "Delete" instead. Delete asks: "Delete 5 clips? This can't be undone."
-- **Move** opens "Move 2 clips to": "New session", then every other session. Clips keep their time and are placed in time order. A session left with no clips is removed, unless the user created it. "New session" is not offered when every clip in a session is selected.
-- **Edit session** has: name (up to 40 letters, empty goes back to the date), cover picture, "Rotate all clips", "Move all clips to another session", which joins the two, and "Delete session".
+- **Move** opens "Move 2 clips to": "New session", then every other session. Clips keep their time and are placed in time order. "New session" is not offered when every clip in a session is selected. With nowhere to go: "There is no other session yet."
+- **Edit session** has: name (up to 40 letters, empty goes back to the date), cover picture, "Rotate all clips", "Move all clips to another session", which joins the two, "Delete session" and "Done". Going back keeps a typed name too. Delete asks: "Delete this session? Its 12 clips will be deleted too. This can't be undone."
 - After saving: "5 clips saved. Delete them from Clipterval to free up 75 MB?" with "Delete copies" and "Keep". Kept clips show "Saved".
 
 | State | Shows |
@@ -128,18 +136,25 @@ Clips fill a mosaic of rounded tiles in time order, left to right. Rows repeat a
 | Loading | Plain tiles in the same pattern |
 | Empty | "No clips yet." Buttons "Record into this session", "Move clips here" and "Add videos from this device" |
 | Photo access refused | "Allow photo access to save your clips." Button "Open settings" |
-| Saving fails part way | "3 of 5 clips saved. Your phone is full." The unsaved clips stay selected |
-| Ended by a crash | "This session ended early. 5 clips are saved." |
+| Moving clips to an empty session | "Move clips here" first explains: "Choose the clips to move", "Select them, tap Move, then choose this session." Buttons "Choose clips" and "Cancel" |
+| Saving fails part way | "3 of 5 clips saved. The rest are still selected. Check that your phone has space, then try again." |
+| Ended by a crash | "This session ended early. 5 clips saved." Stays until closed, like the next one |
+| Clips missed | "11 clips could not be recorded. Another app may have used the camera." |
+| Adding videos fails | "2 videos could not be added.", or "Your videos could not be opened. Try again." |
+| Moving fails | "The clips could not be moved. They are still where they were. Try again." |
+| Deleting fails | "Some clips could not be deleted. Try again." |
+| Another change fails | "That did not work. Nothing was changed. Try again." |
+| Already gone | "This session is no longer here.", "This clip is no longer here." |
 
 ### 4. Clip preview
 
-Full-screen player, dark in both modes like Recording, with time, length, Select, Rotate and Delete. **Rotate** turns the video a quarter turn each tap, and four taps bring it back. The turn is kept everywhere: thumbnail, reels, saving and sharing. The original recording is not changed. A clip whose shape does not match the screen is shown whole, with black around it. Swipe, or use the previous and next buttons, to move between clips. If a clip cannot play: "This clip can't be played." with Delete.
+Full-screen player, black in both modes, with the date, the length, its place such as "3 of 12", Select, Rotate and Delete. **Rotate** turns the video a quarter turn each tap, and four taps bring it back. The turn is kept everywhere: thumbnail, reels, saving and sharing. The original recording is not changed. A clip whose shape does not match the screen is shown whole, with black around it. Swipe, or use the previous and next buttons, to move between clips. If a clip cannot play: "This clip can't be played." with Delete.
 
 ### 5. Make a reel
 
 Compile, Suggested edit and adding clips that were left out are all in the full app. Both ways end in the same editor. "Suggested edit" sits directly on Session clips and Sessions. "Compile" appears only after clips are selected, as the user asked.
 
-**5a. Start.** Suggested edit opens a sheet, where the user ticks one or more sessions: "Using 20 clips from 2 sessions". The session it was opened from is already ticked. It uses every clip in the ticked sessions, in time order. Compile uses only the selected clips, in time order, and goes straight to the editor.
+**5a. Start.** Suggested edit opens a screen, where the user ticks one or more sessions: "Using 20 clips from 2 sessions". The session it was opened from is already ticked. It uses every clip in the ticked sessions, in time order. Compile uses only the selected clips, in time order, and goes straight to the editor.
 
 - "Suggested edit": "Choose one or more sessions. We pick the clear, lively moments and put them in order." Length: 15, 30 (default) or 60 sec. Button "Make suggested edit".
 - "Compile": "Choose, order and trim the clips yourself."
@@ -150,11 +165,11 @@ Compile, Suggested edit and adding clips that were left out are all in the full 
 - **Rotate reel** turns every clip a quarter turn, so a 16:9 reel becomes 9:16 and back. "Rotate", beside "Remove", turns only the chosen clip. Neither changes the clips in the session.
 - Trim: two handles over the clip, with "Using 3.3 of 15 sec". The shortest piece is 1 second. The clip saved in the session never changes.
 - Order: drag in the strip, or use "Earlier" and "Later". "Remove" takes a clip out of the reel only. The plus tile adds clips from any session, grouped by session. "Undo" steps back.
-- **Clips left out.** After a suggested edit, "See 3 clips left out" opens "Left out": "Add any clip you want to keep. It makes your reel a little longer." Each clip shows why: "Too dark", "Too blurry", "Too shaky", "Did not fit the length" or "Could not be read". "Add" puts it in the reel at its place in time, and the button then reads "Added". With nothing left out, there is no button.
+- **Clips left out.** After a suggested edit, "See 3 clips left out" opens "Left out": "Add any clip you want to keep. It makes your reel a little longer." Each clip shows its duration, its date when the clips are from several days, and why: "Too dark", "Too blurry", "Too shaky", "Did not fit the length" or "Could not be read". "Add" puts it in the reel at its place in time, and the button then reads "Added". With nothing left out, there is no button.
 - **Preview** plays the whole reel from start to finish, with sound, before it is made. It shows "Clip 2 of 9" and the time, with a slider to skip to any point, play and pause, and buttons for the previous and next clip. It stops at the end. Closing it returns to the editor with the clip just seen already chosen. "Make reel" is there too.
 - Main button: "Make reel". Leaving asks "Discard this edit?" with "Discard" and "Keep editing".
 
-**5c. Finished reel.** Player, "Save to Photos" or "Save to Gallery", "Share" and "Edit". Straight cuts, original sound, no watermark. Compile and Suggested edit are free for everyone and use no minutes.
+**5c. Finished reel.** Player, "Save to Photos" or "Save to Gallery", "Share" and "Edit". Straight cuts, original sound, no watermark. Leaving before it is saved asks: "Discard this reel? It is not saved on this phone or shared yet." with "Discard" and "Keep it". After sharing, "or shared" is left out. Compile and Suggested edit are free for everyone and use no minutes.
 
 **How Suggested edit picks.** Simple rules on the phone, no AI and no upload.
 
@@ -166,42 +181,64 @@ Compile, Suggested edit and adding clips that were left out are all in the full 
 | State | Shows |
 |---|---|
 | Choosing moments | "Looking through your clips, 5 of 12" and Cancel |
-| Some clips skipped | In the editor: "9 of 12 clips used. 3 were too dark, blurry or shaky." |
-| All clips weak | "Your clips are dark or shaky, so we used the middle of each." |
+| Looking failed | "We could not look through your clips. They are safe." Button "Try again" |
+| Clips chosen | In the editor: "We chose 7 of 12 clips.", then what applies: "3 were too dark, blurry or shaky.", "1 could not be read.", "1 did not fit the length." |
+| All clips weak | "Your clips are dark, blurry or shaky, so we used the middle of each." |
+| No clip could be read | "We could not look through your clips, so we used the middle of each." |
+| No clips at all | "No clips yet. Record a session first." |
+| Every clip removed from the reel | "No clips in this reel. Tap the plus to add some." "Make reel" is off |
 | No session ticked | "Choose at least one session." The button is off |
 | Fewer than 3 clips | Suggested edit is off: "Needs at least 3 clips." |
-| Not enough video for a length | That length is off |
+| Not enough video for a length | That length is off, with "Add more clips for a longer edit." |
 | Making | "Making your reel, 40%", "Keep the app open", and Cancel |
-| Failed | "Your reel couldn't be made. Your clips are safe." Button "Try again" |
-| Not enough storage | "Free up 200 MB to make this reel." |
+| Failed | "Your reel couldn't be made. Your clips are safe." Buttons "Try again" and "Back to the edit" |
+| Not enough storage | "Free up 200 MB to make this reel." Same buttons |
+| Photo access refused | "Allow photo access to save your reel." Button "Open settings" |
+| Saving failed | "Your reel could not be saved. Check that your phone has space, then try again." |
+| Sharing failed | "Sharing did not work. Save the reel, then share it from there." |
 
 ### 6. Sessions
 
 Three parts on one scrolling screen, in the style of the user's camera roll reference.
 
-- **Sessions.** Heading with "4 sessions · 540 MB", "New" and "All". "New" asks for a name, which can be left empty, and opens the new session. While recording into a chosen session, the camera screen shows its name at the top.
-  - **Deck.** Large cards stacked behind each other, the newest in front, with page dots below. Each shows a frame from the session, its date, such as "Thursday 25 Dec", never the time of day, then length, size and "12 clips". A named session shows its name first. Swiping left or right flips through the 10 newest and goes round without an end, both ways. Tapping opens Session clips.
-  - **Grid.** Swiping up on the cards, or tapping "All", opens a grid of every session, each with a pencil that opens "Edit session", where it can also be deleted, after asking. Pulling down at the top, the arrow, or Android's back button returns to the Deck.
+- **Sessions.** Heading with "4 sessions · 540 MB", "New" and "All". "New" asks for a name, which can be left empty, and opens the new session. Its button is "Create session", and if that fails: "The session could not be made. Try again." While recording into a chosen session, the camera screen shows its name at the top, or "Adding to a session" if it has none.
+  - **Deck.** Large cards stacked behind each other, the newest in front, with page dots below. Each shows a frame from the session, its date, then length, size and "12 clips". A named session shows its name first. Swiping left or right flips through the 10 newest and goes round without an end, both ways. Tapping opens Session clips.
+  - **Grid.** Swiping up on the cards, or tapping "All", opens "All sessions", two across, or one with very large text. Each shows its name or date, number of clips and size, and a pencil that opens "Edit session". A named one shows a short date, "25 Dec". Below them: "Clipterval is using 540 MB", or "No clips on this phone." Pulling down at the top, the arrow, or Android's back button returns to the Deck.
 - **Make a reel.** One card, "Suggested edit". It opens with the session on the front cover ticked.
-- **Recent clips.** "Select" lets the user pick clips, from more than one session if they like, then "Compile", "Move", "Save" or "Delete" them. The heading shows the number of clips. It opens as the same mosaic as Session clips, newest first, with clips from every session under date headings: "Today", "Yesterday", then the date. Each tile shows the clip's duration, such as "0:15", never the time of day. "Select" shows the checkboxes and the Session clips toolbar, without the reel button. A floating bar filters by Week, Month or All, and the list scrolls clear of it, so the last clip is never hidden.
-  - **Pinch** changes the size of the clips, as in a phone's gallery. The goal is one smooth pinch through all sizes, from large to very small, like iPhone Photos: the clip under the fingers keeps its place, and letting go settles on the nearest size. This describes what it should do, not that it works yet.
+- **Recent clips.** "Select" lets the user pick clips, from more than one session if they like, then "Compile", "Move", "Save" or "Delete" them. The heading shows the number of clips. It opens as the same mosaic as Session clips, newest first, with clips from every session under date headings: "Today", "Yesterday", then the date. While scrolling, the date of the clips at the top floats over them. "Select" shows the checkboxes and the Session clips toolbar, without the reel button. A floating bar filters by Week, Month or All, and the list scrolls clear of it, so the last clip is never hidden.
+  - **Pinch** changes the size of the clips, as in a phone's gallery. There are four: one clip across, the mosaic, four across and six across. The last size is remembered. The two larger sizes show each clip's duration. The two smaller ones do not, and there a tap anywhere on a tile ticks it while selecting. Six across is grouped by month. The goal is one smooth pinch through all sizes, like iPhone Photos: the clip under the fingers keeps its place, and letting go settles on the nearest size. This describes what it should do, not that it works yet.
 
 | State | Shows |
 |---|---|
 | Loading | One plain cover and plain tiles |
-| Empty | "No sessions yet. Your clips will show up here." Button "Record your first session" |
+| Empty | "No sessions yet. Your clips will show up here." Buttons "Record your first session" and "New session" |
 | One session | The cover alone, no stack and no dots |
 | Nothing in the filter | "No clips this week." or "No clips this month." |
 
 ### 7. Sign in
 
-Sheet: "Get 10 free minutes a month. Your account keeps your minutes and purchases. Your videos stay on this phone." Buttons: Continue with Apple, Continue with Google, Continue with email (a 6-digit code), and "Continue without an account", with "5 free minutes a month instead of 10." below it. That closes the sheet, and the person can go on recording as a guest. Offline: "Connect to the internet to sign in." Wrong code: "That code didn't work. Check it or send a new one."
+A full screen: "Get 10 free minutes a month. Your account keeps your minutes and purchases. Your videos stay on this phone." Buttons: Continue with Apple, Continue with Google, Continue with email, and "Continue without an account", with "5 free minutes a month instead of 10." below it. That closes the screen, and the person can go on recording as a guest. Apple is not built yet. It must be there before the App Store version.
+
+**With email:**
+
+1. "Your email address", "We send you a 6-digit code. There is no password." Button "Send code".
+2. "Enter the code", "We sent it to name@example.com. It works for 10 minutes." Buttons "Sign in", "Send a new code" and "Use another email address".
+
+The email has the subject "123456 is your Clipterval code" and says: "Your code is 123456. It works for 10 minutes. If you did not ask for it, you can ignore this email. Never give the code to anyone."
+
+| State | Shows |
+|---|---|
+| New code sent | "A new code is on its way." |
+| Wrong code | "That code didn't work. Check it or send a new one." |
+| Too many tries | "Too many tries. Wait a few minutes, then try again." |
+| Offline | "Connect to the internet to sign in." |
+| Server trouble | "Something went wrong on our side. Try again in a moment." The same words are used on Get minutes and Account |
 
 ### 8. Get minutes
 
-Balance at the top: "4 min left", "10 free minutes come back on 1 January", or "5 free minutes" for a guest. It opens without signing in. Then three cards.
+Balance at the top: "4 min left", "10 free minutes come back on 1 January", or "5 free minutes" for a guest. Before the balance is known: "Your minutes show here once you are online." It opens without signing in, and a guest first sees the button "Sign in for 5 more free minutes". Then three cards.
 
-- "Watch an ad": "+3 min · 5 left this month".
+- "Watch an ad": "+3 min · 5 left this month". The number left is not built yet.
 - "60-minute pack": price, "Never expires".
 - "Unlimited": monthly and yearly prices, "No limit, no ads". Below it: "Renews automatically until you cancel in your App Store settings", or Google Play.
 - "Restore purchases", Terms and Privacy at the bottom. Prices come from the store in the person's own currency.
@@ -215,20 +252,34 @@ Balance at the top: "4 min left", "10 free minutes come back on 1 January", or "
 | Payment failed | "The payment didn't go through. You weren't charged." |
 | Payment waiting for approval | "Waiting for approval. Your minutes will appear when it's done." |
 | Offline | "Connect to the internet to get more minutes." |
-| Subscribed | "Unlimited" with the renewal date and "Manage subscription". No ads or packs |
+| Subscribed | "Unlimited", "Renews on 5 February", or "Ends on 5 February" once cancelled, and "Manage subscription" (not built yet). No ads or packs |
 
 ### 9. Account
 
-Minutes left and renewal date. Below them "Sign in" and "Get minutes", two slim buttons side by side, or one below the other when large text needs the room. Then the light or dark choice, Manage subscription, Restore purchases, Privacy policy, Terms, Contact support, Sign out, Delete account. "Sign in" shows only when signed out, "Sign out" and "Delete account" only when signed in.
+Minutes left and renewal date. Below them "Sign in" and "Get minutes", two slim buttons side by side, or one below the other when large text needs the room. Then the light or dark choice, Manage subscription, Restore purchases, Privacy policy, Terms, Contact support, Sign out, Delete account. "Sign in" shows only when signed out, "Sign out" and "Delete account" only when signed in, with "Signed in as name@example.com" above them. A guest whose minutes are on our server sees "Delete my data" instead.
 
 **"Light or dark":** "Automatic", "Light" or "Dark". Automatic is the default, with "Follows your phone." below it. The choice applies to the whole app at once and is remembered. It is not among the session settings on the camera screen.
 
-Delete account: "Delete your account? You'll lose your remaining minutes. Clips on this phone are not deleted." A subscriber also sees "Cancel your subscription in the store first, or you'll still be charged."
+Delete account: "Delete your account? You'll lose your remaining minutes. Clips on this phone are not deleted." A subscriber also sees "Cancel your subscription in the store first, or you'll still be charged." (not built yet). For a guest: "Delete your data? You'll lose any minutes you bought. Clips on this phone are not deleted."
+
+Sign out: "Sign out? Your clips stay on this phone. Your minutes are here again when you sign back in."
+
+| State | Shows |
+|---|---|
+| Deleting | "Deleting" on the button |
+| Deleted | "Your account is deleted", or "Your data is deleted", and "Your clips are still on this phone." |
+| Offline while deleting | "Not deleted yet", "Connect to the internet and try again." |
+| Sign-in ended while deleting | "You've been signed out", "If your account is still there, sign in again to delete it." For a guest: "Nothing left to delete here", "This phone no longer has access to any data on our server." |
+| Signed out by the server | "You've been signed out. Sign in again to see your minutes." |
+
+### On any screen
+
+If a screen fails: "Something stopped working", "Try again. If it keeps happening, send us this message:", then the message itself and "Try again".
 
 ## iPhone and Android
 
 - Sheets, alerts and menus use each platform's own component. The ruler slider is custom and must still work with a screen reader. Android's back button on Recording asks the same question as Stop.
-- "Photos" on iPhone, "Gallery" on Android. Times follow the phone's 12 or 24-hour setting.
+- "Photos" on iPhone, "Gallery" on Android. Times that are read out follow the phone's 12 or 24-hour setting.
 
 ## Look
 
@@ -250,11 +301,11 @@ DM Sans on both platforms, bundled with the app (free license) and scaled with t
 | `onRecord` | `#FFFFFF` | `#211B17` | Text on `record` |
 | `marker` | `#A8700A` | `#F2C14E` | Slider marker and finished-clip marks. On video, always the dark value |
 
-The palette follows the user's pet camera reference: its cream is the background, and its charcoal is warmed towards brown. Its sage `#6D9A84` gives white text only 3.2:1, so light mode uses a deeper shade of it. Stop uses the text color as its fill, dark in light mode and cream in dark mode, never the main color. On the dimmed screen both buttons are muted. The Apple and Google buttons follow those companies' own button rules. The dimmed waiting screen stays pure black in both modes to save battery. Around the camera picture, dark mode is also pure black, `#000000`, and light mode is `background`.
+The palette follows the user's pet camera reference: its cream is the background, and its charcoal is warmed towards brown. Its sage `#6D9A84` gives white text only 3.2:1, so light mode uses a deeper shade of it. Stop uses the text color as its fill, dark in light mode and cream in dark mode, never the main color. On the camera picture it is cream in both modes. On the dimmed screen both buttons are muted. The Apple and Google buttons follow those companies' own button rules. The dimmed waiting screen stays pure black in both modes to save battery. Around the camera picture, dark mode is also pure black, `#000000`, and light mode is `background`.
 
 Text on a cover or tile always sits on a dark layer or a solid dark chip, so it stays readable over any footage. Each card in the Deck has a screen reader label with its position, and a screen reader can go to the next or previous one. "All" reaches every session without swiping.
 
-Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12 small, 20 cards, full for pills. The camera picture is not rounded, so nothing recorded is hidden. Touch targets: at least 48, Pause and Stop at least 64 high. Countdown: 72, tabular digits.
+Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12 small, 20 cards, 28 session covers, panels, questions and the selection toolbar, full for pills. The camera picture is not rounded, so nothing recorded is hidden. Touch targets: at least 48, also Pause and Stop. Countdown: 56 on the picture and 96 on the black screen, smaller sideways and for long times, with digits of equal width.
 
 **Accessibility.** At the largest text size, screens scroll, the mosaic becomes two equal columns, and the main button stays reachable. The screen reader announces the start and end of each clip and the last 10 seconds before one, not every second. Sliders can be adjusted by a screen reader. Main buttons sit in the lower half. With reduced motion on, nothing pulses, and cards in the Deck change without sliding.
 
@@ -291,7 +342,7 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 29. Every screen can be read in light and dark mode.
 30. No ad appears anywhere except after tapping "Watch an ad".
 31. With three sessions, swiping the cards three times the same way shows each one and comes back to the first, in both directions. Tapping a card opens that session's clips. No card shows a time of day.
-32. "Recent clips" shows clips from more than one session, under date headings. Each tile shows its duration and no time of day. "Week" hides clips older than 7 days.
+32. "Recent clips" shows clips from more than one session, under date headings. At the two larger sizes each tile shows its duration, at the two smaller ones none does. No size shows a time of day. "Week" hides clips older than 7 days.
 33. The date on a cover can be read when the footage behind it is bright white.
 34. In the editor, trimming a clip to 3 seconds, moving it first and removing another gives a reel that matches. The session's clips are unchanged.
 35. Every reorder can be done with "Earlier" and "Later", without dragging.
@@ -302,7 +353,7 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 40. A person with 0 minutes and no subscription can use Compile and Suggested edit, and the minutes left do not change.
 41. Ticking two sessions in Suggested edit gives a reel with clips from both, in time order.
 42. Moving 2 clips to another session lowers the first by 2 and raises the other by 2, and both clips still play.
-43. Moving clips to "New session" creates it and offers a name. Moving every clip out of a session removes that session.
+43. Moving clips to "New session" creates it and offers a name. Deleting every clip in a session leaves it in the list, also after reopening the app. Moving every clip out of a session that was never named or created by hand removes it.
 44. A renamed session shows its new name on Sessions, "All" and Session clips, also after the app is closed and reopened.
 45. A clip recorded with the phone sideways is a 16:9 video, and one recorded upright is 9:16. Both play the right way up in the phone's gallery.
 46. Turning the phone between two clips changes the shape of the next clip only. Every clip plays the right way up.
@@ -315,14 +366,17 @@ Text pairs measure at least 4.5:1, and control borders at least 3:1. Corners: 12
 53. While locked, tapping anywhere changes nothing. Holding "Hold to unlock" brings Pause and Stop back.
 54. An object at the very edge of the preview is also at the edge of the recorded clip, upright and sideways.
 55. The slider, its words and the record button have no box or dark gradient behind them. The picture fills the width or the free height of the screen, also on a small phone.
-56. Pinching the camera picture zooms in and out, and the next clip is recorded at that zoom. There are no zoom buttons.
+56. Pinching the camera picture zooms in and out, and the next clip is recorded at that zoom. There are no zoom buttons. Tapping the zoom number returns to 1x.
 57. With the phone sideways, the words and icons on the camera screen are upright, and the settings bar can be pulled up with a thumb.
-58. With the light on, starting a session leaves it on during every clip.
+58. With the light on, starting a session leaves it on during every clip, and it is off when the session has ended.
 59. Choosing "Light", "Dark" or "Automatic" in Account changes the app at once and is kept after reopening. Around the camera picture it is then beige in light mode and black in dark mode.
 60. Swiping up on the cards opens a grid with every session, also with more than 10. Android's back button returns to the cards.
-61. One pinch in Recent clips goes from the largest size to the smallest and back. The clip under the fingers stays there, and the app does not close.
-62. "See 3 clips left out" lists each clip that a suggested edit did not use, with the reason. "Add" puts it in the reel in time order.
-63. In the test build, each part that is not ready shows "Not connected in this test version". In the store build, those words appear nowhere.
+61. One pinch in Recent clips goes through all four sizes and back. The clip under the fingers stays there, and the app does not close. The size is kept after reopening.
+62. "See 3 clips left out" lists each clip that a suggested edit did not use, with its duration and the reason, and no time of day. "Add" puts it in the reel in time order.
+63. In the test build, each part that is not ready shows "Not connected in this test version". In the store build, those words and the "Test version" card appear nowhere.
+64. While a clip records, there is no colored border around the picture. Sound, grid, light and settings are in the row at the top before a session, and gone during one.
+65. If another app holds the camera during a clip, the screen says which clip was not recorded, and Session clips says how many are missing.
+66. Leaving a finished reel that was not saved asks "Discard this reel?". "Keep it" stays on the reel.
 
 ## For 03-architecture
 

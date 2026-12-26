@@ -32,7 +32,8 @@ def look(step):
     """What a screen reader stops at, in its order."""
     show(step)
     for _ in range(4):
-        adb('shell', 'uiautomator', 'dump', '/sdcard/all.xml')
+        # Compressed leaves out what a screen reader skips, such as the area around a panel.
+        adb('shell', 'uiautomator', 'dump', '--compressed', '/sdcard/all.xml')
         try:
             tree = ET.fromstring(adb('shell', 'cat', '/sdcard/all.xml'))
             break

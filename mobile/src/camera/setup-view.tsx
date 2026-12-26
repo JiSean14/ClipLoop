@@ -9,6 +9,7 @@ import { shortTime } from '@/format';
 import type { Turn } from '@/modules/video-tools';
 import { GAP_SECONDS, type Setup } from '@/recording/setup';
 import { SIDE } from './layout';
+import { PullBar } from './pull-bar';
 import { Ruler, RULER_EDGE } from './ruler';
 import type { summary } from './setup-notice';
 import { zoomWords } from './use-zoom';
@@ -29,11 +30,12 @@ type Props = {
   onTurnOn: () => void;
   onOpenSettings: () => void;
   onChange: (choice: Partial<Setup>) => void;
+  onOpenSettingsPanel: () => void;
 };
 
 /** What lies over the camera before a session starts. */
 export function SetupView(props: Props) {
-  const { turn, setup, into, words, notice, access, onChange } = props;
+  const { turn, setup, into, words, notice, access, onChange, onOpenSettingsPanel } = props;
   return (
     <Upright turn={turn} style={styles.view}>
       {access === 'allowed' ? <View>{into !== null && <Into name={into} />}</View> : <AskForCamera {...props} />}
@@ -79,6 +81,7 @@ export function SetupView(props: Props) {
             onPicture
           />
         </View>
+        {turn !== 0 && <PullBar key={turn} turn={turn} look={styles.bar} onOpen={onOpenSettingsPanel} />}
       </View>
     </Upright>
   );
@@ -144,6 +147,7 @@ const styles = StyleSheet.create({
   lower: { paddingHorizontal: SIDE },
   // Its line starts where the words do.
   ruler: { marginHorizontal: -RULER_EDGE },
+  bar: { ...OUTLINE.shape, backgroundColor: OnVideo.mark },
   onVideo: { ...OUTLINE.words, color: OnVideo.text, textAlign: 'center' },
   left: { ...OUTLINE.words, color: OnVideo.text },
   value: { fontSize: 20, lineHeight: 26 },

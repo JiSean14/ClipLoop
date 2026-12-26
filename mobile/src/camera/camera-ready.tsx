@@ -16,9 +16,9 @@ import {
   User,
   X,
 } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   Camera,
@@ -41,6 +41,7 @@ import { bytesNeeded, SPARE_BYTES, type Snapshot } from '@/recording/runner';
 import { change, expected, planOf, type Setup } from '@/recording/setup';
 import { ActiveSession, type ScreenWish } from './active-session';
 import { FIRST_PLACES, placesIn, SIDE, topIsOnPicture, trayIsOnPicture } from './layout';
+import { BAR_HEIGHT, PullBar } from './pull-bar';
 import { beginRun, camera as cameraState, finishRun, type Run } from './run';
 import { setupNotice, summary } from './setup-notice';
 import { SetupPanel } from './setup-panel';
@@ -175,12 +176,6 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
     onDone(savedClips > 0 ? active.sessionId : null);
   };
 
-  const pull = usePanGesture({
-    runOnJS: true,
-    activeOffsetY: -12,
-    onActivate: () => setPanel(true),
-  });
-
   const hasLight = device?.hasTorch === true && camera.hasPermission;
   const totals = summary(expected(setup, quality.bytesPerSecond), setup.sessionMinutes === null);
   const covers = topIsOnPicture(places);
@@ -273,7 +268,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                     )}
                     <Top
                       covers={covers}
-                      label="Settings"
+                      label="Session settings"
                       icon={SlidersHorizontal}
                       turn={turn}
                       onPress={() => setPanel(true)}
@@ -309,59 +304,51 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                   onTurnOn={() => void turnOn()}
                   onOpenSettings={() => void Linking.openSettings()}
                   onChange={choose}
+                  onOpenSettingsPanel={() => setPanel(true)}
                 />
               )}
             </View>
 
             <View style={places.tray}>
               {!active && (
-                <GestureDetector gesture={pull}>
-                  <View style={styles.fill}>
+                <Tray turn={turn} look={{ ...start.outline, backgroundColor: start.bar }} onOpen={() => setPanel(true)}>
+                  <View style={styles.buttons}>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="All settings"
-                      onPress={() => setPanel(true)}
-                      style={styles.handle}>
-                      <View style={[styles.bar, start.outline, { backgroundColor: start.bar }]} />
+                      accessibilityLabel="Sessions"
+                      onPress={() => router.push('/sessions')}
+                      style={styles.round}>
+                      <Images size={20} color={OnVideo.text} style={{ transform: [{ rotate: `${turn}deg` }] }} />
+                      {newest && <Still clip={newest} style={{ transform: [{ rotate: `${turn}deg` }] }} />}
                     </Pressable>
-                    <View style={styles.buttons}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Sessions"
-                        onPress={() => router.push('/sessions')}
-                        style={styles.round}>
-                        <Images size={20} color={OnVideo.text} style={{ transform: [{ rotate: `${turn}deg` }] }} />
-                        {newest && <Still clip={newest} style={{ transform: [{ rotate: `${turn}deg` }] }} />}
-                      </Pressable>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Start session"
-                        accessibilityState={{ disabled: !canStart }}
-                        disabled={!canStart}
-                        onPress={() => void startSession()}
-                        style={({ pressed }) => [
-                          styles.start,
-                          start.outline,
-                          { borderColor: start.ring },
-                          (pressed || !canStart) && styles.faded,
-                        ]}>
-                        <View style={[styles.dot, { backgroundColor: start.dot }]} />
-                      </Pressable>
-                      <IconButton
-                        label="Flip camera"
-                        icon={RefreshCw}
-                        turn={turn}
-                        fill={OnVideo.button}
-                        ink={OnVideo.text}
-                        onPress={() => {
-                          setLight(null);
-                          forget();
-                          setSide(side === 'back' ? 'front' : 'back');
-                        }}
-                      />
-                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Start session"
+                      accessibilityState={{ disabled: !canStart }}
+                      disabled={!canStart}
+                      onPress={() => void startSession()}
+                      style={({ pressed }) => [
+                        styles.start,
+                        start.outline,
+                        { borderColor: start.ring },
+                        (pressed || !canStart) && styles.faded,
+                      ]}>
+                      <View style={[styles.dot, { backgroundColor: start.dot }]} />
+                    </Pressable>
+                    <IconButton
+                      label="Flip camera"
+                      icon={RefreshCw}
+                      turn={turn}
+                      fill={OnVideo.button}
+                      ink={OnVideo.text}
+                      onPress={() => {
+                        setLight(null);
+                        forget();
+                        setSide(side === 'back' ? 'front' : 'back');
+                      }}
+                    />
                   </View>
-                </GestureDetector>
+                </Tray>
               )}
             </View>
           </View>
@@ -407,6 +394,12 @@ function Grid() {
   );
 }
 
+/** The start button and its neighbours, below the pull bar. Held another way, the bar is below the ruler instead. */
+function Tray({ children, ...bar }: ComponentProps<typeof PullBar>) {
+  if (bar.turn === 0) return <PullBar {...bar}>{children}</PullBar>;
+  return <View style={[styles.fill, styles.withoutBar]}>{children}</View>;
+}
+
 /** A small button in the row above the picture. Yellow is on, and the icon or the picture shows it too. */
 type TopProps = Omit<Parameters<typeof IconButton>[0], 'fill' | 'ink'> & { covers: boolean };
 
@@ -430,8 +423,7 @@ const styles = StyleSheet.create({
   picture: { overflow: 'hidden', backgroundColor: DIMMED },
   across: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: OnVideo.line },
   down: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: OnVideo.line },
-  handle: { height: 20, alignItems: 'center', justifyContent: 'center' },
-  bar: { width: 32, height: 3, borderRadius: Radius.full },
+  withoutBar: { paddingTop: BAR_HEIGHT },
   buttons: {
     flex: 1,
     flexDirection: 'row',

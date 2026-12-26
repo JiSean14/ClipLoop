@@ -4,7 +4,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
-import { Appearance, Text } from 'react-native';
+import { Text } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { CameraScreen } from '@/camera/camera-screen';
@@ -12,7 +12,6 @@ import { camera as cameraState } from '@/camera/run';
 import type { Database } from '@/data/database';
 import { openForUse } from '@/data/database';
 import { allSessions, clipsOf } from '@/data/library';
-import { applySavedLook } from '@/data/look';
 import { loadSetup } from '@/data/setup';
 import { testDatabase } from '../../test-support/database';
 
@@ -24,14 +23,6 @@ const mockCamera = jest.fn();
 const mockOutput = jest.fn();
 
 jest.mock('expo-sqlite', () => ({ useSQLiteContext: () => mockDb }));
-const mockKept = new Map<string, string>();
-jest.mock('expo-sqlite/kv-store', () => ({
-  __esModule: true,
-  default: {
-    getItemSync: (key: string) => mockKept.get(key) ?? null,
-    setItem: async (key: string, value: string) => void mockKept.set(key, value),
-  },
-}));
 jest.mock('expo-keep-awake', () => ({ useKeepAwake: () => {} }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${Math.random().toString(36).slice(2)}` }));
 jest.mock('expo-brightness', () => ({
@@ -171,7 +162,7 @@ test('refusing the camera explains it and turns Start off', async () => {
 
 test('the sliders push each other, change the summary, and are remembered', async () => {
   await open();
-  await press('Settings');
+  await press('Session settings');
   const slide = (label: string, actionName: string) =>
     fireEvent(screen.getAllByLabelText(label).at(-1)!, 'accessibilityAction', { nativeEvent: { actionName } });
   await slide('One clip every', 'increment');
@@ -185,7 +176,7 @@ test('the sliders push each other, change the summary, and are remembered', asyn
 
 test('60 frames is offered only at the sizes that can do it', async () => {
   await open();
-  await press('Settings');
+  await press('Session settings');
   expect(screen.getByRole('radio', { name: '4K' })).toBeChecked();
   expect(screen.queryByText('4K, 60 frames')).toBeNull();
   expect(screen.getByText('1080p, 60 frames')).toBeTruthy();
@@ -394,19 +385,10 @@ test('zoom goes as far as the camera does, and comes back after the camera rests
   expect(last().zoom).toBeUndefined();
 });
 
-test('light, dark or automatic is chosen in the settings and remembered', async () => {
-  const setColorScheme = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
+test.each(['up', 'left', 'right', 'down'])('held %s, there is one bar that opens the settings', async (held) => {
+  mockPhone.held = held;
   await open();
-  await press('Settings');
-  expect(screen.getByText('Follows your phone.')).toBeTruthy();
-  await press('Dark');
-  expect(setColorScheme).toHaveBeenLastCalledWith('dark');
-  expect(screen.queryByText('Follows your phone.')).toBeNull();
-  await press('Close settings');
-  applySavedLook();
-  expect(setColorScheme).toHaveBeenCalledTimes(2);
-  await press('Settings');
-  await press('Automatic');
-  expect(setColorScheme).toHaveBeenLastCalledWith('auto');
-  setColorScheme.mockRestore();
+  expect(screen.getAllByLabelText('All settings')).toHaveLength(1);
+  await press('All settings');
+  expect(screen.getByLabelText('Close settings')).toBeTruthy();
 });

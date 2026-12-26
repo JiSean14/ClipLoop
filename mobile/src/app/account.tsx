@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { FileText, LifeBuoy, LogOut, RotateCcw, Shield, Trash2 } from 'lucide-react-native';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { LookCard } from '@/account/look-card';
 import { notConnected } from '@/account/not-connected';
 import { Button } from '@/components/button';
 import { Card, CardRow } from '@/components/card';
@@ -21,6 +22,7 @@ export default function Account() {
           <Button look="second" label="Get minutes" onPress={() => router.push('/minutes')} />
         </Card>
         <Button label="Sign in" onPress={() => router.push('/sign-in')} />
+        <LookCard />
         <Card>
           <CardRow icon={RotateCcw} label="Restore purchases" onPress={notConnected} />
           <CardRow icon={LifeBuoy} label="Contact support" onPress={notConnected} />

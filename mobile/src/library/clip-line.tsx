@@ -39,6 +39,8 @@ export type Zooming = {
   plan: SharedValue<Plan | null>;
   /** For each size, from 0 to 1: whether its pictures are there. */
   ready: readonly SharedValue<number>[];
+  /** The same, a little later: whether the size below it may leave. */
+  solid: readonly SharedValue<number>[];
   /** Above zero once the list has the new size in its place, under what still lies over it. */
   taken: SharedValue<number>;
 };
@@ -46,7 +48,7 @@ export type Zooming = {
 const HERE = [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }];
 
 /** A date or a row of clips in the list. While pinching, all of them grow and shrink around the clip under the fingers. */
-export function ClipLine({ pinched, plan, ready, taken, width, ...props }: LineProps & Zooming & { width: number }) {
+export function ClipLine({ pinched, plan, ready, solid, taken, width, ...props }: LineProps & Zooming & { width: number }) {
   const { top, height } = props.line;
   const place = useAnimatedStyle(() => {
     const now = plan.get();
@@ -56,7 +58,7 @@ export function ClipLine({ pinched, plan, ready, taken, width, ...props }: LineP
     const moment = momentOf(now, pinch);
     const scale = Math.exp(pinch);
     return {
-      opacity: seen(now, moment, now.at, ready),
+      opacity: seen(now, moment, now.at, ready, solid),
       transform: [
         { translateX: shiftFor(width / 2, from.x, moment.point.x, scale) },
         { translateY: shiftFor(top + height / 2, now.fromLine, now.fromLine + moment.point.y - from.y, scale) },
@@ -85,7 +87,7 @@ type LayerProps = Omit<Zooming, 'taken'> & {
 };
 
 /** Another size, as it will lie in the list. It comes in over the rows that are there now. */
-export function OtherSize({ which, lines, size, selected, onShown, window, firstLine, pinched, plan, ready }: LayerProps) {
+export function OtherSize({ which, lines, size, selected, onShown, window, firstLine, pinched, plan, ready, solid }: LayerProps) {
   const { width, height, clipTop } = window;
   const place = useAnimatedStyle(() => {
     const now = plan.get();
@@ -95,7 +97,7 @@ export function OtherSize({ which, lines, size, selected, onShown, window, first
     const moment = momentOf(now, pinch);
     const scale = Math.exp(pinch - stop.log);
     return {
-      opacity: seen(now, moment, which, ready),
+      opacity: seen(now, moment, which, ready, solid),
       transform: [
         { translateX: shiftFor(width / 2, stop.to.x, moment.point.x, scale) },
         { translateY: shiftFor(height / 2, stop.to.y, moment.point.y, scale) },

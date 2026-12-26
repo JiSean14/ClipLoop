@@ -122,6 +122,8 @@ export function SessionsScreen() {
             <FlatList
               ref={list}
               data={lines}
+              // Android would take rows out by where they were before a pinch moved the list, and leave it empty.
+              removeClippedSubviews={false}
               keyExtractor={({ key }) => key}
               getItemLayout={(_, index) => ({ index, length: lines[index]?.height ?? 0, offset: headHeight + (lines[index]?.top ?? 0) })}
               // Many small clips fit on a screen, so fewer screens of them are kept.

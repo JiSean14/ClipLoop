@@ -27,7 +27,7 @@ const GLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
 /** The longest to wait for the pictures of another size, as one can be missing. */
 const PICTURES = 700;
 /** How long a size stays over the list that took its place, as the phone does not draw both changes in one frame. */
-const OVERLAP = 60;
+const OVERLAP = 150;
 
 type Options = {
   clips: readonly Clip[];
@@ -93,6 +93,8 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   const speed = useSharedValue(0);
   const dateShown = useSharedValue(0);
   const ready = [useSharedValue(0), useSharedValue(0), useSharedValue(0), useSharedValue(0)];
+  /** Follows `ready`: the size below may leave now, as this one has been over it for a while. */
+  const solid = [useSharedValue(0), useSharedValue(0), useSharedValue(0), useSharedValue(0)];
   /** What shows of the pinch: not much of a size whose pictures are not there. */
   const zoomed = useDerivedValue(() => {
     const made = plan.get();
@@ -123,7 +125,7 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     phase.current = 'pinching';
     going.current = made;
     arrived.current = { sizes: new Set(), then: null };
-    ready.forEach((one) => one.set(0));
+    [...ready, ...solid].forEach((one) => one.set(0));
     pinched.set(0);
     taken.set(0);
     first.set(0);
@@ -136,10 +138,13 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
       if (which !== at && made.stops[which]) pictures.when(clipsNear(made, which), () => appear(which), PICTURES);
     });
   };
-  const appear = (which: number) => ready[which].set(withTiming(1, { duration: 200 }, (finished) => {
-    // Not when the next pinch cut it short.
-    if (finished) scheduleOnRN(there, which);
-  }));
+  const appear = (which: number) => {
+    ready[which].set(withTiming(1, { duration: 200 }));
+    solid[which].set(withDelay(260, withTiming(1, { duration: 120 }, (finished) => {
+      // Not when the next pinch cut it short.
+      if (finished) scheduleOnRN(there, which);
+    }), ReduceMotion.Never));
+  };
   const there = (which: number) => {
     const { sizes, then } = arrived.current;
     sizes.add(which);
@@ -319,6 +324,6 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
 
   return {
     changing, list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
-    zooming, others, onShown: shown.list.tell, motion: { pinched: zoomed, plan, ready, taken }, date, dateShown, onScroll,
+    zooming, others, onShown: shown.list.tell, motion: { pinched: zoomed, plan, ready, solid, taken }, date, dateShown, onScroll,
   };
 }

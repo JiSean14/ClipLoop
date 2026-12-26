@@ -101,7 +101,7 @@ test('one size always shows fully, whichever pictures are there', () => {
     for (const ready of [[1, 1, 1, 1], [0, 0, 0, 0], [1, 0, 0, 1], [0, 1, 1, 0]]) {
       for (let pinched = -2; pinched <= 2; pinched += 0.01) {
         const moment = momentOf(plan, pinched);
-        const most = Math.max(...[0, 1, 2, 3].map((size) => seen(plan, moment, size, held(ready))));
+        const most = Math.max(...[0, 1, 2, 3].map((size) => seen(plan, moment, size, held(ready), held(ready))));
         expect(most).toBeGreaterThan(0.99);
       }
     }
@@ -111,7 +111,7 @@ test('one size always shows fully, whichever pictures are there', () => {
 test('at a size only that one shows, and what lies above the clips leaves where it has to', () => {
   const plan = planOf(1);
   const moment = momentOf(plan, logOf(plan, 3));
-  expect([0, 1, 2, 3].map((size) => seen(plan, moment, size, held([1, 1, 1, 1])))).toEqual([0, 0, 0, 1]);
+  expect([0, 1, 2, 3].map((size) => seen(plan, moment, size, held([1, 1, 1, 1]), held([1, 1, 1, 1])))).toEqual([0, 0, 0, 1]);
   const stops = plan.stops.map((stop, size) => stop && { ...stop, headLeaves: size === 2 });
   expect(headSeen({ ...plan, stops }, momentOf(plan, logOf(plan, 2) / 2))).toBeCloseTo(0.5);
   expect(headSeen({ ...plan, stops }, momentOf(plan, 0))).toBe(1);
@@ -152,4 +152,17 @@ test('a pinch waits for every size on its way, and for no other', () => {
   const plan = planOf(0);
   // A size it cannot go to is never drawn, so waiting for it would never end.
   expect(sizesTo({ ...plan, stops: plan.stops.map((stop, size) => (size === 1 ? null : stop)) }, 2)).toEqual([2]);
+});
+
+test('the size below stays whole until the one over it has shown for a while', () => {
+  const plan = planOf(1);
+  const none = held([0, 0, 0, 0]);
+  const all = held([1, 1, 1, 1]);
+  for (const target of [0, 2, 3]) {
+    const moment = momentOf(plan, logOf(plan, target) * 0.999);
+    expect(moment.far).toBe(target);
+    expect(seen(plan, moment, 1, all, none)).toBe(1);
+    expect(seen(plan, moment, target, all, none)).toBeCloseTo(1);
+    expect(seen(plan, moment, 1, all, all)).toBeCloseTo(0);
+  }
 });

@@ -209,6 +209,8 @@ export function shiftFor(middle: number, point: number, to: number, scale: numbe
   return to - (middle + scale * (point - middle));
 }
 
+type Levels = readonly { get(): number }[];
+
 const smooth = (part: number) => {
   'worklet';
   const at = Math.min(1, Math.max(0, part));
@@ -217,17 +219,18 @@ const smooth = (part: number) => {
 
 /**
  * How much of a size shows. The further one lies over the nearer one, comes in early, and the nearer one leaves
- * only once it is there, so it never looks empty. `ready` is zero until the pictures of a size are there.
+ * only once it is there, so it never looks empty. `ready` is zero until the pictures of a size are there, and `solid`
+ * until that size has shown for a while, as the phone may draw it later than it lets the other go.
  */
-export function seen(plan: Plan, { near, far, part }: Moment, size: number, ready: readonly { get(): number }[]): number {
+export function seen(plan: Plan, { near, far, part }: Moment, size: number, ready: Levels, solid: Levels): number {
   'worklet';
   const { at } = plan;
   const own = size === at ? 1 : ready[size].get();
   if (size === far) return own * smooth((part - 0.1) / 0.4);
-  if (size === near) return far === null ? own : own * (1 - smooth((part - 0.5) / 0.3) * ready[far].get());
+  if (size === near) return far === null ? own : own * (1 - smooth((part - 0.5) / 0.3) * solid[far].get());
   // The pinch went past it already, but the size after it is not ready.
   const passed = near > at ? size >= at && size < near : size <= at && size > near;
-  return passed ? own * (1 - ready[size + (near > at ? 1 : -1)].get()) : 0;
+  return passed ? own * (1 - solid[size + (near > at ? 1 : -1)].get()) : 0;
 }
 
 /** How much shows of what lies above the clips. */

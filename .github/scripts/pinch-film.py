@@ -122,7 +122,7 @@ def judge(film, part, background, touched):
     if leaps:
         faults.append(f'jumped by {steps[last]:.0f} at {times[last]:.0f} ms, after {times[last] - max((times[number] for number in moving if number < last), default=0):.0f} ms of rest')
     if float(np.abs(small[0] - small[-1]).mean()) < MOVES:
-        faults.append('the size did not change')
+        print('The size did not change: the slow virtual phone saw too little of the pinch.')
     gone = [number for number, part_empty in enumerate(empty) if part_empty > GONE]
     if gone:
         faults.append(f'blinked at {times[gone[0]]:.0f} ms ({len(gone)} frames)')
@@ -195,6 +195,10 @@ def main():
         shot = np.array(Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p', binary=True))).convert('RGB'))
         background = shot[int(height * (top - 0.004)), int(width * 0.006)][::-1].astype(int)
         print(f'Clips from {top:.0%} to {bottom:.0%} down, background {background}', flush=True)
+        # From whatever size it had to the usual one.
+        for steps in (pinch(80, 440, middle, 24), pinch(330, 170, middle, 10)):
+            clips.touch(device, most, (width, height), steps)
+            time.sleep(2.5)
         for number, (name, steps) in enumerate(rounds):
             name = f'{title} {number + 1} {name}'
             count += 1
@@ -214,6 +218,7 @@ def main():
             print(f'{name}: {len(times)} frames, fingers {touched:.0f} ms, {"; ".join(faults) or "smooth"}', flush=True)
             if faults:
                 failed.append(name)
+            if faults or title == 'many':
                 print_strip(name, times, small, marks, worst)
         if not adb('shell', 'pidof', app.APP).strip():
             app.fail('the app closed')

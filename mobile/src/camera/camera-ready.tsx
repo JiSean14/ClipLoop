@@ -38,7 +38,6 @@ import { useQualities } from './use-qualities';
 import { useTurn } from './use-turn';
 
 const CAMERA_PROBLEM = 'The camera had a problem. Close other apps that use it, then open Clipterval again.';
-const LIGHT_NOTE = 'The light helps you set up. It goes off when you start.';
 const LIVE: ScreenWish = { cameraOn: true, dimmed: false, recording: false };
 
 type Props = {
@@ -65,6 +64,8 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const [asked, setAsked] = useState(false);
   /** Null until it is used. The camera refuses even "off" until it runs. */
   const [light, setLight] = useState<boolean | null>(null);
+  /** The camera turned off after running, and the light with it. */
+  const [resting, setResting] = useState(false);
   const [panel, setPanel] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [active, setActive] = useState<Run | null>(null);
@@ -133,7 +134,6 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
       const run = await beginRun(db, output, setup, quality, sound, into?.id ?? null);
       setMessage(null);
       setPanel(false);
-      if (light) setLight(false);
       setActive(run);
     } catch {
       setMessage('The session could not start. Try again.');
@@ -145,6 +145,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const finish = async (reason: string, { savedClips, missed, cameraFree }: Snapshot) => {
     if (!active) return;
     setActive(null);
+    if (light) setLight(false);
     setScreen(LIVE);
     cameraState.stuck = !cameraFree;
     setCameraStuck(!cameraFree);
@@ -208,10 +209,16 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                 { fps: quality.fps },
                 { videoStabilizationMode: quality.stabilise ? 'standard' : 'off' },
               ]}
-              torchMode={hasLight && light !== null ? (light ? 'on' : 'off') : undefined}
-              onStarted={() => setMessage((now) => (now === CAMERA_PROBLEM ? null : now))}
-              // The light goes out with the camera.
-              onStopped={() => setLight(null)}
+              torchMode={hasLight && !resting && light !== null ? (light ? 'on' : 'off') : undefined}
+              onStarted={() => {
+                setResting(false);
+                setMessage((now) => (now === CAMERA_PROBLEM ? null : now));
+              }}
+              // In a session the light comes back with the camera, before the next clip.
+              onStopped={() => {
+                setResting(true);
+                if (!active) setLight(null);
+              }}
               onError={(error) => {
                 console.warn('Camera problem', error);
                 setMessage(CAMERA_PROBLEM);
@@ -233,10 +240,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
               onTurnOn={() => void turnOn()}
               onOpenSettings={() => void Linking.openSettings()}
               onChange={choose}
-              onLight={() => {
-                setLight(!light);
-                setMessage(light ? null : LIGHT_NOTE);
-              }}
+              onLight={() => setLight(!light)}
               onPanel={() => setPanel(true)}
             />
           )}

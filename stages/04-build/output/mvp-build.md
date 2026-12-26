@@ -280,7 +280,7 @@ They should be checked again with real yoga clips.
 | Finding | Now |
 |---|---|
 | 1. Clips could go missing without a word | The session says which clip was not recorded and counts the missed ones. If the camera stops answering, it says what to do. Session clips says it too, until closed |
-| 2. The light goes off at the start | Same behavior, but turning it on now says so. The user agreed on 26 December 2026 to keep it off while recording, and to look again after the one-hour 4K test |
+| 2. The light goes off at the start | It stays on for every clip, as the user decided on 26 December 2026. When the camera rests between clips, the light rests too, and both come back 3 seconds before the next clip. It goes off when the session ends |
 | 3. Good clips could be called blurry | A clip must also be clearly less sharp than the sharpest of its session, so a plain room is no longer "blurry". The other side: if every clip is equally blurry, nothing says so |
 | 4. A failed save could leave a hidden half copy | Free space is checked before each copy |
 | 5. Emptied sessions vanished later | They stay until deleted, and so does any session with a name |
@@ -290,7 +290,7 @@ They should be checked again with real yoga clips.
 | 9. Long dates were cut on covers at the largest text | The title on covers grows less |
 | 10. "Move clips here" gave no hint | It explains the steps first |
 
-New words for `ux-designer` to check: "Clip 3 was not recorded.", "2 missed", "The camera stopped answering. Stop, then close Clipterval fully and open it again.", "The camera could not record, so no clips were saved. Close other apps that use it, then try again.", "11 clips could not be recorded. Another app may have used the camera.", "The light helps you set up. It goes off when you start.", and "Choose the clips to move".
+New words for `ux-designer` to check: "Clip 3 was not recorded.", "2 missed", "The camera stopped answering. Stop, then close Clipterval fully and open it again.", "The camera could not record, so no clips were saved. Close other apps that use it, then try again.", "11 clips could not be recorded. Another app may have used the camera.", and "Choose the clips to move".
 
 `code-reviewer` then found 4 medium and 4 low problems in these fixes, all fixed since: most clips being blurry hid that they were, the "stopped answering" message stayed after the camera recovered, the count of missed clips was lost when the app closed, and a long wait ended by a call was not counted. The last fixes were not reviewed again.
 

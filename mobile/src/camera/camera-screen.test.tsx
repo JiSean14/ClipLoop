@@ -342,3 +342,24 @@ test('the light is left alone until it is used, and a camera problem is told in 
   expect(screen.queryByText(/^The camera had a problem/)).toBeNull();
   warn.mockRestore();
 });
+
+test('the light stays on for the clips, rests with the camera, and goes off after the session', async () => {
+  await open();
+  const last = () => mockCamera.mock.lastCall?.[0] as {
+    torchMode?: string; onStarted: () => void; onStopped: () => void;
+  };
+  await press('Light');
+  await press('Start session');
+  await wait(12_000);
+  expect(mockPhone.openRecordings).toBe(1);
+  expect(last().torchMode).toBe('on');
+  // The camera rests until the next clip.
+  await act(async () => last().onStopped());
+  expect(last().torchMode).toBeUndefined();
+  await act(async () => last().onStarted());
+  expect(last().torchMode).toBe('on');
+  await press('Stop');
+  await press('End session');
+  await wait(2_000);
+  expect(last().torchMode).toBe('off');
+});

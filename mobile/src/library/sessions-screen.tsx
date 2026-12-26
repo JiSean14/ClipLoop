@@ -144,7 +144,7 @@ export function SessionsScreen() {
                 <Animated.View style={[styles.header, { backgroundColor: theme.background }, headStyle]} onLayout={({ nativeEvent }) => setHeadHeight(nativeEvent.layout.height)}>
                   <View style={styles.heading}>
                     <Heading title="Sessions" detail={`${count(sessions.length, 'session')} · ${fileSize(bytes)}`} />
-                    <Button small look="second" icon={Plus} label="New" onPress={newSession} />
+                    <Button small icon={Plus} label="New" onPress={newSession} />
                     <Button small look="second" label="All" onPress={() => spreadTo(1, 0)} />
                   </View>
                   <Pile
@@ -155,8 +155,9 @@ export function SessionsScreen() {
                     onLayout={({ nativeEvent }) => pileTop.set(nativeEvent.layout.y)}
                     {...{ spread, gridTop }}
                   />
-                  <Card>
+                  <Card highlighted>
                     <CardRow
+                      highlighted
                       icon={Sparkles}
                       label="Suggested edit"
                       detail="Best moments from the sessions you choose"

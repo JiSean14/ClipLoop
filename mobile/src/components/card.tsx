@@ -6,30 +6,33 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-export function Card({ style, ...rest }: ViewProps) {
-  return <ThemedView type="backgroundElement" style={[styles.card, style]} {...rest} />;
+/** `highlighted` cards stand out in green. Their rows say so too. */
+export function Card({ style, highlighted = false, ...rest }: ViewProps & { highlighted?: boolean }) {
+  return <ThemedView type={highlighted ? 'highlight' : 'backgroundElement'} style={[styles.card, style]} {...rest} />;
 }
 
-type RowProps = { icon: LucideIcon; label: string; detail?: string; onPress: () => void };
+type RowProps = { icon: LucideIcon; label: string; detail?: string; onPress: () => void; highlighted?: boolean };
 
 /** A line in a card that leads somewhere. */
-export function CardRow({ icon: Icon, label, detail, onPress }: RowProps) {
+export function CardRow({ icon: Icon, label, detail, onPress, highlighted = false }: RowProps) {
   const theme = useTheme();
+  const ink = highlighted ? 'onHighlight' : 'text';
+  const second = highlighted ? 'onHighlightSecond' : 'textSecondary';
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.faded]}>
-      <Icon size={20} color={theme.text} />
+      <Icon size={20} color={theme[ink]} />
       <View style={styles.words}>
-        <ThemedText>{label}</ThemedText>
+        <ThemedText themeColor={ink}>{label}</ThemedText>
         {detail !== undefined && (
-          <ThemedText type="small" themeColor="textSecondary">
+          <ThemedText type="small" themeColor={second}>
             {detail}
           </ThemedText>
         )}
       </View>
-      <ChevronRight size={20} color={theme.textSecondary} />
+      <ChevronRight size={20} color={theme[second]} />
     </Pressable>
   );
 }

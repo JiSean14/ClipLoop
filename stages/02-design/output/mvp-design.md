@@ -164,6 +164,9 @@ The main color is sage.
 | `border` | `#8A7B6E` | `#94857A` | Checkboxes and controls |
 | `accent` | `#4C6B5C` | `#8FBBA5` | Main buttons, ticked clips, active filter |
 | `onAccent` | `#FFFFFF` | `#211B17` | Text on `accent` |
+| `highlight` | `#4C6B5C` | `#3F5C4E` | The Suggested edit card on Sessions |
+| `onHighlight` | `#FFFFFF` | `#F0E6DA` | Title and icons on `highlight` |
+| `onHighlightSecond` | `#E4EDE6` | `#D5DDD2` | Second line on `highlight` |
 | `record` | `#B93A1E` | `#FF8A6B` | Recording states only |
 | `onRecord` | `#FFFFFF` | `#211B17` | Text on `record` |
 | `marker` | `#A8700A` | `#F2C14E` | Slider marker and finished-clip marks. On video, always the dark value |
@@ -602,6 +605,7 @@ Three parts on one scrolling screen, in the style of the user's camera roll refe
 
 1. **Sessions:** heading with "4 sessions · 540 MB", "New" and "All", then the [Deck](#deck).
 2. **Make a reel:** one card, "Suggested edit". It opens with the session on the front cover ticked.
+   - The card is green, and so is "New". "All" and "Select" keep the color of second buttons. Chosen by the user on 26 December 2026.
 3. **[Recent clips](#recent-clips):** heading with the number of clips and "Select".
 
 #### Controls

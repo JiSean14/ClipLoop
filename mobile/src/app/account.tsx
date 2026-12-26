@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { FileText, LifeBuoy, LogOut, RotateCcw, Shield, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { LookCard } from '@/account/look-card';
 import { notConnected } from '@/account/not-connected';
@@ -69,19 +69,20 @@ export default function Account() {
         <Card>
           <ThemedText type="subtitle">{title}</ThemedText>
           <ThemedText themeColor="textSecondary">{detail}</ThemedText>
-          <Button look="second" label="Get minutes" onPress={() => router.push('/minutes')} />
+          <View style={styles.buttons}>
+            {!person && <Button small label="Sign in" onPress={() => router.push('/sign-in')} style={styles.button} />}
+            <Button small look="second" label="Get minutes" onPress={() => router.push('/minutes')} style={styles.button} />
+          </View>
         </Card>
         {state?.wasSignedOut && (
           <ThemedText accessibilityLiveRegion="polite">
             You&apos;ve been signed out. Sign in again to see your minutes.
           </ThemedText>
         )}
-        {person ? (
+        {person && (
           <ThemedText themeColor="textSecondary">
             {person.email === null ? 'Signed in' : `Signed in as ${person.email}`}
           </ThemedText>
-        ) : (
-          <Button label="Sign in" onPress={() => router.push('/sign-in')} />
         )}
         <LookCard />
         <Card>
@@ -106,4 +107,9 @@ export default function Account() {
   );
 }
 
-const styles = StyleSheet.create({ content: { padding: Spacing.three, gap: Spacing.three } });
+const styles = StyleSheet.create({
+  content: { padding: Spacing.three, gap: Spacing.three },
+  // Side by side, or below each other when large text needs the room.
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, paddingTop: Spacing.two },
+  button: { flexGrow: 1, flexBasis: 130 },
+});

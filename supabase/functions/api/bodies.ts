@@ -14,7 +14,8 @@ export const guestStart = z.object({
 export const run = z.object({
   id: z.uuid(),
   seconds: z.int().min(1).max(86_400),
-  startedAt: z.iso.datetime(),
+  /** Dates before the app existed only come from mistakes, and some are none to the database. */
+  startedAt: z.iso.datetime().refine((date) => date >= '2025'),
 });
 /** Each run is checked by itself, so that a bad one never blocks the others. */
 export const usage = z.object({ runs: z.array(z.unknown()).min(1).max(100) });

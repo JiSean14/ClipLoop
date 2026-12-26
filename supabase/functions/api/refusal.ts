@@ -8,6 +8,8 @@ const STATUS = {
   signed_out: 401,
   not_found: 404,
   not_a_guest: 409,
+  /** The guest is fine, but its token is too old: renew it and join again. */
+  guest_token_expired: 409,
   ad_limit: 409,
   subscribed: 409,
   wrong_code: 403,
@@ -19,8 +21,16 @@ type Word = keyof typeof STATUS;
 const isWord = (word: string): word is Word => Object.hasOwn(STATUS, word);
 
 export class Refusal extends Error {
-  constructor(readonly word: Word) {
-    super(word);
+  constructor(readonly word: Word, options?: ErrorOptions) {
+    super(word, options);
+  }
+}
+
+/** Another service refused or failed. The name shows its status in our log. */
+export class ServiceError extends Error {
+  constructor(service: string, status: number) {
+    super();
+    this.name = `${service} ${status}`;
   }
 }
 

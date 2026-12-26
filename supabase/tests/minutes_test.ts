@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertRejects } from '@std/assert';
 import * as t from './database.ts';
 
-const { MINUTE } = t;
+const { MINUTE, NOW } = t;
 const test = (name: string, fn: () => Promise<void>) =>
   Deno.test({ name, fn, sanitizeOps: false, sanitizeResources: false });
 const refused = (word: string, what: () => PromiseLike<unknown>) =>
@@ -102,9 +102,13 @@ test('a month ends at midnight UTC, and the renewal date says so', async () => {
 
 test('the same run sent ten times at once counts once', async () => {
   const account = await t.newPerson();
+  await t.balance(account);
+  await t.buyPack(account, crypto.randomUUID()); // Its balance exists, so only the lock keeps them apart.
   const once = t.run(2 * MINUTE);
   await Promise.all(Array.from({ length: 10 }, () => t.sendRuns(account, [once])));
-  assertEquals(await t.left(account), { free: 8, extra: 0 });
+  assertEquals(await t.left(account), { free: 8, extra: 60 });
+  await Promise.all(Array.from({ length: 10 }, () => t.sendRuns(account, [t.run(MINUTE)])));
+  assertEquals(await t.left(account), { free: 0, extra: 58 });
 });
 
 // Joining an account.
@@ -154,6 +158,80 @@ test('only a guest can start as a guest, and a repeat changes nothing', async ()
   await refused('not_a_guest', async () => t.guestStart(await t.newPerson()));
 });
 
+test('runs, subscriptions and store customers move with the guest', async () => {
+  const [account, guest] = [await t.newPerson(), await t.newPerson({ guest: true })];
+  const before = t.run(MINUTE);
+  await t.sendRuns(guest, [before]);
+  await t.subscribe(guest, '2026-12-21T00:00:00Z', '2027-01-21T00:00:00Z');
+  await t.db`insert into private.billing_customers values (${'store ' + guest}, ${guest})`;
+  await t.merge(account, guest);
+  await t.sendRuns(account, [before]); // The phone did not hear that it had arrived.
+  assertEquals(await t.left(account), { free: 9, extra: 0 });
+  assert((await t.balance(account, '2026-12-25T00:00:00Z')).unlimitedUntil);
+  const [{ user_id }] = await t.db`select user_id from private.billing_customers where customer_id = ${
+    'store ' + guest
+  }`;
+  assertEquals(user_id, account);
+});
+
+test('a run sent twice gives back extra minutes too, but never more than the account paid', async () => {
+  const both = async (accountSeconds: number) => {
+    const [account, guest] = [await t.newPerson(), await t.newPerson({ guest: true })];
+    const run = t.run(20 * MINUTE);
+    await t.buyPack(guest, crypto.randomUUID());
+    await t.sendRuns(guest, [run]);
+    await t.sendRuns(account, [{ ...run, seconds: accountSeconds }]);
+    await t.merge(account, guest);
+    return await t.left(account);
+  };
+  // The guest paid 5 free and 15 extra. The account paid 10 free, all it had.
+  assertEquals(await both(20 * MINUTE), { free: 0, extra: 55 });
+  assertEquals(await both(MINUTE), { free: 4, extra: 46 });
+});
+
+test('a guest that no longer exists is "not a guest", and the account stays signed in', async () => {
+  const [account, guest] = [await t.newPerson(), await t.newPerson({ guest: true })];
+  await t.db`delete from auth.users where id = ${guest}`;
+  await refused('not_a_guest', () => t.merge(account, guest));
+});
+
+test("ads above the month's limit bring nothing when several guests join", async () => {
+  const account = await t.newPerson();
+  for (let count = 0; count < 3; count++) {
+    const guest = await t.newPerson({ guest: true });
+    for (let ad = 0; ad < 4; ad++) await t.watched(await t.askForAd(guest));
+    await t.merge(account, guest);
+  }
+  assertEquals(await t.left(account), { free: 10, extra: 15 });
+});
+
+test('what the phone used before counts, also when a session arrives first, up to the 5 minutes', async () => {
+  const first = await t.newPerson({ guest: true });
+  await t.sendRuns(first, [t.run(MINUTE)]);
+  const told = await t.guestStart(first, MINUTE, MINUTE, 5);
+  assertEquals([told.freeLeft, told.adsLeft], [2 * MINUTE, 0]);
+  assertEquals(await t.guestStart(first, MINUTE, MINUTE, 5), told);
+  for (const sessionFirst of [false, true]) {
+    const much = await t.newPerson({ guest: true });
+    if (sessionFirst) await t.sendRuns(much, [t.run(MINUTE)]);
+    await t.guestStart(much, 40 * MINUTE);
+    const account = await t.newPerson();
+    await t.merge(account, much);
+    assertEquals(await t.left(account), { free: 5, extra: 0 });
+  }
+});
+
+test('sessions are counted in the order they happened', async () => {
+  const account = await t.newPerson();
+  const [late, early] = [
+    t.run(9 * MINUTE, '2026-12-19T00:00:00Z'),
+    t.run(9 * MINUTE, '2026-12-18T00:00:00Z'),
+  ];
+  await t.sendRuns(account, [late, early]);
+  const rows = await t.db`select from_free from private.usage where user_id = ${account} order by started_at`;
+  assertEquals(rows.map((row) => row.from_free), [9 * MINUTE, MINUTE]);
+});
+
 // Packs and ads.
 
 test('a pack is added once, whoever restores it, also after the first owner deleted the account', async () => {
@@ -179,6 +257,39 @@ test('a refund takes the pack from who has it, never below zero, and also counts
   assertEquals(await t.buyPack(account, early), false);
 });
 
+test('a refund reported twice takes one pack, and leaves the other', async () => {
+  const account = await t.newPerson();
+  const [back, kept] = [crypto.randomUUID(), crypto.randomUUID()];
+  await t.buyPack(account, back);
+  await t.buyPack(account, kept);
+  await Promise.all([t.refund(back), t.refund(back)]);
+  assertEquals(await t.left(account), { free: 10, extra: 60 });
+});
+
+/** Holds the guest's lock while `work` starts, joins the guest to the account, then lets go. */
+async function whileJoining(account: string, guest: string, work: () => PromiseLike<unknown>) {
+  let waiting: PromiseLike<unknown> = Promise.resolve();
+  await t.db.begin(async (sql) => {
+    await sql`select private.lock_balance(${guest})`;
+    waiting = Promise.resolve(work());
+    await new Promise((done) => setTimeout(done, 150));
+    await sql`select private.merge_guest(${account}, ${guest}, ${NOW})`;
+  });
+  await waiting;
+}
+
+test('a refund or an ad that waits while the guest joins reaches the account', async () => {
+  const [account, guest] = [await t.newPerson(), await t.newPerson({ guest: true })];
+  const pack = crypto.randomUUID();
+  await t.buyPack(guest, pack);
+  await whileJoining(account, guest, () => t.refund(pack));
+  assertEquals(await t.left(account), { free: 10, extra: 0 });
+  const [other, second] = [await t.newPerson(), await t.newPerson({ guest: true })];
+  const ticket = await t.askForAd(second);
+  await whileJoining(other, second, () => t.watched(ticket));
+  assertEquals(await t.left(other), { free: 10, extra: 3 });
+});
+
 test('an ad ticket works once and for one hour, and a Google transaction works once', async () => {
   const account = await t.newPerson();
   const [ticket, second, late] = [
@@ -190,10 +301,11 @@ test('an ad ticket works once and for one hour, and a Google transaction works o
   const twice = await Promise.all([t.watched(ticket, transaction), t.watched(ticket)]);
   assertEquals(twice.filter(Boolean).length, 1);
   assertEquals(await t.watched(ticket), false);
-  await t.watched(second, transaction);
+  const [{ source_id }] = await t.db`select source_id from private.grants where user_id = ${account}`;
+  assertEquals(await t.watched(second, source_id), false);
   assertEquals(await t.watched(late, undefined, '2026-12-20T13:00:01Z'), false);
   assertEquals(await t.watched(crypto.randomUUID()), false);
-  assert((await t.left(account)).extra <= 6);
+  assertEquals((await t.left(account)).extra, 3);
 });
 
 test('six open tickets still give five ads, and a subscriber gets none', async () => {

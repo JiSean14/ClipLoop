@@ -1,9 +1,11 @@
--- True while this person or address is within the limit for this hour.
-create function private.may_ask(asker text, what text, most int, at timestamptz default now()) returns boolean
+-- True while this person or address is within the limit for this hour, or this day (UTC).
+create function private.may_ask(
+  asker text, what text, most int, amount int default 1, per text default 'hour', at timestamptz default now()
+) returns boolean
 language sql set search_path = '' as $$
-  insert into private.request_counts as c (who, request, hour)
-    values (asker, what, pg_catalog.date_trunc('hour', at))
-    on conflict (who, request, hour) do update set count = c.count + 1
+  insert into private.request_counts as c (who, request, since, count)
+    values (asker, what, pg_catalog.date_trunc(per, at, 'UTC'), amount)
+    on conflict (who, request, since) do update set count = c.count + excluded.count
     returning count <= most
 $$;
 
@@ -11,16 +13,16 @@ $$;
 create function private.count_email(at timestamptz default now()) returns int
 language plpgsql set search_path = '' as $$
 begin
-  perform private.may_ask('everyone', 'email', 0, at);
-  return (select sum(c.count) from private.request_counts c
-    where c.who = 'everyone' and c.request = 'email' and c.hour >= date_trunc('day', at, 'UTC'));
+  perform private.may_ask('everyone', 'email', 0, 1, 'day', at);
+  return (select c.count from private.request_counts c
+    where c.who = 'everyone' and c.request = 'email' and c.since = date_trunc('day', at, 'UTC'));
 end $$;
 
--- Once a day. Supabase's own clean-up of guests stays off: it would also delete guests with paid minutes.
+-- Once a day. Supabase's own clean-up of guests must be off: it would also delete guests with paid minutes.
 create function private.clean_up(at timestamptz default now()) returns void
 language plpgsql set search_path = '' as $$
 begin
-  delete from private.request_counts c where c.hour < at - interval '2 days';
+  delete from private.request_counts c where c.since < at - interval '2 days';
   delete from private.ad_tickets t where t.created_at < at - interval '2 months';
   delete from private.usage u where u.started_at < at - interval '13 months';
   delete from private.free_use f where f.month < private.month_of(at - interval '13 months');
@@ -50,6 +52,8 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if tg_table_name = 'users' then
     new.raw_user_meta_data := private.only_needed(new.raw_user_meta_data);
+    -- We have no passwords, but Supabase would accept one set with a borrowed phone.
+    new.encrypted_password := null;
   else
     new.identity_data := private.only_needed(new.identity_data);
   end if;

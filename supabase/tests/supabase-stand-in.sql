@@ -9,6 +9,7 @@ create table auth.users (
   id uuid primary key default gen_random_uuid(),
   email text,
   is_anonymous boolean not null default false,
+  encrypted_password varchar(255),
   raw_user_meta_data jsonb,
   raw_app_meta_data jsonb,
   created_at timestamptz not null default now()
@@ -26,6 +27,9 @@ create table auth.sessions (
   updated_at timestamptz,
   refreshed_at timestamp
 );
+-- These two are not linked to the user.
+create table auth.audit_log_entries (instance_id uuid, id uuid primary key, payload json, created_at timestamptz);
+create table auth.flow_state (id uuid primary key, user_id uuid, provider_access_token text);
 -- Supabase's sign-in works as this role, not as the owner of our schema.
 grant usage on schema auth to supabase_auth_admin;
 grant all on all tables in schema auth to supabase_auth_admin;

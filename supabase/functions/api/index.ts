@@ -6,12 +6,16 @@ import { readSettings } from './settings.ts';
 
 const settings = readSettings(Deno.env.toObject());
 
+/** Supabase's own: keeps the server up until the work is done, after the answer went out. */
+declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void };
+
 Deno.serve(
   createApi({
     ...settings,
-    // Supabase puts a connection pooler in between, which cannot keep prepared statements.
-    db: postgres(settings.databaseUrl, { prepare: false, max: 3 }),
+    // Without prepared statements it works with and without a connection pooler in between.
+    db: postgres(settings.databaseUrl, { prepare: false, max: 3, idle_timeout: 20 }),
     keys: createRemoteJWKSet(new URL(`${settings.supabaseUrl}/auth/v1/.well-known/jwks.json`)),
     send: fetch,
+    finishLater: (work) => EdgeRuntime.waitUntil(work),
   }),
 );

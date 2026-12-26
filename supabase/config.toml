@@ -5,6 +5,7 @@ project_id = "clipterval"
 [functions.api]
 # Our own code checks each token, because three requests come from people or services without one.
 verify_jwt = false
+import_map = "./deno.json"
 
 [api]
 # Our tables are in `private`, which must never be in this list.
@@ -25,7 +26,8 @@ enable_anonymous_sign_ins = true # Guests who open Get minutes.
 enable_manual_linking = false
 
 [auth.rate_limit]
-email_sent = 30 # An hour, for everyone together. The email plan stops at 100 a day.
+# `email_sent` is not here: Supabase's tool ignores it unless we use its own email sender. Set it by hand to 30 an
+# hour, on both projects, under Authentication, Rate Limits. Turn on "IP address forwarding" there too.
 anonymous_users = 30 # An hour, for each internet address.
 sign_in_sign_ups = 30 # Every 5 minutes, for each internet address.
 token_verifications = 30 # Every 5 minutes, for each internet address.
@@ -37,6 +39,8 @@ double_confirm_changes = true
 max_frequency = "60s"
 otp_length = 6
 otp_expiry = 600
+
+# Supabase cannot switch off passwords. The database removes any that is set.
 
 [auth.sms]
 enable_signup = false

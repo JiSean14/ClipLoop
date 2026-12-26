@@ -1,6 +1,10 @@
 import postgres from 'postgres';
 
-export const db = postgres(Deno.env.get('DATABASE_URL') ?? '', { max: 8, onnotice: () => {} });
+export const db = postgres(Deno.env.get('DATABASE_URL') ?? '', {
+  prepare: false,
+  max: 8,
+  onnotice: () => {},
+});
 
 export type Balance = {
   guest: boolean;

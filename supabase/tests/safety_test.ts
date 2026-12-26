@@ -61,9 +61,20 @@ test('deleting an account removes every trace, with the guests that joined it', 
   await t.sendRuns(guest, [t.run(MINUTE)]);
   await t.db`insert into private.billing_customers values (${'customer ' + guest}, ${guest})`;
   await t.merge(account, guest);
-  await t.db`select private.may_ask(${account}, 'usage', 10)`;
   await t.buyPack(other, crypto.randomUUID());
   const [{ email }] = await t.db`select email from auth.users where id = ${account}`;
+  // What Supabase itself writes, not linked to the person.
+  for (
+    const payload of [{ actor_id: account }, { actor_username: email.toUpperCase() }, {
+      traits: { user_id: guest },
+    }, { actor_id: other }]
+  ) {
+    await t.db`insert into auth.audit_log_entries (id, payload) values (gen_random_uuid(), ${
+      t.db.json(payload)
+    })`;
+  }
+  await t
+    .db`insert into auth.flow_state values (gen_random_uuid(), ${account}, 'from Google'), (gen_random_uuid(), ${other}, '')`;
 
   const [{ customers }] = await t.db`select private.delete_person(${account}) as customers`;
   assertEquals(customers, ['customer ' + guest]);
@@ -73,10 +84,15 @@ test('deleting an account removes every trace, with the guests that joined it', 
   for (const { name } of everything) {
     const rows = await t.db.unsafe(`select row_to_json(x)::text as text from ${name} x`);
     for (const { text } of rows) {
-      for (const trace of [account, guest, email]) assert(!text.includes(trace), name);
+      for (const trace of [account, guest, email]) assert(!text.toLowerCase().includes(trace), name);
     }
   }
   assertEquals(await t.left(other), { free: 10, extra: 60 });
+  assertEquals(
+    (await t.db`select from auth.audit_log_entries where payload::text like ${'%' + other + '%'}`).length,
+    1,
+  );
+  assertEquals((await t.db`select from auth.flow_state where user_id = ${other}`).length, 1);
 });
 
 test('a deleted person gets signed_out, and no late request brings them back', async () => {
@@ -151,10 +167,39 @@ test('the name and photo from Google are removed at every sign-in, and the rest 
   }
 });
 
+test('a password is never kept', async () => {
+  const person = await t.newPerson();
+  await t.db`update auth.users set encrypted_password = 'something' where id = ${person}`;
+  assertEquals((await t.db`select encrypted_password as p from auth.users where id = ${person}`)[0].p, null);
+});
+
+test('the daily job keeps real accounts, guests with ad minutes, and everything that is not old', async () => {
+  const old = '2026-09-01T00:00:00Z';
+  const [idle, watcher] = [await t.newPerson({ at: old }), await t.newPerson({ guest: true, at: old })];
+  await t.watched(await t.askForAd(watcher, old), undefined, old);
+  await t.sendRuns(idle, [t.run(MINUTE, '2025-12-25T00:00:00Z'), t.run(MINUTE, '2026-11-30T00:00:00Z')]);
+  await t.askForAd(idle, '2026-10-01T00:00:00Z');
+  await t.askForAd(idle, '2026-11-01T00:00:00Z');
+  const who = crypto.randomUUID();
+  for (const at of ['2026-12-18T10:00:00Z', '2026-12-19T00:00:00Z']) {
+    await t.db`select private.may_ask(${who}, 'x', 9, 1, 'hour', ${at})`;
+  }
+  const rows = async () => [
+    (await t.db`select from auth.users where id in (${idle}, ${watcher})`).length,
+    (await t.db`select from private.free_use where user_id = ${idle}`).length,
+    (await t.db`select from private.ad_tickets where user_id = ${idle}`).length,
+    (await t.db`select from private.request_counts where who = ${who}`).length,
+  ];
+  await t.db`select private.clean_up(${NOW})`;
+  assertEquals(await rows(), [2, 2, 1, 1]);
+  await t.db`select private.clean_up('2027-03-01T00:00:00Z')`;
+  assertEquals(await rows(), [2, 1, 0, 0]);
+});
+
 test('requests are counted for each person, request and hour', async () => {
   const [ana, ben] = [crypto.randomUUID(), crypto.randomUUID()];
   const ask = async (who: string, what: string, at: string) =>
-    (await t.db`select private.may_ask(${who}, ${what}, 2, ${at}) as ok`)[0].ok;
+    (await t.db`select private.may_ask(${who}, ${what}, 2, 1, 'hour', ${at}) as ok`)[0].ok;
   assertEquals([await ask(ana, 'a', NOW), await ask(ana, 'a', NOW), await ask(ana, 'a', NOW)], [
     true,
     true,

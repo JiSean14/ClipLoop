@@ -99,14 +99,18 @@ create function private.guest_start(
   person uuid, guest_seconds int, other_seconds int, ads int, at timestamptz default now()
 ) returns jsonb
 language plpgsql set search_path = '' as $$
-declare fresh boolean := not exists (select from private.balances b where b.user_id = person);
 begin
   if not private.lock_person(person) then perform private.refuse('not_a_guest'); end if;
-  if fresh then
-    insert into private.free_use (user_id, month, seconds_used, carried_seconds, carried_ads)
+  -- Also right when runs came first.
+  update private.balances b set guest_started = true where b.user_id = person and not b.guest_started;
+  if found then
+    insert into private.free_use as f (user_id, month, seconds_used, carried_seconds, carried_ads)
       select person, private.month_of(at), least(guest_seconds, s.guest_free_seconds), other_seconds, ads
       from private.settings s
-      on conflict do nothing;
+      on conflict (user_id, month) do update set
+        seconds_used = least(f.seconds_used + guest_seconds, private.free_allowance(true)),
+        carried_seconds = excluded.carried_seconds,
+        carried_ads = excluded.carried_ads;
   end if;
   return private.balance(person, at);
 end $$;
@@ -160,23 +164,39 @@ language plpgsql set search_path = '' as $$
 declare
   joined uuid;
   twice record;
+  back_extra int;
+  too_many int;
 begin
   if private.lock_person(account) then perform private.refuse('not_a_guest'); end if;
-  perform private.lock_balance(guest);
+  -- "Signed out" would be about the account that asks, and that is fine.
+  begin
+    perform private.lock_balance(guest);
+  exception when sqlstate 'CL001' then
+    perform private.refuse('not_a_guest');
+  end;
   select m.account_id into joined from private.merged_guests m where m.guest_id = guest;
   if joined = account then return private.balance(account, at); end if;
   if joined is not null or not private.check_person(guest) then perform private.refuse('not_a_guest'); end if;
 
-  -- A run that both sent was taken twice, so the guest gets its part back first.
+  -- A run that both sent was taken twice, so the guest gets its part back first, but no more than the account paid.
   for twice in
     delete from private.usage g using private.usage a
       where g.user_id = guest and a.user_id = account and g.run_id = a.run_id
-      returning g.*
+      returning g.*, a.from_free + a.from_extra as paid
   loop
-    update private.free_use f set seconds_used = f.seconds_used - twice.from_free
+    back_extra := least(twice.from_extra, twice.paid);
+    update private.free_use f set seconds_used = f.seconds_used - least(twice.from_free, twice.paid - back_extra)
       where f.user_id = guest and f.month = private.month_of(twice.started_at);
-    update private.balances b set extra_seconds = b.extra_seconds + twice.from_extra where b.user_id = guest;
+    update private.balances b set extra_seconds = b.extra_seconds + back_extra where b.user_id = guest;
   end loop;
+
+  -- Ads above the month's limit, watched under several names, bring nothing.
+  select coalesce(sum(least(m.theirs, greatest(0, m.ads - s.ads_a_month))), 0) into too_many
+    from private.settings s, (
+      select count(*) as ads, count(*) filter (where t.user_id = guest) as theirs from private.ad_tickets t
+        where t.user_id in (account, guest) and t.used_at is not null group by private.month_of(t.used_at)) m;
+  update private.balances b set extra_seconds = greatest(0, b.extra_seconds - too_many * s.ad_seconds)
+    from private.settings s where b.user_id = guest;
 
   -- What was used as a guest counts for the account's free minutes, but never costs extra ones.
   insert into private.free_use as f (user_id, month, seconds_used)
@@ -205,12 +225,17 @@ create function private.delete_person(person uuid) returns text[]
 language plpgsql set search_path = '' as $$
 declare
   gone uuid[];
+  emails text[];
   customers text[];
 begin
   perform private.lock_person(person);
   gone := array(select m.guest_id from private.merged_guests m where m.account_id = person) || person;
   customers := array(select c.customer_id from private.billing_customers c where c.user_id = any(gone));
-  delete from private.request_counts r where r.who = any(gone::text[]);
+  emails := array(select lower(u.email) from auth.users u where u.id = any(gone) and u.email <> '');
+  -- Supabase does not link these two to the person. The log should be off, but may hold older rows.
+  delete from auth.flow_state f where f.user_id = any(gone);
+  delete from auth.audit_log_entries a
+    where exists (select from unnest(gone::text[] || emails) trace where position(trace in lower(a.payload::text)) > 0);
   delete from auth.users u where u.id = any(gone);
   return customers;
 end $$;

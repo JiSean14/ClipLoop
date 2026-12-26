@@ -329,28 +329,43 @@ Written and tested without any account. Nothing is online. Code: [`supabase/`](.
 
 **Built.** Tables, minutes rules, daily job, sign-in settings, the requests `/settings`, `/guest-start`, `/me`, `/usage`, `/merge-guest`, `DELETE /me` and `/send-code`, and the web page for deleting an account. The database rules for packs, refunds and ads are there too, because they share the same balance. Their requests come in pieces 10 and 11.
 
-**Tested** on a real Postgres 16, 42 tests, repeated by GitHub on every change:
+**Tested** on a real Postgres 16 and with Deno 2.1.4, the version Supabase runs, 57 tests, repeated by GitHub on every change:
 
 - All nine examples from the architecture, and 300 random histories compared with the same rules written a second way.
 - Repeats and races: one run sent ten times at once, one pack claimed twice, one guest claimed by two accounts.
 - Every signed-in request refuses no token, a false one, an expired one, one from another project and the older kind of public key. A deleted person stays out.
 - The public key and an ordinary signed-in person can use none of our tables and functions, nor ones added later.
 - After "Delete account" the whole database is searched for the person's ID and email address, and those of the guests that joined.
+- 23 rules were broken on purpose, one at a time. The tests noticed every one.
 
 **Choices the plan did not make**
 
 - All requests are one Supabase function, `api`.
 - `usage` also keeps how much of a run came from free and from extra minutes, so a run that both the guest and the account sent can be given back.
 - A refund that arrives before its purchase marks the pack as used, so it is never added.
-- The web page allows 3 codes and 5 tries an hour for each address. Email and internet addresses are kept only scrambled, for 2 days.
+- The web page allows 3 codes and 5 tries an hour for one visitor and one email address together, 20 for one visitor, and 60 for one email address. Who asked is kept only scrambled, for 2 days.
+- One person may send 300 sessions a day. The phone sends the rest the next day.
+- Two answers beside the architecture's list: `guest_token_expired` (409) from `/merge-guest` means "renew the guest's token and try again". `not_a_guest` also covers a guest that no longer exists. Neither says anything about the account's own sign-in.
+- Ads watched above the month's limit under several guests bring no minutes when those guests join.
 
 **Not proven yet.** These need the Supabase account:
 
 - `config.toml` was written without Supabase's tool, so its first push may need corrections.
 - Whether our database user may add the step that removes Google's name and photo, and may delete guests. If not, the server does both itself.
-- That a password set by a stranger does not work, that Supabase's sign-in log is off, and that the daily job runs.
+- That the function deploys with its package list in `supabase/deno.json`.
+- Which visitor's address arrives in `x-forwarded-for`. Send a false one and look. If a caller can choose it, the limits for one visitor do not hold.
+- That a password cannot be set, and that the daily job runs.
 - The real project runs Postgres 17, the tests here 16.
 
-**Left for later:** Apple's "revoke access" on deletion (needs the Apple membership), deleting the RevenueCat customers (piece 10), and the privacy policy and terms (need the support address and each company's terms). `code-reviewer` and `security-reviewer` have not looked at this piece yet, so it does not count as finished.
+**By hand on both projects:** email limit 30 an hour, "IP address forwarding" on, sign-in log off, Supabase's own clean-up of guests off, and a warning when the database fills up.
+
+**For the next pieces**
+
+- Piece 7: forget a guest only after a clear `not_a_guest`, never after `server_error` or `guest_token_expired`. Send `/guest-start` before `/usage`.
+- Piece 10: a session sent before the server knew about a renewal is charged. Give it back from `from_free` and `from_extra` when the period is stored. The daily job deletes unused guests, so their RevenueCat customers must go too.
+
+**Left for later:** Apple's "revoke access" on deletion (needs the Apple membership), deleting the RevenueCat customers (piece 10), and the privacy policy and terms (need the support address and each company's terms). The deletion page's sentence about what is kept must match the privacy policy.
+
+**Reviews, 26 December 2026.** `code-reviewer` found 10 points and `security-reviewer` 13, some of them the same. The code is fixed for all of them, except what stands above under "Not proven yet" and "By hand". The reviewers have not looked at the fixes.
 
 New words for `ux-designer`: the code email, the warning email and the web page.

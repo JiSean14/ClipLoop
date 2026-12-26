@@ -19,7 +19,9 @@ insert into private.settings default values;
 
 create table private.balances (
   user_id uuid primary key references auth.users on delete cascade,
-  extra_seconds int not null default 0 check (extra_seconds >= 0)
+  extra_seconds int not null default 0 check (extra_seconds >= 0),
+  -- Guests only: this phone has told what it used before.
+  guest_started boolean not null default false
 );
 
 create table private.free_use (
@@ -102,11 +104,11 @@ create table private.ad_tickets (
 create index on private.ad_tickets (user_id);
 
 create table private.request_counts (
-  who text not null, -- A user, or an internet address.
+  who text not null, -- A person, internet address or email address, always scrambled.
   request text not null,
-  hour timestamptz not null,
+  since timestamptz not null, -- The start of the hour, or of the day.
   count int not null default 1,
-  primary key (who, request, hour)
+  primary key (who, request, since)
 );
 
 -- A second lock: even with rights to a table, nobody but the owner sees a row.

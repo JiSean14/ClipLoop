@@ -34,7 +34,8 @@
     <main>
       <h1>Delete your Clipterval account</h1>
       <p>This deletes your email address, minutes, purchase records and recording history from our server. It cannot be undone, and minutes you bought are lost.</p>
-      <p>Clips stay on your phone. A subscription does not stop by itself: cancel it in Google Play or the App Store first.</p>
+      <p>Clips stay on your phone. We keep only a scrambled number for each purchase, so that it cannot be claimed twice. Copies in backups and email logs disappear by themselves after a while.</p>
+      <p>A subscription does not stop by itself: cancel it in Google Play or the App Store first.</p>
       <form id="ask" data-server="https://REPLACE-WITH-PROJECT.supabase.co/functions/v1/api/deletion/">
         <label for="email">Email address of the account</label>
         <input id="email" type="email" autocomplete="email" required maxlength="254" />

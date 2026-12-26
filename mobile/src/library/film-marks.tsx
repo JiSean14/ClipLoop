@@ -8,6 +8,13 @@ import { momentOf, seen } from './zoom';
 /** Only in the app that `.github/scripts/pinch-film.py` films. Never set in a build or an update. */
 export const isFilmed = process.env.EXPO_PUBLIC_FILM === '1';
 
+/** Writes in the phone's log what a list that drew nothing thinks of itself. */
+export function noteList(list: unknown, text: string) {
+  if (!isFilmed) return;
+  const inside = (list as { _listRef?: { state?: { cellsAroundViewport?: object }; _scrollMetrics?: object } } | null)?._listRef;
+  console.warn('NUDGE', text, JSON.stringify([inside?.state?.cellsAroundViewport, inside?._scrollMetrics]));
+}
+
 const COLORS = ['blue', 'blue', 'blue', 'blue', 'red', 'red', 'red', 'red', 'green', 'black'];
 
 /**

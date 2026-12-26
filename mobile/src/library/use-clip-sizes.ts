@@ -18,6 +18,7 @@ import { savedClipSize, saveClipSize } from '@/data/clip-size';
 import type { Clip } from '@/data/library';
 import { CLIP_SIZES, lineAt, linesBySize, type Line } from './clip-lines';
 import { everyFrame } from './every-frame';
+import { noteList } from './film-marks';
 import { PicturesShown } from './pictures-shown';
 import { headSeen, hold, momentOf, planZoom, reach, restAt, sizesTo, type Plan, type Point } from './zoom';
 
@@ -28,6 +29,8 @@ const GLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
 const PICTURES = 700;
 /** How long a size stays over the list that took its place, as the phone does not draw both changes in one frame. */
 const OVERLAP = 150;
+/** How often a list that has drawn nothing yet in its new place is made to look again. */
+const NUDGE = 400;
 
 type Options = {
   clips: readonly Clip[];
@@ -58,6 +61,7 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   const [headHeight, setHeadHeight] = useState(0);
   const [height, setHeight] = useState(0);
   const [date, setDate] = useState('');
+  const [nudges, setNudges] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   // "Today" is another day when the app comes back after midnight.
   useEffect(() => {
@@ -203,12 +207,29 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     stay();
     return false;
   };
+  /** Moves the list a little and back, so it learns where it is and draws the rows there. What lies over it hides that. */
+  const nudge = () => {
+    const to = settleAt.current;
+    if (to === null) return;
+    noteList(list.current, `at ${scrolled.get()}, should be at ${to}`);
+    list.current?.scrollToOffset({ offset: to < 1 ? to + 1 : to - 1, animated: false });
+    requestAnimationFrame(stay);
+    setNudges((before) => before + 1);
+  };
   /** The list has the new size now, below what is drawn over it. It takes over once it is in place, with its pictures. */
   const takeOver = useEffectEvent(() => {
     const made = going.current;
     if (!made || phase.current !== 'settling') return;
     stay();
-    const waitForPictures = () => shown.list.when(clipsNear(made, at), handOver, PICTURES);
+    const waitForPictures = () => {
+      const ids = clipsNear(made, at);
+      const nudging = setInterval(() => {
+        if (shown.list.any(ids)) clearInterval(nudging);
+        else nudge();
+      }, NUDGE);
+      stopSettling.current = () => clearInterval(nudging);
+      shown.list.when(ids, handOver, PICTURES);
+    };
     stopSettling.current = everyFrame(isInPlace, waitForPictures, PICTURES);
   });
   useEffect(() => {
@@ -323,7 +344,7 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   const changing = () => phase.current !== 'still';
 
   return {
-    changing, list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
+    changing, list, lines, nudges, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
     zooming, others, onShown: shown.list.tell, motion: { pinched: zoomed, plan, ready, solid, taken }, date, dateShown, onScroll,
   };
 }

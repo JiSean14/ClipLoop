@@ -59,7 +59,10 @@ def show(step):
 def fail(message):
     show('FAILED')
     print(f'FAILED: {message}')
-    print(adb('logcat', '-d', '-b', 'crash')[-4000:])
+    # The start says what went wrong and where, and so does each cause below it.
+    crash = adb('logcat', '-d', '-b', 'crash').splitlines()
+    print('\n'.join(crash[:60]))
+    print('\n'.join(line for number, line in enumerate(crash) if any('Caused by' in one for one in crash[max(0, number - 12):number + 1])))
     print('\n'.join(adb('logcat', '-d', '*:W').splitlines()[-150:]))
     sys.exit(1)
 

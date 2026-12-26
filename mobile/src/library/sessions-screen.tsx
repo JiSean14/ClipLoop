@@ -57,7 +57,7 @@ export function SessionsScreen() {
   const clipsWidth = width - 2 * Spacing.three;
   const {
     changing, list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
-    zooming, others, onShown, motion, date, dateShown, onScroll,
+    zooming, settling, others, onShown, motion, date, dateShown, onScroll,
   } = useClipSizes({
     clips: clips ?? NONE,
     width: clipsWidth,
@@ -126,8 +126,11 @@ export function SessionsScreen() {
               removeClippedSubviews={false}
               keyExtractor={({ key }) => key}
               getItemLayout={(_, index) => ({ index, length: lines[index]?.height ?? 0, offset: headHeight + (lines[index]?.top ?? 0) })}
-              // Many small clips fit on a screen, so fewer screens of them are kept.
-              windowSize={size.words ? 7 : 3}
+              // Many small clips fit on a screen, so fewer screens of them are kept. While the size changes only what
+              // shows is, as the list would first draw as many rows of the new size as it had of the old one.
+              windowSize={settling ? 1 : size.words ? 7 : 3}
+              // These rows are always kept, so each change of size draws them too. More would not show above the fold.
+              initialNumToRender={3}
               onContentSizeChange={stay}
               onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
               // Long enough that few and small clips can still lie at the top.

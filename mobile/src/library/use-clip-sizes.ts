@@ -31,6 +31,8 @@ const PICTURES = 700;
 const OVERLAP = 150;
 /** And for how many frames at least, as those of a busy phone take long. */
 const FRAMES = 6;
+/** The list lets go of rows that do not show 50 ms after it is told to. */
+const LETS_GO = 60;
 
 type Options = {
   clips: readonly Clip[];
@@ -47,6 +49,8 @@ type Zoom = {
   clipTop: number;
   /** The sizes next to this one are drawn first, and the others right after. */
   all: boolean;
+  /** The size it came to rest at, once the fingers left. It lies over all others, so only that one stays drawn. */
+  only?: number;
 };
 
 const sameDay = (one: number, two: number) => new Date(one).toDateString() === new Date(two).toDateString();
@@ -183,12 +187,7 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     if (!made || !stop || which === made.at) return end();
     const run = () => {
       phase.current = 'settling';
-      stopSettling.current = afterFrames(FRAMES, () => {
-        noteStep('change');
-        settleAt.current = stop.scroll;
-        setAt(which);
-        saveClipSize(which);
-      });
+      setZoom((before) => before && { ...before, only: which });
     };
     // A size on the way without its pictures would show the list's new lines through it, not yet in place.
     const sizes = sizesTo(made, which);
@@ -231,6 +230,28 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     const frame = requestAnimationFrame(takeOver);
     return () => cancelAnimationFrame(frame);
   }, [at]);
+
+  const settling = zoom?.only !== undefined;
+  const changeList = useEffectEvent(() => {
+    const which = zoom?.only;
+    const stop = which === undefined ? null : going.current?.stops[which];
+    if (which === undefined || !stop) return;
+    noteStep('change');
+    settleAt.current = stop.scroll;
+    setAt(which);
+    saveClipSize(which);
+  });
+  useEffect(() => {
+    if (!settling) return;
+    let stop = () => {};
+    const timer = setTimeout(() => {
+      stop = afterFrames(FRAMES, changeList);
+    }, LETS_GO);
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, [settling]);
 
   const zooming = zoom !== null;
   const startWaiting = useEffectEvent(() => {
@@ -308,6 +329,7 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     : CLIP_SIZES.map((_, which) => which)
         .filter((which) => {
           const steps = Math.abs(which - zoom.plan.at);
+          if (zoom.only !== undefined && which !== zoom.only) return false;
           return steps > 0 && (zoom.all || steps === 1) && zoom.plan.stops[which];
         })
         .sort((one, two) => Math.abs(one - zoom.plan.at) - Math.abs(two - zoom.plan.at))
@@ -340,6 +362,6 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
 
   return {
     changing, list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
-    zooming, others, onShown: shown.list.tell, motion: { pinched: zoomed, plan, ready, taken }, date, dateShown, onScroll,
+    zooming, settling, others, onShown: shown.list.tell, motion: { pinched: zoomed, plan, ready, taken }, date, dateShown, onScroll,
   };
 }

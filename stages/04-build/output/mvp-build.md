@@ -207,6 +207,13 @@ Status: built on 25 December 2026. Not run on a phone yet. The screens were look
 - A clip whose file could not be deleted, for example because the app closed at that moment, comes back in the list on the next opening. The other choice was to risk losing good clips.
 - Android 16 can move apps to an iPhone. Whether our rule covers that is not confirmed. It needs the iPhone app's ID, so finish it when that is chosen.
 
+**Camera screen, changed on 26 December 2026 at the user's request.** Tested on the Honor, the picture looked darkened and smaller than in the phone's own camera. Two causes:
+
+- The preview was 3:4 while clips are 9:16, so it did not show exactly what is recorded. The camera library fixes that shape and has no setting for it, so `mobile/patches/` changes one place in it. `npm install` applies the patch. When the library is updated, check that the patch still applies.
+- The dark gradient, round corners, record-color border and large controls covered the picture.
+
+Now the whole 9:16 picture is as wide as the screen, and the controls lie straight on it, small and without a box. Sound, grid, light and settings moved to the row above the picture. The camera screen is black in light mode too. This replaces the rounded frame, the frame's border and the place of the small buttons in the design, for `ux-designer` to take over. Not yet known: whether the larger preview keeps 4K smooth on the Honor.
+
 ## Pieces 8 and 9: reels
 
 Status: built on 25 December 2026. Not run on a real phone yet. The screens were tried in a browser with sample videos, light and dark.

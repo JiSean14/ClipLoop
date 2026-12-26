@@ -41,12 +41,21 @@ export const OnVideo = {
   frame: '#17120F',
   shade: 'rgba(15, 11, 9, 0.72)',
   button: 'rgba(33, 27, 23, 0.6)',
+  clear: 'transparent',
   buttonOn: '#F0E6DA',
   onButtonOn: '#211B17',
   line: 'rgba(255, 255, 255, 0.4)',
+  /** Marks on the ruler, which must show on a bright picture too. */
+  mark: 'rgba(255, 255, 255, 0.85)',
   marker: Colors.dark.marker,
   record: Colors.dark.record,
   onRecord: Colors.dark.onRecord,
+} as const;
+
+/** Keeps words and thin lines readable straight on the picture, without a dark area behind them. */
+export const OUTLINE = {
+  words: { textShadowColor: 'rgba(0, 0, 0, 0.8)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
+  shape: { boxShadow: '0px 0px 3px rgba(0, 0, 0, 0.6)' },
 } as const;
 
 /** Behind a question or a panel. */

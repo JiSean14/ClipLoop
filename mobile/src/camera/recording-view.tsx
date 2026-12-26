@@ -4,12 +4,10 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Digits } from '@/components/digits';
 import { IconButton } from '@/components/icon-button';
-import { Shade } from '@/components/shade';
 import { ThemedText } from '@/components/themed-text';
 import { Upright } from '@/components/upright';
-import { OnVideo, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { OnVideo, OUTLINE, Radius, Spacing } from '@/constants/theme';
 import { clock, count } from '@/format';
-import { useTheme } from '@/hooks/use-theme';
 import type { Turn } from '@/modules/video-tools';
 import type { Snapshot } from '@/recording/runner';
 import type { PauseReason } from '@/recording/session';
@@ -73,9 +71,9 @@ export function StatusPill({ snapshot }: { snapshot: Snapshot }) {
     <View style={[styles.pill, recording ? styles.pillOn : styles.pillOff]}>
       {recording && <Circle size={10} color={OnVideo.onRecord} fill={OnVideo.onRecord} />}
       <ThemedText
-        type="strong"
+        type={recording ? 'strong' : 'small'}
         maxFontSizeMultiplier={1.6}
-        style={{ color: recording ? OnVideo.onRecord : OnVideo.text }}>
+        style={{ fontSize: 14, lineHeight: 20, color: recording ? OnVideo.onRecord : OnVideo.text }}>
         {wordsFor(snapshot).status}
       </ThemedText>
     </View>
@@ -89,19 +87,18 @@ export function Countdown({ snapshot, turn, locked }: CountdownProps) {
   const { status, line, number } = wordsFor(snapshot);
   const { dimmed } = snapshot;
   const sideways = turn === 90 || turn === 270;
-  const size = (dimmed ? 112 : 88) * (sideways ? 0.7 : 1) * (number.length > 4 ? 0.8 : 1);
+  const size = (dimmed ? 96 : 56) * (sideways ? 0.7 : 1) * (number.length > 4 ? 0.8 : 1);
   return (
     <Upright turn={turn} style={dimmed ? styles.middle : styles.lower}>
       {!dimmed && <StatusPill snapshot={snapshot} />}
-      <View style={[styles.count, !dimmed && styles.overPicture]} pointerEvents="none">
-        {!dimmed && <Shade />}
+      <View style={[styles.count, sideways && styles.edge]} pointerEvents="none">
         {line !== '' && (
           <ThemedText maxFontSizeMultiplier={1.6} style={styles.onVideo}>
             {line}
           </ThemedText>
         )}
         {number === '' ? (
-          <ThemedText type="title" maxFontSizeMultiplier={1.3} style={styles.onVideo}>
+          <ThemedText type="subtitle" maxFontSizeMultiplier={1.3} style={styles.onVideo}>
             {snapshot.session.phase.kind === 'paused' ? 'Paused' : ''}
           </ThemedText>
         ) : (
@@ -119,7 +116,6 @@ export function Countdown({ snapshot, turn, locked }: CountdownProps) {
 
 /** One mark for each clip. The status says the same in words. */
 export function Marks({ snapshot, turn }: { snapshot: Snapshot; turn: Turn }) {
-  const theme = useTheme();
   const { totalClips, phase } = snapshot.session;
   // Sideways, the buttons need the room.
   if (!Number.isFinite(totalClips) || totalClips > MOST_MARKS || snapshot.dimmed || turn % 180 !== 0) return null;
@@ -129,11 +125,11 @@ export function Marks({ snapshot, turn }: { snapshot: Snapshot; turn: Turn }) {
       {Array.from({ length: totalClips }, (_, index) => {
         const now = phase.kind === 'recording' && index + 1 === at;
         const lost = snapshot.missed.includes(index + 1);
-        const color = now ? theme.record : index + 1 < at && !lost ? theme.marker : theme.backgroundSelected;
+        const color = now ? OnVideo.record : index + 1 < at && !lost ? OnVideo.marker : OnVideo.mark;
         return (
           <View
             key={index}
-            style={[styles.mark, now && styles.markNow, lost && styles.markLost, { backgroundColor: color }]}
+            style={[styles.mark, OUTLINE.shape, now && styles.markNow, lost && styles.markLost, { backgroundColor: color }]}
           />
         );
       })}
@@ -151,18 +147,17 @@ type ControlsProps = {
 };
 
 export function Controls({ snapshot, turn, onPause, onResume, onStop, onLock }: ControlsProps) {
-  const theme = useTheme();
   const { kind } = snapshot.session.phase;
   if (kind === 'finished') return null;
   const paused = kind === 'paused';
   const sideways = turn === 90 || turn === 270;
   const muted = snapshot.dimmed && styles.muted;
-  const wide = sideways ? styles.wide : styles.share;
+  const wide = sideways && styles.wide;
   return (
     <Upright turn={turn} style={[styles.controls, sideways && styles.stacked]}>
       <Button
-        tall
-        look="second"
+        small
+        look="glass"
         icon={paused ? Play : Pause}
         label={paused ? 'Resume' : 'Pause'}
         onPress={paused ? onResume : onPause}
@@ -173,14 +168,14 @@ export function Controls({ snapshot, turn, onPause, onResume, onStop, onLock }: 
           label="Lock the screen"
           icon={Lock}
           onPress={onLock}
-          fill={theme.backgroundSelected}
-          style={[styles.lock, muted]}
+          fill={OnVideo.button}
+          ink={OnVideo.text}
+          style={muted}
         />
       )}
       <Button
-        tall
-        // Its dark fill would vanish on the black screen.
-        look={snapshot.dimmed ? 'second' : 'strong'}
+        small
+        look={snapshot.dimmed ? 'glass' : 'bright'}
         icon={Square}
         label="Stop"
         onPress={onStop}
@@ -197,16 +192,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    marginTop: Spacing.three,
+    marginTop: Spacing.two,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+    paddingVertical: Spacing.one,
     borderRadius: Radius.full,
   },
   pillOn: { backgroundColor: OnVideo.record },
   pillOff: { backgroundColor: OnVideo.shade },
-  count: { alignItems: 'center', alignSelf: 'stretch', gap: Spacing.one, padding: Spacing.three },
-  overPicture: { paddingTop: 72 },
-  onVideo: { color: OnVideo.text, textAlign: 'center' },
+  count: { alignItems: 'center', alignSelf: 'stretch', gap: Spacing.one, paddingHorizontal: Spacing.three },
+  edge: { paddingBottom: Spacing.three },
+  onVideo: {
+    ...OUTLINE.words,
+    color: OnVideo.text, textAlign: 'center' },
   dimText: { color: OnVideo.buttonOn, textAlign: 'center' },
   marks: {
     flexDirection: 'row',
@@ -216,8 +213,8 @@ const styles = StyleSheet.create({
     marginHorizontal: Spacing.four,
     marginTop: Spacing.two,
   },
-  mark: { flex: 1, height: 6, borderRadius: 3 },
-  markNow: { height: 14 },
+  mark: { flex: 1, height: 3, borderRadius: 2 },
+  markNow: { height: 8 },
   markLost: { height: 2 },
   controls: {
     flexDirection: 'row',
@@ -227,9 +224,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
   stacked: { flexDirection: 'column', paddingHorizontal: Spacing.two },
-  control: { paddingHorizontal: Spacing.two },
-  share: { flex: 1 },
+  control: { minWidth: 112 },
   wide: { alignSelf: 'stretch' },
-  lock: { width: TouchTarget.large, height: TouchTarget.large },
   muted: { opacity: 0.75 },
 });

@@ -1,12 +1,10 @@
-import { Camera as CameraIcon, Flashlight, Grid3x3, Mic, MicOff, SlidersHorizontal } from 'lucide-react-native';
+import { Camera as CameraIcon } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { IconButton } from '@/components/icon-button';
-import { Shade } from '@/components/shade';
 import { ThemedText } from '@/components/themed-text';
 import { Upright } from '@/components/upright';
-import { OnVideo, Radius, Spacing } from '@/constants/theme';
+import { OnVideo, OUTLINE, Radius, Spacing } from '@/constants/theme';
 import { shortTime } from '@/format';
 import type { Turn } from '@/modules/video-tools';
 import { GAP_SECONDS, type Setup } from '@/recording/setup';
@@ -18,28 +16,29 @@ export type CameraAccess = 'unasked' | 'refused' | 'allowed';
 type Props = {
   turn: Turn;
   setup: Setup;
+  /** The session the clips are added to. */
+  into: string | null;
   words: ReturnType<typeof summary>;
   notice: string | null;
   access: CameraAccess;
-  /** Null when the phone has no light on this side. */
-  light: boolean | null;
   onTurnOn: () => void;
   onOpenSettings: () => void;
   onChange: (choice: Partial<Setup>) => void;
-  onLight: () => void;
-  onPanel: () => void;
 };
 
 /** What lies over the camera before a session starts. */
 export function SetupView(props: Props) {
-  const { turn, setup, words, notice, access, light, onChange } = props;
+  const { turn, setup, into, words, notice, access, onChange } = props;
   return (
     <Upright turn={turn} style={styles.view}>
-      {access === 'allowed' ? <View /> : <AskForCamera {...props} />}
+      {access === 'allowed' ? <View>{into !== null && <Into name={into} />}</View> : <AskForCamera {...props} />}
       <View style={styles.lower}>
-        <Shade />
         {notice !== null && (
-          <ThemedText accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.6} style={styles.onVideo}>
+          <ThemedText
+            type="small"
+            accessibilityLiveRegion="polite"
+            maxFontSizeMultiplier={1.6}
+            style={[styles.onVideo, styles.notice]}>
             {notice}
           </ThemedText>
         )}
@@ -48,7 +47,7 @@ export function SetupView(props: Props) {
             <ThemedText type="small" maxFontSizeMultiplier={1.6} style={styles.left}>
               One clip every
             </ThemedText>
-            <ThemedText type="subtitle" maxFontSizeMultiplier={1.4} style={styles.left}>
+            <ThemedText type="strong" maxFontSizeMultiplier={1.4} style={[styles.left, styles.value]}>
               {shortTime(setup.gapSeconds)}
             </ThemedText>
           </View>
@@ -68,35 +67,20 @@ export function SetupView(props: Props) {
           words={shortTime}
           onChange={(gapSeconds) => onChange({ gapSeconds })}
           turn={turn}
-          line={OnVideo.line}
+          line={OnVideo.mark}
           marker={OnVideo.marker}
+          onPicture
         />
-        <View style={styles.tools}>
-          <Tool
-            label="Sound"
-            icon={setup.sound ? Mic : MicOff}
-            on={setup.sound}
-            onPress={() => onChange({ sound: !setup.sound })}
-          />
-          <Tool label="Grid" icon={Grid3x3} on={setup.grid} onPress={() => onChange({ grid: !setup.grid })} />
-          {light !== null && <Tool label="Light" icon={Flashlight} on={light} onPress={props.onLight} />}
-          <Tool label="Session settings" icon={SlidersHorizontal} onPress={props.onPanel} />
-        </View>
       </View>
     </Upright>
   );
 }
 
-type ToolProps = Pick<Parameters<typeof IconButton>[0], 'label' | 'icon' | 'on' | 'onPress'>;
-
-function Tool(props: ToolProps) {
+function Into({ name }: { name: string }) {
   return (
-    <IconButton
-      {...props}
-      fill={props.on ? OnVideo.buttonOn : OnVideo.button}
-      ink={props.on ? OnVideo.onButtonOn : OnVideo.text}
-      style={styles.tool}
-    />
+    <ThemedText type="small" numberOfLines={1} maxFontSizeMultiplier={1.4} style={[styles.onVideo, styles.into]}>
+      {name}
+    </ThemedText>
   );
 }
 
@@ -126,11 +110,21 @@ function AskForCamera({ access, onTurnOn, onOpenSettings }: Props) {
 const styles = StyleSheet.create({
   view: { justifyContent: 'space-between' },
   ask: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.three },
-  lower: { padding: Spacing.three, paddingTop: 72 },
-  onVideo: { color: OnVideo.text, textAlign: 'center' },
-  left: { color: OnVideo.text },
+  into: { marginTop: Spacing.two, marginHorizontal: Spacing.three },
+  lower: { paddingHorizontal: Spacing.three },
+  onVideo: { ...OUTLINE.words, color: OnVideo.text, textAlign: 'center' },
+  left: { ...OUTLINE.words, color: OnVideo.text },
+  value: { fontSize: 20, lineHeight: 26 },
+  // It must be read, so it alone has a box.
+  notice: {
+    alignSelf: 'center',
+    marginBottom: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: Radius.small,
+    overflow: 'hidden',
+    backgroundColor: OnVideo.shade,
+  },
   row: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: Spacing.two },
   summary: { alignItems: 'flex-end', flexShrink: 1 },
-  tools: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.two },
-  tool: { width: 52, borderRadius: Radius.full },
 });

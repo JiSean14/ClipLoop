@@ -29,7 +29,7 @@ const savedWords = (clips: number) =>
     ? 'No clips are saved yet.'
     : `Your ${count(clips, 'clip')} ${clips === 1 ? 'is' : 'are'} saved.`;
 
-export type ScreenWish = { cameraOn: boolean; dimmed: boolean; recording: boolean };
+export type ScreenWish = { cameraOn: boolean; dimmed: boolean };
 
 type Props = {
   runner: SessionRunner;
@@ -63,8 +63,8 @@ export function ActiveSession({ runner, turn, onScreen, onFinished }: Props) {
 
   const tellScreen = useEffectEvent(onScreen);
   useEffect(() => {
-    tellScreen({ cameraOn, dimmed, recording: kind === 'recording' });
-  }, [cameraOn, dimmed, kind]);
+    tellScreen({ cameraOn, dimmed });
+  }, [cameraOn, dimmed]);
 
   const finished = useEffectEvent(() => {
     if (reason) onFinished(reason, snapshot);

@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { OUTLINE } from '@/constants/theme';
 import { ThemedText } from '@/components/themed-text';
 
 type Props = { value: string; size: number; color: string };
@@ -18,6 +19,7 @@ export function Digits({ value, size, color }: Props) {
           type="countdown"
           allowFontScaling={false}
           style={{
+            ...OUTLINE.words,
             color,
             fontSize: size,
             lineHeight: size * 1.1,

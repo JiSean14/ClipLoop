@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 
-import { TouchTarget } from '@/constants/theme';
+import { OUTLINE, TouchTarget } from '@/constants/theme';
 import type { Turn } from '@/modules/video-tools';
 
 const EDGE = 12;
@@ -20,10 +20,12 @@ type Props<T> = {
   marker: string;
   /** Drags are measured along the phone's own sides, whichever way the ruler lies. */
   turn: Turn;
+  /** Straight on the camera's picture. */
+  onPicture?: boolean;
 };
 
 /** A thin ruler with a dot at each choice. Drag or tap to move the marker. */
-export function Ruler<T>({ label, choices, value, words, onChange, line, marker, turn }: Props<T>) {
+export function Ruler<T>({ label, choices, value, words, onChange, line, marker, turn, onPicture }: Props<T>) {
   const [width, setWidth] = useState(0);
   const last = choices.length - 1;
   const at = Math.max(0, choices.indexOf(value));
@@ -48,6 +50,7 @@ export function Ruler<T>({ label, choices, value, words, onChange, line, marker,
   const tap = useTapGesture({ runOnJS: true, onActivate: follow });
   const gesture = useCompetingGestures(drag, tap);
 
+  const outline = onPicture && OUTLINE.shape;
   const place = (part: number) => ({ left: EDGE + (width - 2 * EDGE) * part });
   return (
     <GestureDetector gesture={gesture}>
@@ -62,12 +65,12 @@ export function Ruler<T>({ label, choices, value, words, onChange, line, marker,
         }
         onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
         style={styles.ruler}>
-        <View style={[styles.line, { backgroundColor: line, right: EDGE }]} />
+        <View style={[styles.line, { backgroundColor: line, right: EDGE }, outline]} />
         <View style={[styles.line, { backgroundColor: marker, width: place(at / last).left - EDGE }]} />
         {Array.from({ length: last * TICKS_BETWEEN + 1 }, (_, tick) => (
           <View
             key={tick}
-            style={[styles.tick, place(tick / (last * TICKS_BETWEEN)), { backgroundColor: line }]}
+            style={[styles.tick, place(tick / (last * TICKS_BETWEEN)), { backgroundColor: line }, outline]}
           />
         ))}
         {choices.map((_, index) => (
@@ -76,7 +79,7 @@ export function Ruler<T>({ label, choices, value, words, onChange, line, marker,
             style={[styles.dot, place(index / last), { backgroundColor: index <= at ? marker : line }]}
           />
         ))}
-        <View style={[styles.marker, place(at / last), { backgroundColor: marker }]} />
+        <View style={[styles.marker, place(at / last), { backgroundColor: marker }, outline]} />
       </View>
     </GestureDetector>
   );

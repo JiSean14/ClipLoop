@@ -3,7 +3,19 @@ import { Paths } from 'expo-file-system';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
-import { Images, RefreshCw, Timer, User, X } from 'lucide-react-native';
+import {
+  Flashlight,
+  FlashlightOff,
+  Grid3x3,
+  Images,
+  Mic,
+  MicOff,
+  RefreshCw,
+  SlidersHorizontal,
+  Timer,
+  User,
+  X,
+} from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -18,18 +30,15 @@ import {
 
 import { IconButton } from '@/components/icon-button';
 import { Still } from '@/components/still';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { DIMMED, OnVideo, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { DIMMED, OnVideo, OUTLINE, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { recentClips, type SessionSummary } from '@/data/library';
 import { saveSetup } from '@/data/setup';
 import { useLibrary } from '@/data/use-library';
-import { useTheme } from '@/hooks/use-theme';
 import { bestMatch } from '@/recording/quality';
 import { bytesNeeded, SPARE_BYTES, type Snapshot } from '@/recording/runner';
 import { change, expected, planOf, type Setup } from '@/recording/setup';
 import { ActiveSession, type ScreenWish } from './active-session';
-import { layout } from './layout';
+import { layout, pictureIn } from './layout';
 import { beginRun, camera as cameraState, finishRun, type Run } from './run';
 import { setupNotice, summary } from './setup-notice';
 import { SetupPanel } from './setup-panel';
@@ -38,7 +47,7 @@ import { useQualities } from './use-qualities';
 import { useTurn } from './use-turn';
 
 const CAMERA_PROBLEM = 'The camera had a problem. Close other apps that use it, then open Clipterval again.';
-const LIVE: ScreenWish = { cameraOn: true, dimmed: false, recording: false };
+const LIVE: ScreenWish = { cameraOn: true, dimmed: false };
 
 type Props = {
   saved: Setup;
@@ -52,7 +61,6 @@ type Props = {
 export function CameraReady({ saved, into, focused, onDone }: Props) {
   const db = useSQLiteContext();
   const router = useRouter();
-  const theme = useTheme();
   const turn = useTurn();
   const camera = useCameraPermission();
   const microphone = useMicrophonePermission();
@@ -70,8 +78,9 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [active, setActive] = useState<Run | null>(null);
   /** What the running session wants. */
-  const [{ cameraOn, dimmed, recording }, setScreen] = useState(LIVE);
+  const [{ cameraOn, dimmed }, setScreen] = useState(LIVE);
   const [cameraStuck, setCameraStuck] = useState(cameraState.stuck);
+  const [room, setRoom] = useState<{ width: number; height: number } | null>(null);
   const starting = useRef(false);
   const inFront = useInFront();
 
@@ -168,35 +177,25 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
 
   const hasLight = device?.hasTorch === true && camera.hasPermission;
   const totals = summary(expected(setup, quality.bytesPerSecond), setup.sessionMinutes === null);
+  const picture = room && pictureIn(room);
+  /** On a short phone the top buttons lie on the picture. */
+  const covers = picture !== null && picture.top < layout.top.height;
   const showCamera = camera.hasPermission && device !== undefined;
 
   return (
-    <ThemedView style={[styles.fill, dimmed && styles.black]}>
-      {dimmed && <StatusBar hidden />}
+    <View style={[styles.fill, styles.black]}>
+      {focused && <StatusBar style="light" hidden={dimmed} />}
       {/* A screen reader must not reach what lies behind the open settings. */}
       <SafeAreaView style={styles.fill} importantForAccessibility={panel && !active ? 'no-hide-descendants' : 'auto'}>
-        <View style={[layout.top, styles.top]}>
-          {!active && (
-            <>
-              <IconButton label="Account" icon={User} turn={turn} onPress={() => router.push('/account')} />
-              <ThemedText numberOfLines={1} maxFontSizeMultiplier={1.4} style={styles.title}>
-                {turn % 180 !== 0 ? '' : into ? (into.name ?? 'Adding to a session') : 'Clipterval'}
-              </ThemedText>
-              {into ? (
-                <IconButton
-                  label="Record a new session instead"
-                  icon={X}
-                  turn={turn}
-                  onPress={() => router.setParams({ into: undefined })}
-                />
-              ) : (
-                <IconButton label="Minutes" icon={Timer} turn={turn} onPress={() => router.push('/minutes')} />
-              )}
-            </>
-          )}
-        </View>
-
-        <View style={[layout.frame, styles.frame, dimmed && styles.black]}>
+        <View
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+          onLayout={({ nativeEvent }) => {
+            const { width, height } = nativeEvent.layout;
+            setRoom({ width, height });
+          }}
+        />
+        <View pointerEvents="none" style={picture ? [styles.picture, picture] : StyleSheet.absoluteFill}>
           {showCamera && (
             <Camera
               style={StyleSheet.absoluteFill}
@@ -227,21 +226,74 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
           )}
           {showCamera && setup.grid && !dimmed && <Grid />}
           {dimmed && <View style={[StyleSheet.absoluteFill, styles.black]} />}
-          <Corners color={dimmed ? DIMMED : theme.background} />
-          {recording && <View pointerEvents="none" style={styles.live} />}
+        </View>
+
+        <View style={[layout.top, styles.top]}>
+          {!active && (
+            <>
+              <Top covers={covers} label="Account" icon={User} turn={turn} onPress={() => router.push('/account')} />
+              <View style={styles.switches}>
+                <Top
+                  covers={covers}
+                  label="Sound"
+                  icon={setup.sound ? Mic : MicOff}
+                  on={setup.sound}
+                  turn={turn}
+                  onPress={() => choose({ sound: !setup.sound })}
+                />
+                <Top
+                  covers={covers}
+                  label="Grid"
+                  icon={Grid3x3}
+                  on={setup.grid}
+                  turn={turn}
+                  onPress={() => choose({ grid: !setup.grid })}
+                />
+                {hasLight && (
+                  <Top
+                    covers={covers}
+                    label="Light"
+                    icon={light ? Flashlight : FlashlightOff}
+                    on={light === true}
+                    turn={turn}
+                    onPress={() => setLight(!light)}
+                  />
+                )}
+                <Top
+                  covers={covers}
+                  label="Session settings"
+                  icon={SlidersHorizontal}
+                  turn={turn}
+                  onPress={() => setPanel(true)}
+                />
+              </View>
+              {into ? (
+                <Top
+                  covers={covers}
+                  label="Record a new session instead"
+                  icon={X}
+                  turn={turn}
+                  onPress={() => router.setParams({ into: undefined })}
+                />
+              ) : (
+                <Top covers={covers} label="Minutes" icon={Timer} turn={turn} onPress={() => router.push('/minutes')} />
+              )}
+            </>
+          )}
+        </View>
+
+        <View style={layout.frame} pointerEvents="box-none">
           {!active && (
             <SetupView
               turn={turn}
               setup={setup}
+              into={into && (into.name ?? 'Adding to a session')}
               words={totals}
               notice={words}
               access={showCamera ? 'allowed' : access}
-              light={hasLight ? light === true : null}
               onTurnOn={() => void turnOn()}
               onOpenSettings={() => void Linking.openSettings()}
               onChange={choose}
-              onLight={() => setLight(!light)}
-              onPanel={() => setPanel(true)}
             />
           )}
         </View>
@@ -255,15 +307,15 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                   accessibilityLabel="All settings"
                   onPress={() => setPanel(true)}
                   style={styles.handle}>
-                  <View style={[styles.bar, { backgroundColor: theme.border }]} />
+                  <View style={styles.bar} />
                 </Pressable>
                 <View style={styles.buttons}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Sessions"
                     onPress={() => router.push('/sessions')}
-                    style={[styles.round, { backgroundColor: theme.backgroundSelected }]}>
-                    <Images size={22} color={theme.text} style={{ transform: [{ rotate: `${turn}deg` }] }} />
+                    style={styles.round}>
+                    <Images size={20} color={OnVideo.text} style={{ transform: [{ rotate: `${turn}deg` }] }} />
                     {newest && <Still clip={newest} style={{ transform: [{ rotate: `${turn}deg` }] }} />}
                   </Pressable>
                   <Pressable
@@ -274,21 +326,20 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                     onPress={() => void start()}
                     style={({ pressed }) => [
                       styles.start,
-                      { borderColor: theme.text },
                       (pressed || !canStart) && styles.faded,
                     ]}>
-                    <View style={[styles.dot, { backgroundColor: theme.record }]} />
+                    <View style={styles.dot} />
                   </Pressable>
                   <IconButton
                     label="Flip camera"
                     icon={RefreshCw}
                     turn={turn}
-                    fill={theme.background}
+                    fill={OnVideo.button}
+                    ink={OnVideo.text}
                     onPress={() => {
                       setLight(null);
                       setSide(side === 'back' ? 'front' : 'back');
                     }}
-                    style={styles.round}
                   />
                 </View>
               </View>
@@ -310,7 +361,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
           onClose={() => setPanel(false)}
         />
       )}
-    </ThemedView>
+    </View>
   );
 }
 
@@ -336,9 +387,11 @@ function Grid() {
   );
 }
 
-/** Android does not cut a live camera picture to round corners, so this covers them. */
-function Corners({ color }: { color: string }) {
-  return <View pointerEvents="none" style={[styles.corners, { borderColor: color }]} />;
+/** A small button in the row above the picture. Yellow is on, and the icon or the picture shows it too. */
+type TopProps = Omit<Parameters<typeof IconButton>[0], 'fill' | 'ink'> & { covers: boolean };
+
+function Top({ covers, ...props }: TopProps) {
+  return <IconButton {...props} fill={covers ? OnVideo.button : OnVideo.clear} ink={props.on ? OnVideo.marker : OnVideo.text} />;
 }
 
 const styles = StyleSheet.create({
@@ -348,30 +401,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.three,
-    gap: Spacing.two,
+    paddingHorizontal: Spacing.two,
   },
-  title: { flexShrink: 1, textAlign: 'center' },
-  frame: { backgroundColor: OnVideo.frame },
-  corners: {
-    position: 'absolute',
-    top: -Radius.camera,
-    bottom: -Radius.camera,
-    left: -Radius.camera,
-    right: -Radius.camera,
-    borderWidth: Radius.camera,
-    borderRadius: 2 * Radius.camera,
-  },
-  live: {
-    ...StyleSheet.absoluteFill,
-    borderWidth: 3,
-    borderColor: OnVideo.record,
-    borderRadius: Radius.camera,
-  },
+  switches: { flexDirection: 'row' },
+  picture: { position: 'absolute', overflow: 'hidden' },
   across: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: OnVideo.line },
   down: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: OnVideo.line },
-  handle: { height: 32, alignItems: 'center', justifyContent: 'center' },
-  bar: { width: 36, height: 4, borderRadius: Radius.full },
+  handle: { height: 24, alignItems: 'center', justifyContent: 'center' },
+  bar: { ...OUTLINE.shape, width: 32, height: 3, borderRadius: Radius.full, backgroundColor: OnVideo.mark },
   buttons: {
     flex: 1,
     flexDirection: 'row',
@@ -380,21 +417,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
   },
   round: {
-    width: TouchTarget.large,
-    height: TouchTarget.large,
+    width: TouchTarget.normal,
+    height: TouchTarget.normal,
     borderRadius: Radius.full,
+    backgroundColor: OnVideo.button,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   start: {
-    width: 76,
-    height: 76,
-    borderRadius: 26,
+    ...OUTLINE.shape,
+    width: 68,
+    height: 68,
+    borderRadius: 24,
     borderWidth: 3,
+    borderColor: OnVideo.text,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dot: { width: 28, height: 28, borderRadius: Radius.full },
+  dot: { width: 48, height: 48, borderRadius: 15, backgroundColor: OnVideo.record },
   faded: { opacity: 0.4 },
 });

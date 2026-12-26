@@ -140,6 +140,16 @@ Record setup → Recording → Session clips → save selected clips, or make a 
 - DM Sans on both platforms, bundled with the app (free license) and scaled with the user's text size.
 - Icons: Lucide (free license).
 
+#### App icon
+
+Chosen by the user on 26 December 2026.
+
+- Three balancing stones in 3D: dark green below, coral in the middle, yellow on top. The top stone has a camera lens as an eye.
+- They stand on the light `background` color, also when the phone is dark.
+- **Android:** the stones are a layer of their own, so any icon shape shows all of them.
+- **One color:** the flat stones, with two circles for the lens. For Android's themed icons.
+- **Opening screen:** the light `background` color, as Light is what people get first. Someone who chose Dark sees it briefly too.
+
 #### Colors
 
 The main color is sage.

@@ -218,6 +218,10 @@ def main():
             print(f'{name}: {len(times)} frames, fingers {touched:.0f} ms, {"; ".join(faults) or "smooth"}', flush=True)
             if faults:
                 failed.append(name)
+            steps_taken = re.findall(r"'STEP', (\d+), '([^']*)'", adb('logcat', '-d', '-s', 'ReactNativeJS'))
+            adb('logcat', '-c')
+            if faults and steps_taken:
+                print('  Steps in ms:', ', '.join(f'{int(at) - int(steps_taken[0][0])} {step}' for at, step in steps_taken))
             if faults or title == 'many':
                 print_strip(name, times, small, marks, worst)
         if not adb('shell', 'pidof', app.APP).strip():

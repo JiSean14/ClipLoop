@@ -218,19 +218,16 @@ const smooth = (part: number) => {
 };
 
 /**
- * How much of a size shows. The further one lies over the nearer one, comes in early, and the nearer one leaves
- * only once it is there, so it never looks empty. `ready` is zero until the pictures of a size are there, and `solid`
- * until that size has shown for a while, as the phone may draw it later than it lets the other go.
+ * How much of a size shows. The further one comes in over the nearer one, on a background of its own. The nearer one
+ * stays under it all the way, as the phone may draw the further one later than this says, and would show nothing then.
+ * `ready` is zero until the pictures of a size are there.
  */
-export function seen(plan: Plan, { near, far, part }: Moment, size: number, ready: Levels, solid: Levels): number {
+export function seen({ at }: Plan, { near, far, part }: Moment, size: number, ready: Levels): number {
   'worklet';
-  const { at } = plan;
   const own = size === at ? 1 : ready[size].get();
   if (size === far) return own * smooth((part - 0.1) / 0.4);
-  if (size === near) return far === null ? own : own * (1 - smooth((part - 0.5) / 0.3) * solid[far].get());
-  // The pinch went past it already, but the size after it is not ready.
-  const passed = near > at ? size >= at && size < near : size <= at && size > near;
-  return passed ? own * (1 - solid[size + (near > at ? 1 : -1)].get()) : 0;
+  const reached = near > at ? size >= at && size <= near : size <= at && size >= near;
+  return reached ? own : 0;
 }
 
 /** How much shows of what lies above the clips. */

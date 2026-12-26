@@ -8,13 +8,18 @@ import { momentOf, seen } from './zoom';
 /** Only in the app that `.github/scripts/pinch-film.py` films. Never set in a build or an update. */
 export const isFilmed = process.env.EXPO_PUBLIC_FILM === '1';
 
+/** Writes a step of a pinch in the phone's log, with the time. */
+export function noteStep(step: string) {
+  if (isFilmed) console.warn('STEP', Date.now() % 1_000_000, step);
+}
+
 const COLORS = ['blue', 'blue', 'blue', 'blue', 'red', 'red', 'red', 'red', 'green', 'black'];
 
 /**
  * Bars at the edge that say what the app itself thinks shows: how ready each size is, how much of each it shows, and
  * whether the list took over. The last one never rests, so the film has a frame for every one the phone draws.
  */
-export function FilmMarks({ pinched, plan, ready, solid, taken }: Zooming) {
+export function FilmMarks({ pinched, plan, ready, taken }: Zooming) {
   const beat = useSharedValue(0);
   useEffect(() => {
     beat.set(withRepeat(withTiming(1, { duration: 400 }), -1, true));
@@ -24,7 +29,7 @@ export function FilmMarks({ pinched, plan, ready, solid, taken }: Zooming) {
     const now = plan.get();
     const all: number[] = [];
     for (const one of ready) all.push(one.get());
-    for (let size = 0; size < ready.length; size++) all.push(now ? seen(now, momentOf(now, pinched.get()), size, ready, solid) : 0);
+    for (let size = 0; size < ready.length; size++) all.push(now ? seen(now, momentOf(now, pinched.get()), size, ready) : 0);
     all.push(taken.get(), beat.get());
     return all;
   });

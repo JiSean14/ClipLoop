@@ -17,7 +17,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { savedClipSize, saveClipSize } from '@/data/clip-size';
 import type { Clip } from '@/data/library';
 import { CLIP_SIZES, lineAt, linesBySize, type Line } from './clip-lines';
-import { everyFrame } from './every-frame';
+import { afterFrames, everyFrame } from './every-frame';
+import { noteStep } from './film-marks';
 import { PicturesShown } from './pictures-shown';
 import { headSeen, hold, momentOf, planZoom, reach, restAt, sizesTo, type Plan, type Point } from './zoom';
 
@@ -28,6 +29,8 @@ const GLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
 const PICTURES = 700;
 /** How long a size stays over the list that took its place, as the phone does not draw both changes in one frame. */
 const OVERLAP = 150;
+/** And for how many frames at least, as those of a busy phone take long. */
+const FRAMES = 6;
 
 type Options = {
   clips: readonly Clip[];
@@ -93,8 +96,6 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   const speed = useSharedValue(0);
   const dateShown = useSharedValue(0);
   const ready = [useSharedValue(0), useSharedValue(0), useSharedValue(0), useSharedValue(0)];
-  /** Follows `ready`: the size below may leave now, as this one has been over it for a while. */
-  const solid = [useSharedValue(0), useSharedValue(0), useSharedValue(0), useSharedValue(0)];
   /** What shows of the pinch: not much of a size whose pictures are not there. */
   const zoomed = useDerivedValue(() => {
     const made = plan.get();
@@ -125,7 +126,8 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     phase.current = 'pinching';
     going.current = made;
     arrived.current = { sizes: new Set(), then: null };
-    [...ready, ...solid].forEach((one) => one.set(0));
+    ready.forEach((one) => one.set(0));
+    noteStep('start');
     pinched.set(0);
     taken.set(0);
     first.set(0);
@@ -139,14 +141,15 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     });
   };
   const appear = (which: number) => {
-    ready[which].set(withTiming(1, { duration: 200 }));
-    solid[which].set(withDelay(260, withTiming(1, { duration: 120 }, (finished) => {
+    noteStep(`appear ${which}`);
+    ready[which].set(withTiming(1, { duration: 200, reduceMotion: ReduceMotion.Never }, (finished) => {
       // Not when the next pinch cut it short.
       if (finished) scheduleOnRN(there, which);
-    }), ReduceMotion.Never));
+    }));
   };
   const there = (which: number) => {
     const { sizes, then } = arrived.current;
+    noteStep(`there ${which}`);
     sizes.add(which);
     if (then?.sizes.every((one) => sizes.has(one))) {
       arrived.current.then = null;
@@ -154,6 +157,7 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     }
   };
   const end = () => {
+    noteStep('end');
     phase.current = 'still';
     going.current = null;
     settleAt.current = null;
@@ -175,12 +179,16 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   const choose = (which: number) => {
     const made = going.current;
     const stop = made?.stops[which];
+    noteStep(`choose ${which}`);
     if (!made || !stop || which === made.at) return end();
     const run = () => {
       phase.current = 'settling';
-      settleAt.current = stop.scroll;
-      setAt(which);
-      saveClipSize(which);
+      stopSettling.current = afterFrames(FRAMES, () => {
+        noteStep('change');
+        settleAt.current = stop.scroll;
+        setAt(which);
+        saveClipSize(which);
+      });
     };
     // A size on the way without its pictures would show the list's new lines through it, not yet in place.
     const sizes = sizesTo(made, which);
@@ -191,11 +199,15 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   const stay = () => {
     if (settleAt.current !== null) list.current?.scrollToOffset({ offset: settleAt.current, animated: false });
   };
+  const endSoon = () => {
+    stopSettling.current = afterFrames(FRAMES, end);
+  };
   /** The list shows the same as what is drawn over it. Only after that shows can the other go, or nothing would for a moment. */
   const handOver = () => {
-    // It is above zero, and so the list shows, before this can end.
+    noteStep('hand over');
+    // It is above zero, and so the list lies where it should, before this can end.
     taken.set(withTiming(1, { duration: OVERLAP, reduceMotion: ReduceMotion.Never }, (finished) => {
-      if (finished) scheduleOnRN(end);
+      if (finished) scheduleOnRN(endSoon);
     }));
   };
   const isInPlace = () => {
@@ -207,8 +219,12 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   const takeOver = useEffectEvent(() => {
     const made = going.current;
     if (!made || phase.current !== 'settling') return;
+    noteStep('list changed');
     stay();
-    const waitForPictures = () => shown.list.when(clipsNear(made, at), handOver, PICTURES);
+    const waitForPictures = () => {
+      noteStep('list in place');
+      shown.list.when(clipsNear(made, at), handOver, PICTURES);
+    };
     stopSettling.current = everyFrame(isInPlace, waitForPictures, PICTURES);
   });
   useEffect(() => {
@@ -324,6 +340,6 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
 
   return {
     changing, list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
-    zooming, others, onShown: shown.list.tell, motion: { pinched: zoomed, plan, ready, solid, taken }, date, dateShown, onScroll,
+    zooming, others, onShown: shown.list.tell, motion: { pinched: zoomed, plan, ready, taken }, date, dateShown, onScroll,
   };
 }

@@ -194,7 +194,9 @@ export function SessionsScreen() {
                   selected={selecting ? selection.ids : null}
                   onToggle={(id) => !changing() && selection.toggle(id)}
                   onOpen={(clip) => !changing() && router.push(`/clips/${clip.id}`)}
-                  {...motion}
+                  pinched={motion.pinched}
+                  plan={motion.plan}
+                  taken={motion.taken}
                   width={clipsWidth}
                   onShown={onShown}
                 />
@@ -213,6 +215,7 @@ export function SessionsScreen() {
                   {...layer}
                   {...motion}
                   selected={selecting ? selection.ids : null}
+                  side={Spacing.three}
                   window={{ width: clipsWidth, height, clipTop }}
                 />
               </View>

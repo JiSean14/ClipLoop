@@ -8,3 +8,9 @@ export function everyFrame(isSo: () => boolean, then: () => void, atMost: number
   let frame = requestAnimationFrame(look);
   return () => cancelAnimationFrame(frame);
 }
+
+/** Calls `then` after so many frames. Returns how to stop. */
+export function afterFrames(count: number, then: () => void): () => void {
+  let left = count;
+  return everyFrame(() => --left <= 0, then, Infinity);
+}

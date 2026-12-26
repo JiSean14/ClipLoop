@@ -1,5 +1,5 @@
 /** The longest to wait for the first picture, in ms. Only so that nothing can wait for ever. */
-const NONE_YET = 4000;
+const NONE_YET = 2000;
 /** Time is counted in steps, as the whole wait can go by while a busy phone does something else, with nothing drawn. */
 const STEP = 100;
 

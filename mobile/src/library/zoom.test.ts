@@ -138,6 +138,19 @@ test('a smaller size covers all before the clips below it shrink away', () => {
   }
 });
 
+test('a size on the way that covers what lies above the clips leaves for one that does not', () => {
+  const plan = planOf(1);
+  const leaving = { ...plan, stops: plan.stops.map((stop, size) => stop && { ...stop, headLeaves: size === 2 }) };
+  const at = (part: number) => momentOf(leaving, logOf(plan, 2) + part * (logOf(plan, 3) - logOf(plan, 2)));
+  const all = held([1, 1, 1, 1]);
+  expect(seen(leaving, at(0.01), 2, all)).toBe(1);
+  expect(seen(leaving, at(0.5), 2, all)).toBe(1);
+  expect(seen(leaving, at(0.75), 2, all)).toBeCloseTo(0.5);
+  expect(seen(leaving, at(1), 2, all)).toBeCloseTo(0);
+  expect(seen(leaving, at(1), 2, held([1, 1, 1, 0]))).toBe(1);
+  expect(seen(plan, at(1), 2, all)).toBe(1);
+});
+
 test('a point stays where it should while its box grows around the middle', () => {
   const [middle, point, to, scale] = [168, 40, 55, 1.4];
   expect(middle + scale * (point - middle) + shiftFor(middle, point, to, scale)).toBeCloseTo(to);

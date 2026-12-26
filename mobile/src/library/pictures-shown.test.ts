@@ -44,9 +44,9 @@ test('before the first picture it waits far longer, as nothing may be drawn yet'
   pictures.tell('a', true);
   pictures.tell('a', false); // One that left does not count.
   pictures.when(['a', 'b'], then, 700);
-  jest.advanceTimersByTime(3000);
+  jest.advanceTimersByTime(1900);
   expect(then).not.toHaveBeenCalled();
-  jest.advanceTimersByTime(1000);
+  jest.advanceTimersByTime(100);
   expect(then).toHaveBeenCalledTimes(1);
 });
 

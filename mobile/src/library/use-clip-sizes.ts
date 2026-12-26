@@ -84,6 +84,8 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   const [shown] = useState(() => ({ list: new PicturesShown(), sizes: CLIP_SIZES.map(() => new PicturesShown()) }));
   /** The plan of the pinch going on, also before the other sizes are drawn: a quick pinch is over by then. */
   const going = useRef<Plan | null>(null);
+  /** Counts the pinches, so what an earlier one still had going does not touch the next. */
+  const pinches = useRef(0);
   const phase = useRef<'still' | 'pinching' | 'gliding' | 'settling'>('still');
   /** Which sizes have their pictures, and what to do when the one it glided to has them, and all sizes on the way. */
   const arrived = useRef<{ sizes: Set<number>; then: { sizes: number[]; run: () => void } | null }>({ sizes: new Set(), then: null });
@@ -135,6 +137,7 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     if (!made) return;
     phase.current = 'pinching';
     going.current = made;
+    pinches.current++;
     arrived.current = { sizes: new Set(), then: null };
     ready.forEach((one) => one.set(0));
     noteStep('start');
@@ -158,13 +161,15 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   };
   const appear = (which: number) => {
     noteStep(`appear ${which}`);
+    const mine = pinches.current;
     // A spring takes at least six frames, where a timing would be over in one on a busy phone.
     ready[which].set(withSpring(1, { duration: 200, dampingRatio: 1, overshootClamping: true, reduceMotion: ReduceMotion.Never }, (finished) => {
       // Not when the next pinch cut it short.
-      if (finished) scheduleOnRN(there, which);
+      if (finished) scheduleOnRN(there, which, mine);
     }));
   };
-  const there = (which: number) => {
+  const there = (which: number, pinchOf: number) => {
+    if (pinchOf !== pinches.current) return;
     const { sizes, then } = arrived.current;
     noteStep(`there ${which}`);
     sizes.add(which);

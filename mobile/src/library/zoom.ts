@@ -246,12 +246,16 @@ const smooth = (part: number) => {
  * stays under it all the way, as the phone may draw the further one later than this says, and would show nothing then.
  * `ready` is zero until the pictures of a size are there. A smaller size covers all by the time the clips shrink away.
  */
-export function seen({ at }: Plan, { near, far, part }: Moment, size: number, ready: Levels): number {
+export function seen({ at, stops }: Plan, { near, far, part }: Moment, size: number, ready: Levels): number {
   'worklet';
   const own = size === at ? 1 : shows(ready[size].get());
   if (size === far) return own * (far > at ? smooth(part / AHEAD) : smooth((part - 0.1) / 0.4));
   const reached = near > at ? size >= at && size <= near : size <= at && size >= near;
-  return reached ? own : 0;
+  if (!reached) return 0;
+  // It covers what lies above the clips. Where the next size has that again, it leaves once the next one shows.
+  const over = size === near ? far : near;
+  if (size === at || over === null || over === size || !stops[size]?.headLeaves || stops[over]?.headLeaves) return own;
+  return own * (1 - (size === near ? smooth(part * 2 - 1) : 1) * shows(ready[over].get()));
 }
 
 /** How much shows of what lies above the clips. */

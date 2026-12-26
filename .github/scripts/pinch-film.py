@@ -129,12 +129,15 @@ def main():
     adb('shell', 'monkey', '-p', app.APP, '-c', 'android.intent.category.LAUNCHER', '1')
     tap('^Sessions$', 60)
     time.sleep(3)
-    tap('^All$')
-    time.sleep(4)
-    app.show('All clips')
+    tap('^All$', last=True)  # Below the clips. The first one opens the grid of sessions.
     width, height = map(int, re.search(r'(\d+)x(\d+)', adb('shell', 'wm', 'size')).groups())
     device, most = clips.touch_screen()
-    top = app.wait('^Today$|20[0-9][0-9]$')[3][1] / height
+    for _ in range(2):
+        drag = [[(width / 2, height * (0.8 - 0.03 * number)), None] for number in range(16)]
+        clips.touch(device, most, (width, height), [*drag, [None, None]])
+        time.sleep(2)
+    app.show('All clips')
+    top = app.wait('^Account$')[3][3] / height + 0.01
     bottom = app.wait('^All$', last=True)[3][1] / height - 0.03
     shot = np.array(Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p', binary=True))).convert('RGB'))
     background = shot[int(height * (top - 0.004)), int(width * 0.006)][::-1].astype(int)

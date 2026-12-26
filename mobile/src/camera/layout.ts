@@ -2,21 +2,40 @@ import { StyleSheet } from 'react-native';
 
 /** The shape of every clip, held upright. */
 const SHAPE = 9 / 16;
+/** The row of buttons above the picture, and the most black it gets. */
 const TOP = 56;
+const TOP_MOST = 72;
+/** The record button and its neighbours, and the space kept below them on the picture. */
+const TRAY = 100;
+const SPARE = 16;
+/** From the picture's sides to the words and buttons on it. */
+export const SIDE = 20;
 
-/** Setup and recording lie in the same places, so nothing jumps when a session starts. */
-export const layout = StyleSheet.create({
-  top: { height: TOP },
-  frame: { flex: 1 },
-  tray: { height: 116 },
-});
+type Room = { width: number; height: number };
 
 /**
- * Where the whole picture goes: as large as it fits, under the top buttons when there is room. The
- * controls lie on top of it and never make it smaller.
+ * Where everything goes. The picture is as large as it fits, and the controls never make it smaller.
+ * Each row of controls lies wholly on the picture or wholly on the black, never across the edge.
  */
-export function pictureIn(screen: { width: number; height: number }) {
-  const width = Math.min(screen.width, screen.height * SHAPE);
+export function placesIn(room: Room) {
+  const width = Math.min(room.width, room.height * SHAPE);
   const height = width / SHAPE;
-  return { width, height, left: (screen.width - width) / 2, top: Math.min(TOP, screen.height - height) };
+  const black = room.height - height;
+  const top = Math.min(black, TOP_MOST);
+  const below = black - top;
+  const side = (room.width - width) / 2;
+  const trayOnPicture = below < TRAY;
+  return StyleSheet.create({
+    picture: { position: 'absolute', width, height, left: side, top },
+    top: { height: Math.max(TOP, top), marginHorizontal: side },
+    frame: { flex: 1, marginHorizontal: side },
+    tray: { height: trayOnPicture ? TRAY : below, marginHorizontal: side, marginBottom: trayOnPicture ? below + SPARE : 0 },
+  });
 }
+
+export type Places = ReturnType<typeof placesIn>;
+
+/** Before the screen is measured, and close to right for most phones. */
+export const FIRST_PLACES = placesIn({ width: 360, height: 712 });
+
+export const topIsOnPicture = ({ picture }: Places) => picture.top < TOP;

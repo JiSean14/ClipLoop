@@ -8,7 +8,8 @@ import { OnVideo, OUTLINE, Radius, Spacing, TouchTarget } from '@/constants/them
 import { shortTime } from '@/format';
 import type { Turn } from '@/modules/video-tools';
 import { GAP_SECONDS, type Setup } from '@/recording/setup';
-import { Ruler } from './ruler';
+import { SIDE } from './layout';
+import { Ruler, RULER_EDGE } from './ruler';
 import type { summary } from './setup-notice';
 import { zoomWords } from './use-zoom';
 
@@ -65,17 +66,19 @@ export function SetupView(props: Props) {
             </ThemedText>
           </View>
         </View>
-        <Ruler
-          label="One clip every"
-          choices={GAP_SECONDS}
-          value={setup.gapSeconds}
-          words={shortTime}
-          onChange={(gapSeconds) => onChange({ gapSeconds })}
-          turn={turn}
-          line={OnVideo.mark}
-          marker={OnVideo.marker}
-          onPicture
-        />
+        <View style={styles.ruler}>
+          <Ruler
+            label="One clip every"
+            choices={GAP_SECONDS}
+            value={setup.gapSeconds}
+            words={shortTime}
+            onChange={(gapSeconds) => onChange({ gapSeconds })}
+            turn={turn}
+            line={OnVideo.mark}
+            marker={OnVideo.marker}
+            onPicture
+          />
+        </View>
       </View>
     </Upright>
   );
@@ -138,7 +141,9 @@ const styles = StyleSheet.create({
   ask: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.three },
   zoom: { minWidth: TouchTarget.normal, height: TouchTarget.normal, alignItems: 'center', justifyContent: 'center' },
   into: { marginTop: Spacing.two, marginHorizontal: Spacing.three },
-  lower: { paddingHorizontal: Spacing.three },
+  lower: { paddingHorizontal: SIDE },
+  // Its line starts where the words do.
+  ruler: { marginHorizontal: -RULER_EDGE },
   onVideo: { ...OUTLINE.words, color: OnVideo.text, textAlign: 'center' },
   left: { ...OUTLINE.words, color: OnVideo.text },
   value: { fontSize: 20, lineHeight: 26 },

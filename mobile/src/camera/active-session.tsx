@@ -11,7 +11,7 @@ import { count } from '@/format';
 import type { Turn } from '@/modules/video-tools';
 import { LockCover } from '@/recording/lock-cover';
 import type { SessionRunner, Snapshot } from '@/recording/runner';
-import { layout } from './layout';
+import type { Places } from './layout';
 import { Controls, Countdown, Marks, wordsFor } from './recording-view';
 
 const DIM_BRIGHTNESS = 0.02;
@@ -35,12 +35,13 @@ type Props = {
   runner: SessionRunner;
   turn: Turn;
   zoom: number;
+  places: Places;
   onScreen: (screen: ScreenWish) => void;
   onFinished: (reason: string, snapshot: Snapshot) => void;
 };
 
 /** Everything over the camera while a session runs. */
-export function ActiveSession({ runner, turn, zoom, onScreen, onFinished }: Props) {
+export function ActiveSession({ runner, turn, zoom, places, onScreen, onFinished }: Props) {
   useKeepAwake();
   const snapshot = useSyncExternalStore(runner.subscribe, runner.getSnapshot);
   const [lockOn, setLockOn] = useState(false);
@@ -129,11 +130,11 @@ export function ActiveSession({ runner, turn, zoom, onScreen, onFinished }: Prop
         style={styles.fill}
         pointerEvents="box-none"
         importantForAccessibility={questionOpen ? 'no-hide-descendants' : 'auto'}>
-        <View style={layout.top} pointerEvents="none" />
-        <View style={layout.frame} pointerEvents="none">
+        <View style={places.top} pointerEvents="none" />
+        <View style={places.frame} pointerEvents="none">
           <Countdown snapshot={snapshot} turn={turn} locked={locked} zoom={zoom} />
         </View>
-        <View style={layout.tray} pointerEvents="box-none">
+        <View style={places.tray} pointerEvents="box-none">
           <Marks snapshot={snapshot} turn={turn} />
           <View style={styles.fill} pointerEvents="box-none">
             {!locked && (

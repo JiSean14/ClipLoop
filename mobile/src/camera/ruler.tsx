@@ -5,7 +5,8 @@ import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } f
 import { OUTLINE, TouchTarget } from '@/constants/theme';
 import type { Turn } from '@/modules/video-tools';
 
-const EDGE = 12;
+/** Room at both ends, for a thumb. */
+export const RULER_EDGE = 12;
 const TICKS_BETWEEN = 5;
 const ALONG: [number, number] = [-6, 6];
 const ACROSS: [number, number] = [-12, 12];
@@ -35,7 +36,7 @@ export function Ruler<T>({ label, choices, value, words, onChange, line, marker,
     if (next !== at) onChange(choices[next]);
   };
   const follow = ({ x }: { x: number }) => {
-    if (width > 0) choose(Math.round(((x - EDGE) / (width - 2 * EDGE)) * last));
+    if (width > 0) choose(Math.round(((x - RULER_EDGE) / (width - 2 * RULER_EDGE)) * last));
   };
   const upright = turn % 180 === 0;
   // Only a drag along the ruler moves it, so scrolling past does not change a setting.
@@ -51,7 +52,7 @@ export function Ruler<T>({ label, choices, value, words, onChange, line, marker,
   const gesture = useCompetingGestures(drag, tap);
 
   const outline = onPicture && OUTLINE.shape;
-  const place = (part: number) => ({ left: EDGE + (width - 2 * EDGE) * part });
+  const place = (part: number) => ({ left: RULER_EDGE + (width - 2 * RULER_EDGE) * part });
   return (
     <GestureDetector gesture={gesture}>
       <View
@@ -65,8 +66,8 @@ export function Ruler<T>({ label, choices, value, words, onChange, line, marker,
         }
         onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
         style={styles.ruler}>
-        <View style={[styles.line, { backgroundColor: line, right: EDGE }, outline]} />
-        <View style={[styles.line, { backgroundColor: marker, width: place(at / last).left - EDGE }]} />
+        <View style={[styles.line, { backgroundColor: line, right: RULER_EDGE }, outline]} />
+        <View style={[styles.line, { backgroundColor: marker, width: place(at / last).left - RULER_EDGE }]} />
         {Array.from({ length: last * TICKS_BETWEEN + 1 }, (_, tick) => (
           <View
             key={tick}
@@ -87,7 +88,7 @@ export function Ruler<T>({ label, choices, value, words, onChange, line, marker,
 
 const styles = StyleSheet.create({
   ruler: { height: TouchTarget.normal },
-  line: { position: 'absolute', left: EDGE, bottom: 12, height: 2 },
+  line: { position: 'absolute', left: RULER_EDGE, bottom: 12, height: 2 },
   tick: { position: 'absolute', bottom: 13, width: 1, height: 8 },
   dot: { position: 'absolute', bottom: 10, width: 6, height: 6, marginLeft: -3, borderRadius: 3 },
   marker: { position: 'absolute', bottom: 13, width: 4, height: 27, marginLeft: -2, borderRadius: 2 },

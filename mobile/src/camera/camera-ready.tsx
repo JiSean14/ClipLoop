@@ -39,7 +39,7 @@ import { bestMatch } from '@/recording/quality';
 import { bytesNeeded, SPARE_BYTES, type Snapshot } from '@/recording/runner';
 import { change, expected, planOf, type Setup } from '@/recording/setup';
 import { ActiveSession, type ScreenWish } from './active-session';
-import { layout, pictureIn } from './layout';
+import { FIRST_PLACES, placesIn, SIDE, topIsOnPicture } from './layout';
 import { beginRun, camera as cameraState, finishRun, type Run } from './run';
 import { setupNotice, summary } from './setup-notice';
 import { SetupPanel } from './setup-panel';
@@ -82,7 +82,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   /** What the running session wants. */
   const [{ cameraOn, dimmed, locked }, setScreen] = useState(LIVE);
   const [cameraStuck, setCameraStuck] = useState(cameraState.stuck);
-  const [room, setRoom] = useState<{ width: number; height: number } | null>(null);
+  const [places, setPlaces] = useState(FIRST_PLACES);
   const starting = useRef(false);
   const inFront = useInFront();
 
@@ -182,9 +182,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
 
   const hasLight = device?.hasTorch === true && camera.hasPermission;
   const totals = summary(expected(setup, quality.bytesPerSecond), setup.sessionMinutes === null);
-  const picture = room && pictureIn(room);
-  /** On a short phone the top buttons lie on the picture. */
-  const covers = picture !== null && picture.top < layout.top.height;
+  const covers = topIsOnPicture(places);
   const showCamera = camera.hasPermission && device !== undefined;
 
   return (
@@ -198,9 +196,9 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
             style={styles.fill}
             onLayout={({ nativeEvent }) => {
               const { width, height } = nativeEvent.layout;
-              setRoom({ width, height });
+              setPlaces(placesIn({ width, height }));
             }}>
-            <View pointerEvents="none" style={picture ? [styles.picture, picture] : StyleSheet.absoluteFill}>
+            <View pointerEvents="none" style={[styles.picture, places.picture]}>
               {showCamera && (
                 <Camera
                   ref={lens}
@@ -237,7 +235,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
               {dimmed && <View style={[StyleSheet.absoluteFill, styles.black]} />}
             </View>
 
-            <View style={[layout.top, styles.top]}>
+            <View style={[places.top, styles.top]}>
               {!active && (
                 <>
                   <Top covers={covers} label="Account" icon={User} turn={turn} onPress={() => router.push('/account')} />
@@ -291,7 +289,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
               )}
             </View>
 
-            <View style={layout.frame} pointerEvents="box-none">
+            <View style={places.frame} pointerEvents="box-none">
               {!active && (
                 <SetupView
                   turn={turn}
@@ -310,7 +308,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
               )}
             </View>
 
-            <View style={layout.tray}>
+            <View style={places.tray}>
               {!active && (
                 <GestureDetector gesture={pull}>
                   <View style={styles.fill}>
@@ -363,7 +361,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
         </SafeAreaView>
 
         {active && (
-          <ActiveSession runner={active.runner} turn={turn} zoom={zoom} onScreen={setScreen} onFinished={(...end) => void finish(...end)} />
+          <ActiveSession runner={active.runner} turn={turn} zoom={zoom} places={places} onScreen={setScreen} onFinished={(...end) => void finish(...end)} />
         )}
         {panel && !active && (
           <SetupPanel
@@ -419,17 +417,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
   },
   switches: { flexDirection: 'row' },
-  picture: { position: 'absolute', overflow: 'hidden' },
+  picture: { overflow: 'hidden' },
   across: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: OnVideo.line },
   down: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: OnVideo.line },
-  handle: { height: 24, alignItems: 'center', justifyContent: 'center' },
+  handle: { height: 20, alignItems: 'center', justifyContent: 'center' },
   bar: { ...OUTLINE.shape, width: 32, height: 3, borderRadius: Radius.full, backgroundColor: OnVideo.mark },
   buttons: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.four,
+    paddingHorizontal: SIDE,
   },
   round: {
     width: TouchTarget.normal,

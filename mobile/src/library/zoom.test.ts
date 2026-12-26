@@ -92,13 +92,16 @@ test('the fingers leave: a slow pinch goes to the nearer size, a quick one on th
   expect(restAt(plan, 0, 0)).toBe(1);
 });
 
+/** As the app holds them, to be read while the fingers move. */
+const held = (values: number[]) => values.map((value) => ({ get: () => value }));
+
 test('one size always shows fully, whichever pictures are there', () => {
   for (const at of [0, 1, 2, 3]) {
     const plan = planOf(at);
     for (const ready of [[1, 1, 1, 1], [0, 0, 0, 0], [1, 0, 0, 1], [0, 1, 1, 0]]) {
       for (let pinched = -2; pinched <= 2; pinched += 0.01) {
         const moment = momentOf(plan, pinched);
-        const most = Math.max(...[0, 1, 2, 3].map((size) => seen(plan, moment, size, ready)));
+        const most = Math.max(...[0, 1, 2, 3].map((size) => seen(plan, moment, size, held(ready))));
         expect(most).toBeGreaterThan(0.99);
       }
     }
@@ -108,7 +111,7 @@ test('one size always shows fully, whichever pictures are there', () => {
 test('at a size only that one shows, and what lies above the clips leaves where it has to', () => {
   const plan = planOf(1);
   const moment = momentOf(plan, logOf(plan, 3));
-  expect([0, 1, 2, 3].map((size) => seen(plan, moment, size, [1, 1, 1, 1]))).toEqual([0, 0, 0, 1]);
+  expect([0, 1, 2, 3].map((size) => seen(plan, moment, size, held([1, 1, 1, 1])))).toEqual([0, 0, 0, 1]);
   const stops = plan.stops.map((stop, size) => stop && { ...stop, headLeaves: size === 2 });
   expect(headSeen({ ...plan, stops }, momentOf(plan, logOf(plan, 2) / 2))).toBeCloseTo(0.5);
   expect(headSeen({ ...plan, stops }, momentOf(plan, 0))).toBe(1);

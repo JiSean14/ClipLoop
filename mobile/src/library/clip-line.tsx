@@ -52,7 +52,7 @@ export function ClipLine({ pinched, plan, ready, width, ...props }: LineProps & 
     const moment = momentOf(now, pinch);
     const scale = Math.exp(pinch);
     return {
-      opacity: seen(now, moment, now.at, ready.map((one) => one.get())),
+      opacity: seen(now, moment, now.at, ready),
       transform: [
         { translateX: shiftFor(width / 2, from.x, moment.point.x, scale) },
         { translateY: shiftFor(top + height / 2, now.fromLine, now.fromLine + moment.point.y - from.y, scale) },
@@ -91,7 +91,7 @@ export function OtherSize({ which, lines, size, selected, onShown, window, first
     const moment = momentOf(now, pinch);
     const scale = Math.exp(pinch - stop.log);
     return {
-      opacity: seen(now, moment, which, ready.map((one) => one.get())),
+      opacity: seen(now, moment, which, ready),
       transform: [
         { translateX: shiftFor(width / 2, stop.to.x, moment.point.x, scale) },
         { translateY: shiftFor(height / 2, stop.to.y, moment.point.y, scale) },

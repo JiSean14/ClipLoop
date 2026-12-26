@@ -1,33 +1,46 @@
-import { transformFileSync } from '@babel/core';
-import { readdirSync, readFileSync } from 'fs';
+import { readFileSync } from 'fs';
 import { join } from 'path';
 
-const caller = {
-  name: 'metro', platform: 'android', bundler: 'metro', engine: 'hermes', isDev: false, supportsReactCompiler: true,
-};
+import { appFiles, plainFunctionsInWorklets } from '../test-support/moved-functions';
+
+const inApp = join(__dirname, 'library', 'example.tsx');
+const hook = (body: string, before = '') => `
+  import { useAnimatedStyle } from 'react-native-reanimated';
+  import { clock } from '@/format';
+  ${before}
+  export function useExample({ all, one }) { ${body} }`;
 
 /**
- * React Compiler moves a small function out of the code around it. When that code runs while a finger moves, the phone
- * cannot call what was moved out, and closes the app. Neither a browser nor the other tests show it.
+ * Code that runs while a finger moves can only call functions made for it. Calling another one closes the app on a
+ * phone, and neither a browser nor the other tests show it. React Compiler can cause it, as it moves small functions.
  */
-test('code that runs while a finger moves calls nothing that was moved out of it', () => {
-  const files = readdirSync(__dirname, { recursive: true, encoding: 'utf8' })
-    .filter((file) => /\.tsx?$/.test(file) && !/\.test\./.test(file))
-    .map((file) => join(__dirname, file))
-    // `runOnJS` keeps a gesture's code where such a call is fine.
-    .filter((file) => !readFileSync(file, 'utf8').includes('runOnJS: true'));
-
-  let seen = 0;
-  const faults = files.flatMap((filename) => {
-    const { code } = transformFileSync(filename, { presets: ['babel-preset-expo'], caller, envName: 'production' })!;
-    const captured = [...code!.matchAll(/__closure\s*=\s*\[([^\]]*)\]/g)].map(([, names]) => names.split(','));
-    seen += captured.length;
-    return captured
-      .flat()
-      .map((name) => name.trim())
-      .filter((name) => /^_temp\d*$/.test(name) && code!.includes(`function ${name}(`))
-      .map((name) => `${filename}: ${name}`);
+test('code that runs while a finger moves calls no plain function', () => {
+  let worklets = 0;
+  const faults = appFiles().flatMap((file) => {
+    // There a gesture's code runs where plain functions are fine.
+    if (readFileSync(file, 'utf8').includes('runOnJS: true')) {
+      expect(readFileSync(file, 'utf8')).not.toMatch(/useAnimated|useDerived/);
+      return [];
+    }
+    const found = plainFunctionsInWorklets(file);
+    worklets += found.worklets;
+    return found.faults.map((name) => `${file}: ${name}`);
   });
   expect(faults).toEqual([]);
-  expect(seen).toBeGreaterThan(20); // Otherwise this looked at the wrong thing.
+  expect(worklets).toBeGreaterThan(20); // Otherwise this looked at the wrong thing.
 }, 60_000);
+
+test.each([
+  ['moved out by the compiler', hook('return useAnimatedStyle(() => ({ opacity: all.map((x) => x.get())[0] }));')],
+  ['from the same component', hook('const read = (x) => x.get() * one; return useAnimatedStyle(() => ({ opacity: read(all[0]) }));')],
+  ['from the same file', hook('return useAnimatedStyle(() => ({ opacity: read(all[0]) }));', 'const read = (x) => x.get();')],
+  ['from another file', hook('return useAnimatedStyle(() => ({ width: clock(all[0].get()) }));')],
+])('it finds a plain function %s', (_, code) => {
+  expect(plainFunctionsInWorklets(inApp, code).faults).toHaveLength(1);
+});
+
+test('it leaves alone what may be called there', () => {
+  const before = "import { scheduleOnRN } from 'react-native-worklets'; const read = (x) => { 'worklet'; return x.get(); };";
+  const body = 'const tell = () => one(); return useAnimatedStyle(() => { scheduleOnRN(tell); return { opacity: read(all[0]) }; });';
+  expect(plainFunctionsInWorklets(inApp, hook(body, before))).toEqual({ worklets: 2, faults: [] });
+});

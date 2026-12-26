@@ -30,6 +30,14 @@ test('every size shows every clip once under its date, and the smallest groups b
   });
 });
 
+test('a date is written out once for a day, however many clips it has', () => {
+  const write = jest.spyOn(Date.prototype, 'toLocaleDateString');
+  const many = Array.from({ length: 500 }, (_, n) => clip(`m${n}`, on(11)));
+  CLIP_SIZES.forEach((_, size) => linesOf(many, { size: CLIP_SIZES[size], width: 337, fontScale: 1, now }));
+  expect(write.mock.calls.length).toBeLessThanOrEqual(CLIP_SIZES.length);
+  write.mockRestore();
+});
+
 test('lines follow each other without gaps', () => {
   CLIP_SIZES.forEach((_, size) => {
     lines(size).reduce((bottom, { top, height }) => {

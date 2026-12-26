@@ -25,10 +25,15 @@ const DATE_HEIGHT = 44;
 export function linesOf(clips: readonly Clip[], { size, width, fontScale, now }: Space): Line[] {
   const words = size.by === 'day' ? dayWords : monthWords;
   const groups: { date: string; clips: Clip[] }[] = [];
+  let last = NaN;
   for (const clip of clips) {
-    const date = words(clip.startedAt, now);
-    if (groups.at(-1)?.date === date) groups.at(-1)?.clips.push(clip);
-    else groups.push({ date, clips: [clip] });
+    // Writing out a date is slow, so it happens once for each day or month and not for each of thousands of clips.
+    const day = new Date(clip.startedAt);
+    if (size.by === 'month') day.setDate(1);
+    const group = day.setHours(0, 0, 0, 0);
+    if (group === last) groups.at(-1)?.clips.push(clip);
+    else groups.push({ date: words(clip.startedAt, now), clips: [clip] });
+    last = group;
   }
 
   const tileHeight = size.height ?? (width - (size.columns - 1) * size.gap) / size.columns;
@@ -44,6 +49,16 @@ export function linesOf(clips: readonly Clip[], { size, width, fontScale, now }:
     for (const row of rows) add({ key: row[0].item.id, date, row, tileHeight }, tileHeight + size.gap);
   }
   return lines;
+}
+
+/** The lines of each size, made when they are first asked for. */
+export function linesBySize(clips: readonly Clip[], space: Omit<Space, 'size'>): (which: number) => Line[] {
+  const made = new Map<number, Line[]>();
+  return (which) => {
+    const lines = made.get(which) ?? linesOf(clips, { size: CLIP_SIZES[which], ...space });
+    made.set(which, lines);
+    return lines;
+  };
 }
 
 function evenRows(clips: readonly Clip[], columns: number): Tile<Clip>[][] {

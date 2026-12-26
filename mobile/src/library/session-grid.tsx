@@ -1,6 +1,6 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Pencil } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { BackHandler, FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
@@ -31,13 +31,14 @@ export function SessionGrid({ sessions, spread, onLetGo }: Props) {
   const [atTop, setAtTop] = useState(true);
   const bytes = sessions.reduce((sum, session) => sum + session.bytes, 0);
 
-  useEffect(() => {
+  // Only while this screen is in front, or it would take Back from a session opened from here.
+  useFocusEffect(useCallback(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       onLetGo(0, 0);
       return true;
     });
     return () => subscription.remove();
-  }, [onLetGo]);
+  }, [onLetGo]));
 
   const pull = usePanGesture({
     enabled: atTop,

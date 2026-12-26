@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -73,6 +74,16 @@ export function Pile({ sessions, front, onFront, spread, gridTop, onLetGo, onLay
     [all],
   );
 
+  /** With few sessions there are more cards than sessions, and only the one in front is there for a screen reader. */
+  const [frontCard, setFrontCard] = useState(0);
+  useAnimatedReaction(
+    () => wrap(Math.round(at.get()), Math.max(1, cards.length)),
+    (now, before) => {
+      if (now !== before) scheduleOnRN(setFrontCard, now);
+    },
+    [cards.length],
+  );
+
   const pan = usePanGesture({
     activeOffsetX: [-FIRST, FIRST],
     activeOffsetY: -FIRST,
@@ -131,7 +142,7 @@ export function Pile({ sessions, front, onFront, spread, gridTop, onLetGo, onLay
               card={card}
               cards={cards.length}
               all={all}
-              isFront={session === front && card < all}
+              isFront={card === frontCard}
               {...{ at, spread, gridTop, width }}
               columns={columnsFor(fontScale)}
               onFlip={flip}

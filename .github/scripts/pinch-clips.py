@@ -123,27 +123,45 @@ def main():
     drag = lambda a, b: [[(width / 2, a + (b - a) * n / 15), None] for n in range(16)] + [[None, None]]
     middle = (width * 0.5, height * 0.6)
     go(drag(height * 0.8, height * 0.3), 'Scrolled to the clips')
-    first = clip_width()
-    go(pinch(500, 150, middle), 'Pinched together')
-    second = clip_width()
-    go(pinch(120, 700, middle), 'Pinched apart')
-    third = clip_width()
-    go(pinch(700, 90, middle, 30), 'All the way together')
-    fourth = clip_width()
-    go(pinch(100, 260, middle, 6), 'Quickly apart')
+    widths = [clip_width()]
+
+    def changes(steps, name, larger):
+        """A pinch, and whether the clips are really another size after it."""
+        go(steps, name)
+        widths.append(clip_width())
+        if not (widths[-1] > widths[-2] if larger else 0 < widths[-1] < widths[-2]):
+            fail(f'the clips did not change size: {name}, {widths}')
+
+    changes(pinch(500, 150, middle), 'Pinched together', False)
+    changes(pinch(120, 700, middle), 'Pinched apart', True)
+    changes(pinch(700, 90, middle, 30), 'All the way together', False)
+    # So quick that the other sizes are hardly drawn when the fingers leave.
+    changes(pinch(100, 330, middle, 3), 'Quickly apart', True)
+    changes(pinch(330, 100, middle, 3), 'Quickly together', False)
     # A second finger while the first one scrolls.
     x, y = middle
     late = [[(x, y - 10 * n), None] for n in range(12)]
     late += [[(x, y - 120 - 12 * n), (x, y + 100 + 12 * n)] for n in range(20)] + [[None, None]]
     go(late, 'Pinched while scrolling')
     go(drag(height * 0.5, height * 0.8), 'Scrolled back')
-    for _ in range(4):
-        go(pinch(400, 150, middle, 8), 'Again and again, together')
-        go(pinch(150, 400, middle, 8), 'Again and again, apart')
-    print('Widths of the clips:', first, second, third, fourth)
-    if not (second < first and third > second and fourth < third):
-        fail('the clips did not change size')
-    print(adb('logcat', '-d', '-b', 'crash')[-3000:])
+    go([*pinch(400, 150, middle, 8), *pinch(150, 400, middle, 8)] * 4, 'Again and again')
+    print(adb('shell', 'dumpsys', 'meminfo', app.APP)[:2500])
+
+    # The size is kept, and a tap still opens a clip.
+    changes(pinch(700, 90, middle, 30) if clip_width() > min(widths[1:]) else pinch(120, 700, middle), 'Another size', clip_width() <= min(widths[1:]))
+    adb('shell', 'am', 'force-stop', app.APP)
+    adb('shell', 'monkey', '-p', app.APP, '-c', 'android.intent.category.LAUNCHER', '1')
+    tap('^Sessions$', 60)
+    time.sleep(3)
+    go(drag(height * 0.8, height * 0.3), 'Opened again')
+    if clip_width() != widths[-1]:
+        fail(f'the size was not kept: {clip_width()}, not {widths[-1]}')
+    tap('^Clip from')
+    wait('^Next clip$|^Close the preview$', 20)
+    print('Widths of the clips:', widths)
+    crash = adb('logcat', '-d', '-b', 'crash').strip()
+    if app.APP in crash:
+        fail('there is a crash in the log')
     print('\nPinching worked.')
 
 

@@ -1,8 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { FlatList } from 'react-native';
-import { GestureStateManager, useNativeGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
+import { AppState, type FlatList } from 'react-native';
+import { GestureStateManager, State, useNativeGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import {
   Easing,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -14,7 +15,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { savedClipSize, saveClipSize } from '@/data/clip-size';
 import type { Clip } from '@/data/library';
-import { CLIP_SIZES, lineAt, linesOf, type Line } from './clip-lines';
+import { CLIP_SIZES, lineAt, linesBySize, type Line } from './clip-lines';
 import { PicturesShown } from './pictures-shown';
 import { headSeen, hold, momentOf, planZoom, restAt, type Plan, type Point } from './zoom';
 
@@ -41,6 +42,8 @@ type Zoom = {
   all: boolean;
 };
 
+const sameDay = (one: number, two: number) => new Date(one).toDateString() === new Date(two).toDateString();
+
 /**
  * Pinching changes how many clips fit. The clips follow the fingers through all sizes in one go. The sizes blend
  * into each other with the same clip in the same place, and letting go glides to the nearest one.
@@ -51,14 +54,23 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   const [headHeight, setHeadHeight] = useState(0);
   const [height, setHeight] = useState(0);
   const [date, setDate] = useState('');
-  const [now] = useState(() => Date.now());
-  const linesAt = (which: number) => linesOf(clips, { size: CLIP_SIZES[which], width, fontScale, now });
+  const [now, setNow] = useState(() => Date.now());
+  // "Today" is another day when the app comes back after midnight.
+  useEffect(() => {
+    const back = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setNow((before) => (sameDay(before, Date.now()) ? before : Date.now()));
+    });
+    return () => back.remove();
+  }, []);
+  const linesAt = linesBySize(clips, { width, fontScale, now });
   const size = CLIP_SIZES[at];
   const lines = linesAt(at);
 
   /** What is drawn over the list during a pinch. */
   const [zoom, setZoom] = useState<Zoom | null>(null);
   const [shown] = useState(() => ({ list: new PicturesShown(), sizes: CLIP_SIZES.map(() => new PicturesShown()) }));
+  /** The plan of the pinch going on, also before the other sizes are drawn: a quick pinch is over by then. */
+  const going = useRef<Plan | null>(null);
   const phase = useRef<'still' | 'pinching' | 'gliding' | 'settling'>('still');
   /** Which sizes have their pictures, and what to do when the one it glided to has them. */
   const arrived = useRef<{ sizes: Set<number>; then: { size: number; run: () => void } | null }>({ sizes: new Set(), then: null });
@@ -97,6 +109,7 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     );
     if (!made) return;
     phase.current = 'pinching';
+    going.current = made;
     arrived.current = { sizes: new Set(), then: null };
     ready.forEach((one) => one.set(0));
     pinched.set(0);
@@ -110,7 +123,10 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
       if (which !== at && made.stops[which]) pictures.when(clipsNear(made, which), () => appear(which), PICTURES);
     });
   };
-  const appear = (which: number) => ready[which].set(withTiming(1, { duration: 120 }, () => scheduleOnRN(there, which)));
+  const appear = (which: number) => ready[which].set(withTiming(1, { duration: 120 }, (finished) => {
+    // Not when the next pinch cut it short.
+    if (finished) scheduleOnRN(there, which);
+  }));
   const there = (which: number) => {
     const { sizes, then } = arrived.current;
     sizes.add(which);
@@ -118,6 +134,7 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   };
   const end = () => {
     phase.current = 'still';
+    going.current = null;
     settleAt.current = null;
     [shown.list, ...shown.sizes].forEach((pictures) => pictures.stop());
     live.set(false);
@@ -134,8 +151,8 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     if (phase.current === 'pinching') end();
   };
   const choose = (which: number) => {
-    const stop = zoom?.plan.stops[which];
-    if (!zoom || !stop || which === zoom.plan.at) return end();
+    const stop = going.current?.stops[which];
+    if (!stop || which === going.current?.at) return end();
     const run = () => {
       phase.current = 'settling';
       settleAt.current = stop.scroll;
@@ -151,9 +168,9 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   };
   /** The list has the new size now, below what is drawn over it. Once it shows the same, that can go. */
   const takeOver = useEffectEvent(() => {
-    if (!zoom || phase.current !== 'settling') return;
+    if (!going.current || phase.current !== 'settling') return;
     stay();
-    shown.list.when(clipsNear(zoom.plan, at), () => requestAnimationFrame(() => requestAnimationFrame(end)), PICTURES);
+    shown.list.when(clipsNear(going.current, at), () => requestAnimationFrame(() => requestAnimationFrame(end)), PICTURES);
   });
   useEffect(() => {
     const frame = requestAnimationFrame(takeOver);
@@ -188,9 +205,9 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
       // Before the pinch counts as one, so the other sizes are ready when it does.
       scheduleOnRN(start, { x: (one.x + two.x) / 2, y: (one.y + two.y) / 2 });
     },
-    onTouchesMove: ({ allTouches, handlerTag }) => {
+    onTouchesMove: ({ allTouches, handlerTag, state }) => {
       // From the first move on, or the list would take these touches after all.
-      if (allTouches.length === 2) GestureStateManager.activate(handlerTag);
+      if (allTouches.length === 2 && state === State.BEGAN) GestureStateManager.activate(handlerTag);
     },
     onUpdate: ({ scale, velocity }) => {
       const made = plan.get();
@@ -250,11 +267,14 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     }
     if (top.date !== date) setDate(top.date);
     // At once: every bit of scrolling comes here, so a slow start would begin again and again.
-    dateShown.set(withSequence(withTiming(1, { duration: 0 }), withDelay(900, withTiming(0, { duration: 300 }))));
+    dateShown.set(withSequence(withTiming(1, { duration: 0 }), withDelay(900, withTiming(0, { duration: 300 }), ReduceMotion.Never)));
   };
 
+  /** What is under a finger may not be what shows until the change is done. */
+  const changing = () => phase.current !== 'still';
+
   return {
-    list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
+    changing, list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
     zooming, others, onShown: shown.list.tell, motion: { pinched, plan, ready }, date, dateShown, onScroll,
   };
 }

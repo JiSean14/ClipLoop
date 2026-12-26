@@ -216,13 +216,8 @@ export const clipsOf = async (db: Database, sessionId: string) =>
   ).map(toClip);
 
 /** From every session, newest first. */
-export const recentClips = async (db: Database, since = 0) =>
-  (
-    await db.getAllAsync<ClipRow>(
-      'SELECT * FROM clips WHERE started_at >= ? ORDER BY started_at DESC, id',
-      [since],
-    )
-  ).map(toClip);
+export const recentClips = async (db: Database) =>
+  (await db.getAllAsync<ClipRow>('SELECT * FROM clips ORDER BY started_at DESC, id')).map(toClip);
 
 export async function clipsWithIds(db: Database, ids: readonly string[]): Promise<Clip[]> {
   const rows = await db.getAllAsync<ClipRow>(

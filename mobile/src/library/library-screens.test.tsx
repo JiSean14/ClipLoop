@@ -4,7 +4,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactNode } from 'react';
-import { Alert, Text, type AlertButton } from 'react-native';
+import { Alert, BackHandler, Text, type AlertButton } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import EditRoute from '@/app/sessions/[id]/edit';
@@ -200,6 +200,27 @@ test('"All" spreads every session out, and the arrow or Back closes it again', a
   await press('Back to Sessions');
   expect(screen.queryByText('All sessions')).toBeNull();
   expect(screen.getByLabelText('Camera')).toBeTruthy();
+});
+
+test('Back leaves a session opened from "All" alone, and closes "All" once that is in front again', async () => {
+  const listeners: Parameters<typeof BackHandler.addEventListener>[1][] = [];
+  const listen = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, listener) => {
+    listeners.push(listener);
+    return { remove: () => void listeners.splice(listeners.indexOf(listener), 1) };
+  });
+  const back = () => act(async () => void [...listeners].reverse().some((listener) => listener({} as never)));
+  await open('/sessions');
+  await press('All');
+  await press('Yoga, 3 clips');
+  expect(screen.getByText('Select clips')).toBeTruthy();
+  await back();
+  await settle();
+  expect(screen.queryByText('Select clips')).toBeNull();
+  expect(screen.getByText('All sessions')).toBeTruthy();
+  await back();
+  await settle();
+  expect(screen.queryByText('All sessions')).toBeNull();
+  listen.mockRestore();
 });
 
 test('recent clips stand under their dates', async () => {

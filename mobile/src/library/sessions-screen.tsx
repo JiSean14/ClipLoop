@@ -43,17 +43,19 @@ export function SessionsScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { width, fontScale } = useWindowDimensions();
-  const [filter, setFilter] = useState<Filter>('All');
+  const [{ filter, from }, setFilter] = useState<{ filter: Filter; from: number }>({ filter: 'All', from: 0 });
   const [selecting, setSelecting] = useState(false);
   const [cover, setCover] = useState(0);
   const [showsAll, setShowsAll] = useState(false);
   const spread = useSharedValue(0);
   const pileTop = useSharedValue(0);
   const scrolled = useSharedValue(0);
-  const clips = useLibrary(`recent ${filter}`, (db) => recentClips(db, since(filter)));
+  // Filtered here, so the list never empties and leaps to its top while another filter loads.
+  const every = useLibrary('recent', recentClips);
+  const clips = from === 0 ? every : every?.filter(({ startedAt }) => startedAt >= from);
   const clipsWidth = width - 2 * Spacing.three;
   const {
-    list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
+    changing, list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
     zooming, others, onShown, motion, date, dateShown, onScroll,
   } = useClipSizes({
     clips: clips ?? NONE,
@@ -186,8 +188,8 @@ export function SessionsScreen() {
                   line={item}
                   size={size}
                   selected={selecting ? selection.ids : null}
-                  onToggle={selection.toggle}
-                  onOpen={(clip) => router.push(`/clips/${clip.id}`)}
+                  onToggle={(id) => !changing() && selection.toggle(id)}
+                  onOpen={(clip) => !changing() && router.push(`/clips/${clip.id}`)}
                   {...motion}
                   width={clipsWidth}
                   onShown={onShown}
@@ -214,9 +216,16 @@ export function SessionsScreen() {
           ))}
           <DatePill date={date} shown={dateShown} />
           {selection.chosen.length > 0 ? (
-            <SelectionBar chosen={selection.chosen} onChoose={selection.choose} />
+            !showsAll && <SelectionBar chosen={selection.chosen} onChoose={selection.choose} />
           ) : (
-            total > 0 && <FilterBar filter={filter} onChange={setFilter} spread={spread} />
+            total > 0 && (
+              <FilterBar
+                filter={filter}
+                onChange={(to) => setFilter({ filter: to, from: since(to) })}
+                spread={spread}
+                hidden={showsAll}
+              />
+            )
           )}
           {showsAll && <SessionGrid sessions={sessions} spread={spread} onLetGo={spreadTo} />}
         </>
@@ -238,13 +247,18 @@ function Heading({ title, detail }: { title: string; detail: string }) {
   );
 }
 
-type FilterBarProps = { filter: Filter; onChange: (filter: Filter) => void; spread: SharedValue<number> };
+type FilterBarProps = { filter: Filter; onChange: (filter: Filter) => void; spread: SharedValue<number>; hidden: boolean };
 
-function FilterBar({ filter, onChange, spread }: FilterBarProps) {
+function FilterBar({ filter, onChange, spread, hidden }: FilterBarProps) {
   const theme = useTheme();
   const away = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - spread.get() * 3) }));
   return (
-    <Animated.View style={[styles.filters, { backgroundColor: theme.backgroundElement }, away]} accessibilityRole="tablist">
+    <Animated.View
+      style={[styles.filters, { backgroundColor: theme.backgroundElement }, away]}
+      pointerEvents={hidden ? 'none' : 'auto'}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+      accessibilityElementsHidden={hidden}
+      accessibilityRole="tablist">
       {(Object.keys(FILTERS) as Filter[]).map((name) => (
         <Pressable
           key={name}

@@ -321,3 +321,35 @@ Asked by the user after trying it on the Honor X9d. Both came as quick updates.
 - **Beige.** Around the picture it is the app's beige in light mode and black in dark mode. The user approved a concept image first. The screen between clips stays pure black in both, to save battery.
 - **Light or dark.** Settings on the camera screen has Automatic (follows the phone), Light and Dark. New words for `ux-designer`: "Light or dark", "Automatic", "Follows your phone.". The panel is now called "Settings".
 - **Known gap.** If the choice differs from the phone's own mode, Android's back and home buttons keep the phone's color until the next full build adds a small native part.
+
+## Piece 6: server, 26 December 2026
+
+Written and tested without any account. Nothing is online. Code: [`supabase/`](../../../supabase/README.md).
+
+**Built.** Tables, minutes rules, daily job, sign-in settings, the requests `/settings`, `/guest-start`, `/me`, `/usage`, `/merge-guest`, `DELETE /me` and `/send-code`, and the web page for deleting an account. The database rules for packs, refunds and ads are there too, because they share the same balance. Their requests come in pieces 10 and 11.
+
+**Tested** on a real Postgres 16, 42 tests, repeated by GitHub on every change:
+
+- All nine examples from the architecture, and 300 random histories compared with the same rules written a second way.
+- Repeats and races: one run sent ten times at once, one pack claimed twice, one guest claimed by two accounts.
+- Every signed-in request refuses no token, a false one, an expired one, one from another project and the older kind of public key. A deleted person stays out.
+- The public key and an ordinary signed-in person can use none of our tables and functions, nor ones added later.
+- After "Delete account" the whole database is searched for the person's ID and email address, and those of the guests that joined.
+
+**Choices the plan did not make**
+
+- All requests are one Supabase function, `api`.
+- `usage` also keeps how much of a run came from free and from extra minutes, so a run that both the guest and the account sent can be given back.
+- A refund that arrives before its purchase marks the pack as used, so it is never added.
+- The web page allows 3 codes and 5 tries an hour for each address. Email and internet addresses are kept only scrambled, for 2 days.
+
+**Not proven yet.** These need the Supabase account:
+
+- `config.toml` was written without Supabase's tool, so its first push may need corrections.
+- Whether our database user may add the step that removes Google's name and photo, and may delete guests. If not, the server does both itself.
+- That a password set by a stranger does not work, that Supabase's sign-in log is off, and that the daily job runs.
+- The real project runs Postgres 17, the tests here 16.
+
+**Left for later:** Apple's "revoke access" on deletion (needs the Apple membership), deleting the RevenueCat customers (piece 10), and the privacy policy and terms (need the support address and each company's terms). `code-reviewer` and `security-reviewer` have not looked at this piece yet, so it does not count as finished.
+
+New words for `ux-designer`: the code email, the warning email and the web page.

@@ -1,0 +1,56 @@
+# Settings for both Supabase projects, test and live. Put them there with `supabase config push`.
+# Secrets are named here, never written: env(NAME) is read from the person's own computer when pushing.
+project_id = "clipterval"
+
+[functions.api]
+# Our own code checks each token, because three requests come from people or services without one.
+verify_jwt = false
+
+[api]
+# Our tables are in `private`, which must never be in this list.
+schemas = ["public"]
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "https://REPLACE-WITH-OUR-DOMAIN"
+# Only this exact address may receive a sign-in.
+additional_redirect_urls = ["clipterval://sign-in"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+enable_signup = true
+enable_anonymous_sign_ins = true # Guests who open Get minutes.
+enable_manual_linking = false
+
+[auth.rate_limit]
+email_sent = 30 # An hour, for everyone together. The email plan stops at 100 a day.
+anonymous_users = 30 # An hour, for each internet address.
+sign_in_sign_ups = 30 # Every 5 minutes, for each internet address.
+token_verifications = 30 # Every 5 minutes, for each internet address.
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true # Otherwise someone could open an account with another person's address.
+double_confirm_changes = true
+max_frequency = "60s"
+otp_length = 6
+otp_expiry = 600
+
+[auth.sms]
+enable_signup = false
+
+[auth.hook.send_email]
+enabled = true
+uri = "https://REPLACE-WITH-PROJECT.supabase.co/functions/v1/api/send-code"
+secrets = "env(SEND_CODE_SECRET)"
+
+[auth.external.google]
+enabled = true
+client_id = "env(GOOGLE_CLIENT_ID)"
+secret = "env(GOOGLE_CLIENT_SECRET)"
+
+[auth.external.apple]
+enabled = false # Needs the Apple membership, and the final app ID as client_id.
+client_id = ""

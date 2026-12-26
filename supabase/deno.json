@@ -1,0 +1,16 @@
+{
+  "tasks": {
+    "check": "deno check functions tests && deno lint functions tests && deno fmt --check functions tests deno.json && bash tests/run.sh"
+  },
+  "imports": {
+    "@std/assert": "jsr:@std/assert@1",
+    "postgres": "npm:postgres@3.4.7",
+    "jose": "npm:jose@6",
+    "zod": "npm:zod@4",
+    "standardwebhooks": "npm:standardwebhooks@1"
+  },
+  "fmt": {
+    "lineWidth": 110,
+    "singleQuote": true
+  }
+}

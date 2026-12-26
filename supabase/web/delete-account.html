@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- The server's address stands twice: here, and in the form below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://REPLACE-WITH-PROJECT.supabase.co; form-action 'none'; base-uri 'none'"
+    />
+    <title>Delete your Clipterval account</title>
+    <style>
+      :root { color-scheme: light dark; --back: #f0e6da; --text: #332c28; --soft: #5f534a; --line: #8a7b6e; --field: #fbf7f1; --go: #b93a1e; --on: #fff; }
+      @media (prefers-color-scheme: dark) {
+        :root { --back: #211b17; --text: #f0e6da; --soft: #c4b5a6; --line: #94857a; --field: #302823; --go: #ff8a6b; --on: #211b17; }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--back); color: var(--text); font: 17px/1.5 system-ui, sans-serif; }
+      main { max-width: 32rem; margin: 0 auto; padding: 40px 20px; }
+      h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 16px; }
+      p, ul { margin: 0 0 16px; }
+      .soft { color: var(--soft); font-size: 0.95rem; }
+      form { margin: 24px 0; }
+      label { display: block; font-weight: 600; margin-bottom: 6px; }
+      input { width: 100%; min-height: 48px; padding: 0 14px; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 12px; }
+      button { width: 100%; min-height: 52px; margin-top: 16px; font: inherit; font-weight: 600; color: var(--on); background: var(--go); border: 0; border-radius: 999px; cursor: pointer; }
+      button:disabled { opacity: 0.5; }
+      :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+      #said { min-height: 1.5em; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Delete your Clipterval account</h1>
+      <p>This deletes your email address, minutes, purchase records and recording history from our server. It cannot be undone, and minutes you bought are lost.</p>
+      <p>Clips stay on your phone. A subscription does not stop by itself: cancel it in Google Play or the App Store first.</p>
+      <form id="ask" data-server="https://REPLACE-WITH-PROJECT.supabase.co/functions/v1/api/deletion/">
+        <label for="email">Email address of the account</label>
+        <input id="email" type="email" autocomplete="email" required maxlength="254" />
+        <button>Send me a code</button>
+      </form>
+      <form id="confirm" hidden>
+        <label for="code">The 6-digit code from the email</label>
+        <input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+        <button>Delete my account</button>
+      </form>
+      <p id="said" role="status"></p>
+      <p class="soft">You can also delete it in the app, under Account. If you signed in with Apple and hid your address, enter the hidden address that Apple made for you, or use the app.</p>
+    </main>
+    <script>
+      const get = (id) => document.getElementById(id);
+      const [ask, confirm] = [get('ask'), get('confirm')];
+      const say = (words) => { get('said').textContent = words; };
+      const WORDS = {
+        wrong_code: 'That code is not right, or it is older than 10 minutes.',
+        too_many_requests: 'Too many tries. Wait an hour, then try again.',
+      };
+
+      /** Sends one form, and says what went wrong. */
+      const on = (form, path, content, done) =>
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const button = form.querySelector('button');
+          button.disabled = true;
+          say('One moment…');
+          let error = 'offline';
+          try {
+            const answer = await fetch(ask.dataset.server + path, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(content()),
+            });
+            error = answer.ok ? null : (await answer.json()).error;
+          } catch {}
+          button.disabled = false;
+          if (error) say(WORDS[error] ?? 'That did not work. Check your connection and try again.');
+          else done();
+        });
+
+      on(ask, 'request', () => ({ email: get('email').value }), () => {
+        confirm.hidden = false;
+        say('If there is an account with this address, a code is on its way.');
+        get('code').focus();
+      });
+      on(confirm, 'confirm', () => ({ email: get('email').value, code: get('code').value }), () => {
+        ask.hidden = confirm.hidden = true;
+        say('Your account is deleted.');
+      });
+    </script>
+  </body>
+</html>

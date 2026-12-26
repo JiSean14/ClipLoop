@@ -10,6 +10,7 @@ An ICM workspace that takes a mobile app from idea to the App Store and Google P
 | `shared/` | Stable rules every run follows: product, tech, code, done, stores |
 | `setup/` | One-time questionnaire that fills in `shared/product.md`, and the store accounts checklist (PDF) |
 | `mobile/` | The app itself. It has its own `AGENTS.md`: read it before touching code there |
+| `supabase/` | The server: database, functions, sign-in settings and web pages. See its `README.md` |
 | `_core/` | ICM rules and templates, copied from Jake Van Clief's repo. Do not edit |
 | `_meta/` | Decisions about this workspace and where copied files came from |
 | `.claude/agents/` | The team: one file per role, with its limits and skills |

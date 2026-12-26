@@ -49,3 +49,16 @@ test('before the first picture it waits far longer, as nothing may be drawn yet'
   jest.advanceTimersByTime(1000);
   expect(then).toHaveBeenCalledTimes(1);
 });
+
+test('a phone that was busy all the while still gets its time to draw', () => {
+  const pictures = new PicturesShown();
+  const then = jest.fn();
+  pictures.when(['a'], then, 700);
+  // One late step, as after five seconds in which nothing could run.
+  jest.advanceTimersToNextTimer();
+  jest.setSystemTime(Date.now() + 5000);
+  jest.advanceTimersToNextTimer();
+  expect(then).not.toHaveBeenCalled();
+  jest.runAllTimers();
+  expect(then).toHaveBeenCalledTimes(1);
+});

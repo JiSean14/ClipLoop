@@ -199,6 +199,7 @@ export function SessionsScreen() {
                   onOpen={(clip) => !changing() && router.push(`/clips/${clip.id}`)}
                   pinched={motion.pinched}
                   plan={motion.plan}
+                  point={motion.point}
                   taken={motion.taken}
                   width={clipsWidth}
                   onShown={onShown}

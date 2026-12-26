@@ -1,10 +1,25 @@
 /** The longest to wait for the first picture, in ms. Only so that nothing can wait for ever. */
 const NONE_YET = 4000;
+/** Time is counted in steps, as the whole wait can go by while a busy phone does something else, with nothing drawn. */
+const STEP = 100;
+
+function afterBusy(wait: number, then: () => void): () => void {
+  let left = wait;
+  let timer: ReturnType<typeof setTimeout>;
+  const next = () => {
+    if (left <= 0) return then();
+    const step = Math.min(STEP, left);
+    left -= step;
+    timer = setTimeout(next, step);
+  };
+  next();
+  return () => clearTimeout(timer);
+}
 
 /** Keeps track of which clips' pictures are on the screen, so one size of clips can wait for the other. */
 export class PicturesShown {
   private shown = new Set<string>();
-  private waiting: { ids: readonly string[]; then: () => void; atMost: number; started: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
+  private waiting: { ids: readonly string[]; then: () => void; atMost: number; started: boolean; cancel: () => void } | null = null;
 
   tell = (id: string, isShown: boolean) => {
     if (isShown) this.shown.add(id);
@@ -18,12 +33,12 @@ export class PicturesShown {
    */
   when(ids: readonly string[], then: () => void, atMost: number) {
     this.stop();
-    this.waiting = { ids, then, atMost, started: false, timer: setTimeout(() => this.go(), NONE_YET) };
+    this.waiting = { ids, then, atMost, started: false, cancel: afterBusy(NONE_YET, () => this.go()) };
     this.check();
   }
 
   stop() {
-    clearTimeout(this.waiting?.timer);
+    this.waiting?.cancel();
     this.waiting = null;
   }
 
@@ -34,8 +49,8 @@ export class PicturesShown {
       this.go();
     } else if (!waiting.started && waiting.ids.some((id) => this.shown.has(id))) {
       waiting.started = true;
-      clearTimeout(waiting.timer);
-      waiting.timer = setTimeout(() => this.go(), waiting.atMost);
+      waiting.cancel();
+      waiting.cancel = afterBusy(waiting.atMost, () => this.go());
     }
   }
 

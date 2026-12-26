@@ -1,6 +1,6 @@
 import type { Clip } from '@/data/library';
 import { CLIP_SIZES, linesOf } from './clip-lines';
-import { headSeen, hold, momentOf, placesInRow, planZoom, reach, restAt, seen, shiftFor, sizesTo, type Plan, type View } from './zoom';
+import { headSeen, hold, momentOf, placesInRow, planZoom, pointOf, reach, restAt, seen, shiftFor, sizesTo, type Plan, type View } from './zoom';
 
 const now = new Date(2026, 11, 26, 10).getTime();
 const clips = Array.from({ length: 60 }, (_, n) => ({ id: `c${n}`, startedAt: now - Math.floor(n / 13) * 86_400_000 }) as Clip);
@@ -115,6 +115,27 @@ test('at a size it shows over the ones on the way, and what lies above the clips
   const stops = plan.stops.map((stop, size) => stop && { ...stop, headLeaves: size === 2 });
   expect(headSeen({ ...plan, stops }, momentOf(plan, logOf(plan, 2) / 2))).toBeCloseTo(0.5);
   expect(headSeen({ ...plan, stops }, momentOf(plan, 0))).toBe(1);
+});
+
+test('the clips stay around the fingers until the next size shows, and then go to their place in it', () => {
+  for (const [at, to] of [[3, 0], [0, 3], [1, 2]]) {
+    const plan = planOf(at);
+    const pinched = logOf(plan, to);
+    expect(pointOf(plan, pinched, held([0, 0, 0, 0]))).toEqual(plan.stops[at]?.to);
+    expect(pointOf(plan, pinched, held([0.5, 0.5, 0.5, 0.5]))).toEqual(plan.stops[at]?.to);
+    const there = pointOf(plan, pinched, held([1, 1, 1, 1]));
+    expect(there.x).toBeCloseTo(plan.stops[to]?.to.x ?? NaN);
+    expect(there.y).toBeCloseTo(plan.stops[to]?.to.y ?? NaN);
+  }
+});
+
+test('a smaller size covers all before the clips below it shrink away', () => {
+  const plan = planOf(1);
+  for (let ready = 0; ready <= 1; ready += 0.05) {
+    const levels = held([0, 1, ready, 0]);
+    const pinched = reach(plan, logOf(plan, 2), levels);
+    if (Math.abs(pinched) > Math.abs(logOf(plan, 2)) * 0.21) expect(seen(plan, momentOf(plan, pinched), 2, levels)).toBeGreaterThan(0.99);
+  }
 });
 
 test('a point stays where it should while its box grows around the middle', () => {

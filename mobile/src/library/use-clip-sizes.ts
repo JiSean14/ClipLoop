@@ -9,6 +9,7 @@ import {
   useSharedValue,
   withDelay,
   withSequence,
+  withSpring,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -20,7 +21,7 @@ import { CLIP_SIZES, lineAt, linesBySize, type Line } from './clip-lines';
 import { afterFrames, everyFrame } from './every-frame';
 import { noteStep } from './film-marks';
 import { PicturesShown } from './pictures-shown';
-import { headSeen, hold, momentOf, planZoom, reach, restAt, sizesTo, type Plan, type Point } from './zoom';
+import { headSeen, hold, momentOf, planZoom, pointOf, reach, restAt, sizesTo, type Plan, type Point } from './zoom';
 
 /** How far down the date reaches that shows while scrolling. */
 const PILL = 44;
@@ -105,6 +106,10 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     const made = plan.get();
     return made ? reach(made, pinched.get(), ready) : 0;
   });
+  const point = useDerivedValue(() => {
+    const made = plan.get();
+    return made ? pointOf(made, zoomed.get(), ready) : { x: 0, y: 0 };
+  });
 
   /** The lines of a size that will be in the window, or near it. */
   const linesNear = (made: Plan, which: number, margin: number) => {
@@ -146,7 +151,8 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   };
   const appear = (which: number) => {
     noteStep(`appear ${which}`);
-    ready[which].set(withTiming(1, { duration: 200, reduceMotion: ReduceMotion.Never }, (finished) => {
+    // A spring takes at least six frames, where a timing would be over in one on a busy phone.
+    ready[which].set(withSpring(1, { duration: 200, dampingRatio: 1, overshootClamping: true, reduceMotion: ReduceMotion.Never }, (finished) => {
       // Not when the next pinch cut it short.
       if (finished) scheduleOnRN(there, which);
     }));
@@ -362,6 +368,6 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
 
   return {
     changing, list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
-    zooming, settling, others, onShown: shown.list.tell, motion: { pinched: zoomed, plan, ready, taken }, date, dateShown, onScroll,
+    zooming, settling, others, onShown: shown.list.tell, motion: { pinched: zoomed, plan, point, ready, taken }, date, dateShown, onScroll,
   };
 }

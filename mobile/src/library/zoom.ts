@@ -127,8 +127,6 @@ export type Moment = {
   far: number | null;
   /** How far it is on that way. */
   part: number;
-  /** Where the clip under the fingers is now. */
-  point: Point;
 };
 
 /** Where a pinch is among the sizes. It is given as a logarithm. */
@@ -141,15 +139,43 @@ export function momentOf({ at, stops }: Plan, pinched: number): Moment {
     near += step;
     next = stops[near + step];
   }
-  const { log, to } = stops[near] ?? { log: 0, to: { x: 0, y: 0 } };
-  if (!next || pinched === 0) return { near, far: null, part: 0, point: to };
-  const part = (pinched - log) / (next.log - log);
-  return {
-    near,
-    far: near + step,
-    part,
-    point: { x: to.x + part * (next.to.x - to.x), y: to.y + part * (next.to.y - to.y) },
-  };
+  if (!next || pinched === 0) return { near, far: null, part: 0 };
+  const log = stops[near]?.log ?? 0;
+  return { near, far: near + step, part: (pinched - log) / (next.log - log) };
+}
+
+type Levels = readonly { get(): number }[];
+
+/** While a size gets ready it first comes to show, up to half, and only then do the clips below it make way. */
+const shows = (ready: number) => {
+  'worklet';
+  return Math.min(1, ready * 2);
+};
+const makesWay = (ready: number) => {
+  'worklet';
+  return Math.max(0, ready * 2 - 1);
+};
+
+/**
+ * Where the clip under the fingers is now. It goes to its place in another size only once that one shows, as the
+ * clips below would leave a side of the screen empty.
+ */
+export function pointOf({ at, stops }: Plan, pinched: number, ready: Levels): Point {
+  'worklet';
+  const step = pinched < 0 ? 1 : -1;
+  let before = stops[at] ?? { log: 0, to: { x: 0, y: 0 } };
+  let { x, y } = before.to;
+  let open = 1;
+  for (let next = at + step; stops[next]; next += step) {
+    const stop = stops[next] ?? before;
+    const part = Math.min(1, (Math.abs(pinched) - Math.abs(before.log)) / Math.abs(stop.log - before.log));
+    if (part <= 0) break;
+    open *= makesWay(ready[next].get());
+    x += part * open * (stop.to.x - before.to.x);
+    y += part * open * (stop.to.y - before.to.y);
+    before = stop;
+  }
+  return { x, y };
 }
 
 /** Beyond the last size it gives only a little. */
@@ -169,7 +195,7 @@ const AHEAD = 0.2;
  * How far the clips may follow the fingers. Growing clips always fill the screen. A size that is not ready cannot fill
  * the room around shrinking ones, so they wait for it, and catch up while its `ready` goes to one.
  */
-export function reach({ at, stops }: Plan, pinched: number, ready: readonly { get(): number }[]): number {
+export function reach({ at, stops }: Plan, pinched: number, ready: Levels): number {
   'worklet';
   if (pinched >= 0) return pinched;
   const wanted = -pinched;
@@ -178,7 +204,7 @@ export function reach({ at, stops }: Plan, pinched: number, ready: readonly { ge
   let open = 1;
   for (let next = at + 1; stops[next]; next++) {
     const log = Math.abs(stops[next]?.log ?? 0);
-    const there = ready[next].get();
+    const there = makesWay(ready[next].get());
     most += (log - end) * open * (AHEAD + (1 - AHEAD) * there);
     open *= there;
     end = log;
@@ -209,8 +235,6 @@ export function shiftFor(middle: number, point: number, to: number, scale: numbe
   return to - (middle + scale * (point - middle));
 }
 
-type Levels = readonly { get(): number }[];
-
 const smooth = (part: number) => {
   'worklet';
   const at = Math.min(1, Math.max(0, part));
@@ -220,12 +244,12 @@ const smooth = (part: number) => {
 /**
  * How much of a size shows. The further one comes in over the nearer one, on a background of its own. The nearer one
  * stays under it all the way, as the phone may draw the further one later than this says, and would show nothing then.
- * `ready` is zero until the pictures of a size are there.
+ * `ready` is zero until the pictures of a size are there. A smaller size covers all by the time the clips shrink away.
  */
 export function seen({ at }: Plan, { near, far, part }: Moment, size: number, ready: Levels): number {
   'worklet';
-  const own = size === at ? 1 : ready[size].get();
-  if (size === far) return own * smooth((part - 0.1) / 0.4);
+  const own = size === at ? 1 : shows(ready[size].get());
+  if (size === far) return own * (far > at ? smooth(part / AHEAD) : smooth((part - 0.1) / 0.4));
   const reached = near > at ? size >= at && size <= near : size <= at && size >= near;
   return reached ? own : 0;
 }

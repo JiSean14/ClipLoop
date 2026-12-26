@@ -160,7 +160,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
       if (setup.sound && !microphone.hasPermission && microphone.canRequestPermission) {
         // The camera changes over to sound first, so this tap only asks.
         if (await microphone.requestPermission()) {
-          setMessage('Sound is on. Tap start when you are ready.');
+          setMessage('Sound is on. Tap the record button when you are ready.');
           return;
         }
       }

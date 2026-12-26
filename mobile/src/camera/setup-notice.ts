@@ -24,7 +24,7 @@ type Notice = { text: string; stopsStart: boolean };
 export function setupNotice(facts: Facts): Notice | null {
   if (facts.cameraStuck) {
     return {
-      text: 'The camera is stuck on a clip. Close the app fully and open it again.',
+      text: 'The camera stopped answering. Close Clipterval fully and open it again.',
       stopsStart: true,
     };
   }

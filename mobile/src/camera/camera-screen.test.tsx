@@ -261,7 +261,7 @@ test('a clip that never closes blocks the next session', async () => {
   await press('Stop');
   await press('End session');
   await wait(11_000);
-  expect(screen.getByText(/camera is stuck/)).toBeTruthy();
+  expect(screen.getByText(/camera stopped answering/)).toBeTruthy();
   // Coming back to the camera later does not forget it.
   await screen.unmount();
   await open();

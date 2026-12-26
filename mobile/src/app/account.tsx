@@ -96,7 +96,7 @@ export default function Account() {
             {person && <CardRow icon={LogOut} label="Sign out" onPress={askToSignOut} />}
             <CardRow
               icon={Trash2}
-              label={deleting ? 'Deleting…' : person ? 'Delete account' : 'Delete my data'}
+              label={deleting ? 'Deleting' : person ? 'Delete account' : 'Delete my data'}
               onPress={() => !deleting && askToDelete()}
             />
           </Card>

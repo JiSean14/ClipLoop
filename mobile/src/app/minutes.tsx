@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { Clapperboard, Timer } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { notConnected } from '@/account/not-connected';
 import { wordOf } from '@/account/server';
@@ -12,6 +12,8 @@ import { Card, CardRow } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+
+const STORE = Platform.OS === 'ios' ? 'App Store' : 'Google Play';
 
 /** Prices are left out: the real ones come from the stores. */
 export default function Minutes() {
@@ -64,7 +66,7 @@ export default function Minutes() {
               <Button look={more > 0 ? 'second' : 'main'} label="Yearly" onPress={notConnected} />
               <Button look="second" label="Monthly" onPress={notConnected} />
               <ThemedText type="small" themeColor="textSecondary">
-                Renews automatically until you cancel in your store settings.
+                Renews automatically until you cancel in your {STORE} settings.
               </ThemedText>
             </Card>
             <Card>

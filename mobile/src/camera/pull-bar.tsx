@@ -38,7 +38,7 @@ export const BAR_HEIGHT = 20;
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   handle: { height: BAR_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  // Sideways it lies at the phone's edge, so it stands off from it, with more room for the finger.
-  atEdge: { height: 60, paddingBottom: Spacing.two },
+  // Sideways it lies at the phone's edge, so the finger gets more room, most of it above the bar.
+  atEdge: { height: 48, justifyContent: 'flex-end', paddingBottom: Spacing.three },
   bar: { width: 32, height: 3, borderRadius: Radius.full },
 });

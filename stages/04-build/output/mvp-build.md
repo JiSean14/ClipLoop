@@ -320,7 +320,7 @@ Asked by the user after trying it on the Honor X9d. Both came as quick updates.
 - **Fit.** Each row of controls lies wholly on the picture or wholly beside it. `camera/layout.ts` decides which, and its tests try five screen sizes. The picture never gets smaller for it.
 - **Beige.** Around the picture it is the app's beige in light mode and black in dark mode. The user approved a concept image first. The screen between clips stays pure black in both, to save battery.
 - **Light or dark.** The Account screen has Automatic (follows the phone), Light and Dark. The user asked for it there, not among the clip settings. New words for `ux-designer`: "Light or dark", "Automatic", "Follows your phone.".
-- **Sideways.** The bar that opens the session settings then lies below the ruler, and is pulled up as the phone is held. It stands off from the phone's edge with a 60 dp high area to pull, because the user found it hard to pull at the edge.
+- **Sideways.** The bar that opens the session settings then lies below the ruler, and is pulled up as the phone is held. It stands off from the phone's edge with a 48 dp high area to pull, because the user found it hard to pull at the edge, and too high looked wrong.
 - **Known gap.** If the choice differs from the phone's own mode, Android's back and home buttons keep the phone's color until the next full build adds a small native part.
 
 ## Piece 6: server, 26 December 2026

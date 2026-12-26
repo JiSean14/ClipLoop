@@ -209,6 +209,13 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
       // From the first move on, or the list would take these touches after all.
       if (allTouches.length === 2 && state === State.BEGAN) GestureStateManager.activate(handlerTag);
     },
+    // iPhone sends nothing more for two fingers that never became a pinch.
+    onTouchesUp: ({ state }) => {
+      if (state === State.UNDETERMINED || state === State.BEGAN) scheduleOnRN(cancel);
+    },
+    onTouchesCancel: ({ state }) => {
+      if (state === State.UNDETERMINED || state === State.BEGAN) scheduleOnRN(cancel);
+    },
     onUpdate: ({ scale, velocity }) => {
       const made = plan.get();
       if (!made || !live.get()) return;
@@ -267,7 +274,7 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     }
     if (top.date !== date) setDate(top.date);
     // At once: every bit of scrolling comes here, so a slow start would begin again and again.
-    dateShown.set(withSequence(withTiming(1, { duration: 0 }), withDelay(900, withTiming(0, { duration: 300 }), ReduceMotion.Never)));
+    dateShown.set(withSequence(ReduceMotion.Never, withTiming(1, { duration: 0 }), withDelay(900, withTiming(0, { duration: 300 }), ReduceMotion.Never)));
   };
 
   /** What is under a finger may not be what shows until the change is done. */

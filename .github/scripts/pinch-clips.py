@@ -138,6 +138,11 @@ def main():
     # So quick that the other sizes are hardly drawn when the fingers leave.
     changes(pinch(100, 330, middle, 3), 'Quickly apart', True)
     changes(pinch(330, 100, middle, 3), 'Quickly together', False)
+    # Two fingers that rest and leave: nothing changes, and the next pinch and taps still work.
+    x, y = middle
+    go([[(x, y - 100), (x, y + 100)]] * 6 + [[None, None]], 'Two fingers at rest')
+    if clip_width() != widths[-1]:
+        fail('two resting fingers changed the size')
     # A second finger while the first one scrolls.
     x, y = middle
     late = [[(x, y - 10 * n), None] for n in range(12)]

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Camera, ChevronDown, Plus, Sparkles, User, Video } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -12,14 +13,15 @@ import { Loading } from '@/components/loading';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, TouchTarget } from '@/constants/theme';
-import { allSessions, recentClips } from '@/data/library';
+import { allSessions, recentClips, type Clip } from '@/data/library';
 import { useLibrary } from '@/data/use-library';
 import { count, fileSize } from '@/format';
 import { useTheme } from '@/hooks/use-theme';
 import { ClipRow } from './clip-row';
 import { Pile } from './pile';
 import { SPRING } from './pile-places';
-import { rowsOf } from './rows';
+import { DatePill } from './date-pill';
+import { useClipSizes } from './use-clip-sizes';
 import { BAR_SPACE, SelectionBar } from './selection-bar';
 import { SessionGrid } from './session-grid';
 import { useSelection } from './use-selection';
@@ -33,11 +35,13 @@ const FILTERS = {
 } as const;
 type Filter = keyof typeof FILTERS;
 
+const NONE: Clip[] = [];
+
 const since = (filter: Filter) => Math.max(0, Date.now() - FILTERS[filter].days * DAY);
 
 export function SessionsScreen() {
   const router = useRouter();
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [filter, setFilter] = useState<Filter>('All');
   const [selecting, setSelecting] = useState(false);
   const [cover, setCover] = useState(0);
@@ -45,9 +49,16 @@ export function SessionsScreen() {
   const spread = useSharedValue(0);
   const pileTop = useSharedValue(0);
   const scrolled = useSharedValue(0);
+  const clips = useLibrary(`recent ${filter}`, (db) => recentClips(db, since(filter)));
+  const { list, lines, size, headHeight, setHeadHeight, stay, gestures, growing, date, dateShown, onScroll } = useClipSizes({
+    clips: clips ?? NONE,
+    width: width - 2 * Spacing.three,
+    fontScale,
+    enabled: !showsAll,
+    scrolled,
+  });
   const gridTop = useDerivedValue(() => Spacing.three - pileTop.get() + scrolled.get());
   const sessions = useLibrary('sessions', allSessions);
-  const clips = useLibrary(`recent ${filter}`, (db) => recentClips(db, since(filter)));
   const selection = useSelection(clips ?? []);
 
   const spreadTo = useCallback(
@@ -98,72 +109,90 @@ export function SessionsScreen() {
         </View>
       ) : (
         <>
-          <FlatList
-            data={rowsOf(clips ?? [], fontScale > 1.5)}
-            keyExtractor={(row) => row[0].item.id}
-            contentContainerStyle={styles.list}
-            // The cards spread out over the clips below them.
-            ListHeaderComponentStyle={styles.above}
-            scrollEnabled={!showsAll}
-            importantForAccessibility={showsAll ? 'no-hide-descendants' : 'auto'}
-            accessibilityElementsHidden={showsAll}
-            scrollEventThrottle={16}
-            onScroll={({ nativeEvent }) => scrolled.set(nativeEvent.contentOffset.y)}
-            ListHeaderComponent={
-              <View style={styles.header}>
-                <View style={styles.heading}>
-                  <Heading title="Sessions" detail={`${count(sessions.length, 'session')} · ${fileSize(bytes)}`} />
-                  <Button small look="second" icon={Plus} label="New" onPress={newSession} />
-                  <Button small look="second" label="All" onPress={() => spreadTo(1, 0)} />
-                </View>
-                <Pile
-                  sessions={sessions.slice(0, MOST_COVERS)}
-                  front={cover}
-                  onFront={setCover}
-                  onLetGo={spreadTo}
-                  onLayout={({ nativeEvent }) => pileTop.set(nativeEvent.layout.y)}
-                  {...{ spread, gridTop }}
-                />
-                <Card>
-                  <CardRow
-                    icon={Sparkles}
-                    label="Suggested edit"
-                    detail="Best moments from the sessions you choose"
-                    onPress={() => router.push({ pathname: '/reel', params: { session: front } })}
+          <GestureDetector gesture={gestures}>
+            <FlatList
+              ref={list}
+              data={lines}
+              keyExtractor={({ key }) => key}
+              getItemLayout={(_, index) => ({ index, length: lines[index]?.height ?? 0, offset: headHeight + (lines[index]?.top ?? 0) })}
+              windowSize={7}
+              onContentSizeChange={stay}
+              contentContainerStyle={styles.list}
+              // The cards spread out over the clips below them.
+              ListHeaderComponentStyle={styles.above}
+              scrollEnabled={!showsAll}
+              importantForAccessibility={showsAll ? 'no-hide-descendants' : 'auto'}
+              accessibilityElementsHidden={showsAll}
+              scrollEventThrottle={16}
+              onScroll={({ nativeEvent }) => onScroll(nativeEvent.contentOffset.y)}
+              ListHeaderComponent={
+                <View style={styles.header} onLayout={({ nativeEvent }) => setHeadHeight(nativeEvent.layout.height)}>
+                  <View style={styles.heading}>
+                    <Heading title="Sessions" detail={`${count(sessions.length, 'session')} · ${fileSize(bytes)}`} />
+                    <Button small look="second" icon={Plus} label="New" onPress={newSession} />
+                    <Button small look="second" label="All" onPress={() => spreadTo(1, 0)} />
+                  </View>
+                  <Pile
+                    sessions={sessions.slice(0, MOST_COVERS)}
+                    front={cover}
+                    onFront={setCover}
+                    onLetGo={spreadTo}
+                    onLayout={({ nativeEvent }) => pileTop.set(nativeEvent.layout.y)}
+                    {...{ spread, gridTop }}
                   />
-                </Card>
-                <View style={styles.heading}>
-                  <Heading title="Recent clips" detail={count(clips?.length ?? 0, 'clip')} />
-                  {total > 0 && (
-                    <Button
-                      small
-                      look="second"
-                      label={selecting ? 'Done' : 'Select'}
-                      onPress={() => {
-                        selection.clear();
-                        setSelecting(!selecting);
-                      }}
+                  <Card>
+                    <CardRow
+                      icon={Sparkles}
+                      label="Suggested edit"
+                      detail="Best moments from the sessions you choose"
+                      onPress={() => router.push({ pathname: '/reel', params: { session: front } })}
                     />
-                  )}
+                  </Card>
+                  <View style={styles.heading}>
+                    <Heading title="Recent clips" detail={count(clips?.length ?? 0, 'clip')} />
+                    {total > 0 && (
+                      <Button
+                        small
+                        look="second"
+                        label={selecting ? 'Done' : 'Select'}
+                        onPress={() => {
+                          selection.clear();
+                          setSelecting(!selecting);
+                        }}
+                      />
+                    )}
+                  </View>
                 </View>
-              </View>
-            }
-            ListEmptyComponent={
-              clips && (
-                <ThemedText themeColor="textSecondary" style={styles.centered}>
-                  {FILTERS[filter].none}
-                </ThemedText>
-              )
-            }
-            renderItem={({ item }) => (
-              <ClipRow
-                row={item}
-                selected={selecting ? selection.ids : null}
-                onToggle={selection.toggle}
-                onOpen={(clip) => router.push(`/clips/${clip.id}`)}
-              />
-            )}
-          />
+              }
+              ListEmptyComponent={
+                clips && (
+                  <ThemedText themeColor="textSecondary" style={styles.centered}>
+                    {FILTERS[filter].none}
+                  </ThemedText>
+                )
+              }
+              renderItem={({ item }) => (
+                <Animated.View style={[{ height: item.height }, growing]}>
+                  {item.row ? (
+                    <ClipRow
+                      row={item.row}
+                      look={{ height: item.tileHeight, gap: size.gap, columns: size.columns, words: size.words }}
+                      selected={selecting ? selection.ids : null}
+                      onToggle={selection.toggle}
+                      onOpen={(clip) => router.push(`/clips/${clip.id}`)}
+                    />
+                  ) : (
+                    <View style={styles.date}>
+                      <ThemedText type="strong" numberOfLines={1} maxFontSizeMultiplier={1.5} accessibilityRole="header">
+                        {item.date}
+                      </ThemedText>
+                    </View>
+                  )}
+                </Animated.View>
+              )}
+            />
+          </GestureDetector>
+          <DatePill date={date} shown={dateShown} />
           {selection.chosen.length > 0 ? (
             <SelectionBar chosen={selection.chosen} onChoose={selection.choose} />
           ) : (
@@ -214,7 +243,8 @@ function FilterBar({ filter, onChange, spread }: FilterBarProps) {
 
 const styles = StyleSheet.create({
   list: { paddingHorizontal: Spacing.three, paddingBottom: BAR_SPACE },
-  header: { gap: Spacing.three, paddingBottom: Spacing.three },
+  header: { gap: Spacing.three, paddingBottom: Spacing.one },
+  date: { flex: 1, justifyContent: 'center' },
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
   grow: { flexGrow: 1, flexShrink: 1 },
   none: { flex: 1, justifyContent: 'center', padding: Spacing.four, gap: Spacing.three },

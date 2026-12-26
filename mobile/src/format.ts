@@ -39,6 +39,21 @@ export const longDate = (time: number) =>
 export const shortDate = (time: number) =>
   new Date(time).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
+const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0);
+
+/** A heading above clips: Today, Yesterday, or the date, with the year when it is not this one. */
+export function dayWords(time: number, now: number) {
+  // Rounded, as a day with a clock change is an hour longer or shorter.
+  const days = Math.round((midnight(now) - midnight(time)) / 86_400_000);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (new Date(time).getFullYear() === new Date(now).getFullYear()) return longDate(time);
+  return new Date(time).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+export const monthWords = (time: number) =>
+  new Date(time).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
 export const timeOfDay = (time: number, hour24: boolean) =>
   new Date(time).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: !hour24 });
 
@@ -47,10 +62,3 @@ export const exactTime = (time: number, hour24: boolean) =>
   new Date(time).toLocaleTimeString(undefined, {
     hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: !hour24,
   });
-
-/** Without AM or PM, for small tiles. */
-export function shortClock(time: number, hour24: boolean) {
-  const date = new Date(time);
-  const hour = hour24 ? date.getHours() : date.getHours() % 12 || 12;
-  return `${hour}:${String(date.getMinutes()).padStart(2, '0')}`;
-}

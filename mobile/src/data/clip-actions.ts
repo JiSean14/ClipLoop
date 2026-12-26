@@ -78,18 +78,30 @@ async function copyToGallery(clip: Clip) {
   }
 }
 
+/** Many phones and chat apps write the day in the name, as in VID_20261211_184800 or VID-20261211-WA0003. */
+export function dateInName(name: string | null | undefined, now = Date.now()): number | null {
+  const found = /(?<!\d)(20\d\d)-?(\d\d)-?(\d\d)(?:[-_ ](\d\d)[-.]?(\d\d)[-.]?(\d\d))?(?!\d)/.exec(name ?? '');
+  if (!found) return null;
+  const [year, month, day, hour, minute, second] = found.slice(1).map((part) => (part === undefined ? undefined : Number(part)));
+  if (year === undefined || month === undefined || day === undefined) return null;
+  // Without a time it is put at noon.
+  const date = new Date(year, month - 1, day, hour ?? 12, minute ?? 0, second ?? 0);
+  const real = date.getMonth() === month - 1 && date.getDate() === day && date.getTime() <= now;
+  return real ? date.getTime() : null;
+}
+
 /** Lets the person pick videos from the phone. Returns how many could not be added. */
 export async function addFromPhone(db: Database, sessionId: string): Promise<number> {
   const picked = await launchImageLibraryAsync({ mediaTypes: ['videos'], allowsMultipleSelection: true });
   let failed = 0;
-  for (const { uri } of picked.assets ?? []) {
+  for (const { uri, fileName: name } of picked.assets ?? []) {
     const fileName = `import_${randomUUID()}.mp4`;
     const file = videoFile(fileName);
     try {
       // The picker made its own copy. Moving it leaves none behind.
       await new File(uri).move(file);
       const info = await VideoTools.readClip(pathOf(file));
-      await importClip(db, sessionId, describeFile(fileName, info.filmedAt ?? Date.now(), info));
+      await importClip(db, sessionId, describeFile(fileName, info.filmedAt ?? dateInName(name) ?? Date.now(), info));
     } catch {
       failed += 1;
       const copy = new File(uri);

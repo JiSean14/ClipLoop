@@ -13,6 +13,7 @@ import MoveClips from '@/app/move';
 import type { Database } from '@/data/database';
 import { openForUse } from '@/data/database';
 import { allSessions, clipsOf, countMissed, createSession, endRun, importClip, startRun } from '@/data/library';
+import { dayWords } from '@/format';
 import { SessionsScreen } from '@/library/sessions-screen';
 import { testDatabase } from '../../test-support/database';
 
@@ -199,4 +200,9 @@ test('"All" spreads every session out, and the arrow or Back closes it again', a
   await press('Back to Sessions');
   expect(screen.queryByText('All sessions')).toBeNull();
   expect(screen.getByLabelText('Camera')).toBeTruthy();
+});
+
+test('recent clips stand under their dates', async () => {
+  await open('/sessions');
+  expect(screen.getAllByText(dayWords(noon, Date.now())).length).toBeGreaterThan(0);
 });

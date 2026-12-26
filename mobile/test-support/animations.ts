@@ -31,6 +31,9 @@ Object.assign(jest.requireMock<object>('react-native-reanimated'), {
     done?.(true);
     return to;
   },
+  withTiming: (to: number) => to,
+  withDelay: (_: number, then: unknown) => then,
+  withSequence: (first: unknown) => first,
   FadeIn: still,
   SlideInDown: still,
 });

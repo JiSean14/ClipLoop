@@ -5,7 +5,7 @@ import { Still } from '@/components/still';
 import { ThemedText } from '@/components/themed-text';
 import { OnVideo, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import type { Clip } from '@/data/library';
-import { exactTime, shortClock, videoLength } from '@/format';
+import { clock, exactTime, videoLength } from '@/format';
 import { useHour24 } from '@/hooks/use-hour24';
 import { useTheme } from '@/hooks/use-theme';
 import type { Tile } from './rows';
@@ -16,11 +16,17 @@ type Props = {
   selected: ReadonlySet<string> | null;
   onToggle: (id: string) => void;
   onOpen: (clip: Clip) => void;
+  /** Other than the usual mosaic. */
+  look?: { height: number; gap: number; columns: number | null; words: boolean };
 };
 
-export function ClipRow({ row, selected, onToggle, onOpen }: Props) {
+const USUAL = { height: 112, gap: Spacing.two, columns: null, words: true };
+
+export function ClipRow({ row, selected, onToggle, onOpen, look = USUAL }: Props) {
+  const { height, gap, columns, words } = look;
+  const empty = columns === null ? 0 : columns - row.length;
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, { gap, marginBottom: gap }]}>
       {row.map(({ item, wide }) => (
         <ClipTile
           key={item.id}
@@ -29,8 +35,12 @@ export function ClipRow({ row, selected, onToggle, onOpen }: Props) {
           selected={selected?.has(item.id) ?? null}
           onToggle={() => onToggle(item.id)}
           onOpen={() => onOpen(item)}
+          height={height}
+          words={words}
         />
       ))}
+      {/* Keeps the columns straight in the last row. */}
+      {empty > 0 && <View style={{ flex: empty, marginLeft: (empty - 1) * gap }} />}
     </View>
   );
 }
@@ -41,48 +51,50 @@ type TileProps = {
   selected: boolean | null;
   onToggle: () => void;
   onOpen: () => void;
+  height: number;
+  words: boolean;
 };
 
-function ClipTile({ clip, wide, selected, onToggle, onOpen }: TileProps) {
+function ClipTile({ clip, wide, selected, onToggle, onOpen, height, words }: TileProps) {
   const theme = useTheme();
   const hour24 = useHour24();
   const time = exactTime(clip.startedAt, hour24);
   const sideways = clip.turns % 2 === 0 ? clip.width > clip.height : clip.height > clip.width;
-  const notes = [clip.cutShort ? videoLength(clip.lengthMs) : null, clip.savedAt !== null ? 'Saved' : null]
-    .filter(Boolean)
-    .join(', ');
+  const saved = clip.savedAt !== null;
   return (
-    <View style={[styles.tile, { flex: wide ? 2 : 1, backgroundColor: theme.backgroundSelected }]}>
+    <View style={[styles.tile, { flex: wide ? 2 : 1, height, backgroundColor: theme.backgroundSelected }, !words && styles.small]}>
       <Still clip={clip} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Clip from ${time}${notes ? `, ${notes}` : ''}`}
+        accessibilityLabel={`Clip from ${time}, ${videoLength(clip.lengthMs)}${saved ? ', Saved' : ''}`}
         onPress={onOpen}
         style={StyleSheet.absoluteFill}
       />
-      <View style={styles.words} pointerEvents="none" importantForAccessibility="no-hide-descendants">
-        <View style={styles.chip}>
-          <ThemedText type="small" maxFontSizeMultiplier={1.5} style={styles.onVideo}>
-            {shortClock(clip.startedAt, hour24)}
-          </ThemedText>
-          {sideways && <RectangleHorizontal size={14} color={OnVideo.text} />}
-        </View>
-        {notes !== '' && (
+      {words && (
+        <View style={styles.words} pointerEvents="none" importantForAccessibility="no-hide-descendants">
           <View style={styles.chip}>
             <ThemedText type="small" maxFontSizeMultiplier={1.5} style={styles.onVideo}>
-              {notes}
+              {clock(Math.round(clip.lengthMs / 1000) * 1000)}
             </ThemedText>
+            {sideways && <RectangleHorizontal size={14} color={OnVideo.text} />}
           </View>
-        )}
-      </View>
-      {selected && <View pointerEvents="none" style={[styles.ring, { borderColor: theme.accent }]} />}
+          {saved && (
+            <View style={styles.chip}>
+              <ThemedText type="small" maxFontSizeMultiplier={1.5} style={styles.onVideo}>
+                Saved
+              </ThemedText>
+            </View>
+          )}
+        </View>
+      )}
+      {selected && <View pointerEvents="none" style={[styles.ring, !words && styles.small, { borderColor: theme.accent }]} />}
       {selected !== null && (
         <Pressable
           accessibilityRole="checkbox"
           accessibilityLabel={`Select the clip from ${time}`}
           accessibilityState={{ checked: selected }}
           onPress={onToggle}
-          style={styles.check}>
+          style={[styles.check, !words && styles.checkAll]}>
           <View
             style={[
               styles.circle,
@@ -97,8 +109,8 @@ function ClipTile({ clip, wide, selected, onToggle, onOpen }: TileProps) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: Spacing.two, marginBottom: Spacing.two },
-  tile: { height: 112, minWidth: 72, borderRadius: Radius.card, overflow: 'hidden' },
+  row: { flexDirection: 'row' },
+  tile: { minWidth: 0, borderRadius: Radius.card, overflow: 'hidden' },
   words: { position: 'absolute', left: 6, right: 6, bottom: 6, gap: Spacing.half, alignItems: 'flex-start' },
   chip: {
     flexDirection: 'row',
@@ -119,6 +131,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // A small tile is about as large as a finger, so all of it ticks the clip.
+  checkAll: { width: '100%', height: '100%', alignItems: 'flex-end', justifyContent: 'flex-start', padding: Spacing.one },
+  small: { borderRadius: Radius.small },
   circle: {
     width: 26,
     height: 26,

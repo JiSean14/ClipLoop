@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { FileText, LifeBuoy, LogOut, RotateCcw, Shield, Trash2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { LookCard } from '@/account/look-card';
 import { notConnected } from '@/account/not-connected';
@@ -16,6 +16,7 @@ import { VersionCard } from '@/components/version-card';
 import { Spacing } from '@/constants/theme';
 
 export default function Account() {
+  const { fontScale } = useWindowDimensions();
   const router = useRouter();
   const { account, state } = useAccount();
   const [deleting, setDeleting] = useState(false);
@@ -63,6 +64,8 @@ export default function Account() {
       ],
     );
 
+  const button = [styles.button, { flexBasis: 130 * fontScale }];
+
   return (
     <Screen title="Account">
       <ScrollView contentContainerStyle={styles.content}>
@@ -70,8 +73,8 @@ export default function Account() {
           <ThemedText type="subtitle">{title}</ThemedText>
           <ThemedText themeColor="textSecondary">{detail}</ThemedText>
           <View style={styles.buttons}>
-            {!person && <Button small label="Sign in" onPress={() => router.push('/sign-in')} style={styles.button} />}
-            <Button small look="second" label="Get minutes" onPress={() => router.push('/minutes')} style={styles.button} />
+            {!person && <Button small label="Sign in" onPress={() => router.push('/sign-in')} style={button} />}
+            <Button small look="second" label="Get minutes" onPress={() => router.push('/minutes')} style={button} />
           </View>
         </Card>
         {state?.wasSignedOut && (
@@ -111,5 +114,5 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.three, gap: Spacing.three },
   // Side by side, or below each other when large text needs the room.
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, paddingTop: Spacing.two },
-  button: { flexGrow: 1, flexBasis: 130 },
+  button: { flexGrow: 1 },
 });

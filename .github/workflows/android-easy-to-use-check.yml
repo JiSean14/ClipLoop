@@ -1,0 +1,45 @@
+# Goes through the screens of this commit on a virtual phone with the largest text, and lists what a screen reader
+# reaches. Runs when its own files change, so change one of them to run it again.
+name: Android easy to use check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/android-easy-to-use-check.yml', '.github/scripts/easy-to-use-check.py']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pinch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      APP_VARIANT: full
+      OFFLINE: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Get the newest build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=clipterval-full&per_page=1" --jq '.artifacts[0].id')
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > full.zip && unzip -q full.zip && rm full.zip
+      - run: npm ci
+        working-directory: mobile
+      - run: .github/scripts/swap-bundle.sh app-release.apk
+      - name: Open it on a virtual phone
+        run: .github/scripts/open-on-android.sh app-release.apk com.clipterval.preview 'One clip every'
+      - name: Go through every screen
+        run: pip install --quiet --break-system-packages pillow && .github/scripts/easy-to-use-check.py pictures

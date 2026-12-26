@@ -12,7 +12,7 @@ import type { Turn } from '@/modules/video-tools';
 import { LockCover } from '@/recording/lock-cover';
 import type { SessionRunner, Snapshot } from '@/recording/runner';
 import { trayIsOnPicture, type Places } from './layout';
-import { Controls, Countdown, Marks, wordsFor } from './recording-view';
+import { Controls, Countdown, Marks, spokenFor } from './recording-view';
 
 const DIM_BRIGHTNESS = 0.02;
 
@@ -103,10 +103,10 @@ export function ActiveSession({ runner, turn, zoom, places, onScreen, onFinished
   }, [dimmed]);
 
   const onPicture = trayIsOnPicture(places);
-  const { status } = wordsFor(snapshot);
+  const spoken = spokenFor(snapshot);
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(status);
-  }, [status]);
+    AccessibilityInfo.announceForAccessibility(spoken);
+  }, [spoken]);
   const soon = phase.kind === 'waiting' && phase.startsAt - now <= 10_000;
   useEffect(() => {
     if (soon) AccessibilityInfo.announceForAccessibility('Next clip in 10 seconds');

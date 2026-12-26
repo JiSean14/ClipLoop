@@ -60,10 +60,10 @@ export function SetupView(props: Props) {
           </View>
           {access === 'allowed' && <Zoom {...props} />}
           <View accessible style={styles.summary}>
-            <ThemedText type="strong" maxFontSizeMultiplier={1.6} style={styles.onVideo}>
+            <ThemedText type="strong" maxFontSizeMultiplier={1.6} style={[styles.onVideo, styles.right]}>
               {words.clips}
             </ThemedText>
-            <ThemedText type="small" maxFontSizeMultiplier={1.6} style={styles.onVideo}>
+            <ThemedText type="small" maxFontSizeMultiplier={1.6} style={[styles.onVideo, styles.right]}>
               {words.video}
             </ThemedText>
           </View>
@@ -150,6 +150,7 @@ const styles = StyleSheet.create({
   bar: { ...OUTLINE.shape, backgroundColor: OnVideo.mark },
   onVideo: { ...OUTLINE.words, color: OnVideo.text, textAlign: 'center' },
   left: { ...OUTLINE.words, color: OnVideo.text },
+  right: { textAlign: 'right' },
   value: { fontSize: 20, lineHeight: 26 },
   // It must be read, so it alone has a box.
   notice: {

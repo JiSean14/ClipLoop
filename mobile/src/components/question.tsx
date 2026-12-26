@@ -7,12 +7,14 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Upright } from '@/components/upright';
 import { Radius, SCRIM, Spacing } from '@/constants/theme';
+import { useReadFirst } from '@/hooks/use-read-first';
 import type { Turn } from '@/modules/video-tools';
 
 type Props = { title: string; text?: string; turn?: Turn; children: ReactNode };
 
 /** The camera screen's own question, because the phone's alerts do not turn with a locked screen. */
 export function Question({ title, text, turn = 0, children }: Props) {
+  const heading = useReadFirst();
   return (
     <View style={styles.cover} accessibilityViewIsModal onStartShouldSetResponder={() => true}>
       <StatusBar style="light" />
@@ -20,9 +22,9 @@ export function Question({ title, text, turn = 0, children }: Props) {
       <Upright turn={turn} style={styles.middle}>
         <ThemedView style={styles.card}>
           <ScrollView contentContainerStyle={styles.content}>
-            <ThemedText type="subtitle" accessibilityRole="header">
-              {title}
-            </ThemedText>
+            <View ref={heading} accessible accessibilityRole="header">
+              <ThemedText type="subtitle">{title}</ThemedText>
+            </View>
             {text !== undefined && <ThemedText themeColor="textSecondary">{text}</ThemedText>}
             {children}
           </ScrollView>

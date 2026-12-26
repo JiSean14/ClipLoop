@@ -66,6 +66,15 @@ export function wordsFor({ session, now, savedClips, missed, cameraFree }: Snaps
   }
 }
 
+/** What a screen reader says when it changes: also that the session paused and why, and a clip that is missing. */
+export function spokenFor(snapshot: Snapshot): string {
+  const { status, line } = wordsFor(snapshot);
+  const { phase } = snapshot.session;
+  if (phase.kind === 'paused') return `${line.startsWith('Paused') ? line : `Paused. ${line}`} ${status}`.replace('  ', ' ');
+  const trouble = phase.kind === 'waiting' && line.includes('\n') ? line.split('\n')[0] : '';
+  return trouble === '' ? status : `${trouble} ${status}`;
+}
+
 /** A pill with words, and a dot while recording, so it is never shown by color alone. */
 export function StatusPill({ snapshot }: { snapshot: Snapshot }) {
   const recording = snapshot.session.phase.kind === 'recording';

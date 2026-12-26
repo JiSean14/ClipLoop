@@ -12,6 +12,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Upright } from '@/components/upright';
 import { Radius, SCRIM, Spacing } from '@/constants/theme';
 import { shortTime } from '@/format';
+import { useReadFirst } from '@/hooks/use-read-first';
 import { useTheme } from '@/hooks/use-theme';
 import type { Turn } from '@/modules/video-tools';
 import type { Quality } from '@/recording/quality';
@@ -42,6 +43,8 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
     return () => subscription.remove();
   }, [onClose]);
 
+  const heading = useReadFirst();
+
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
       <StatusBar style="light" />
@@ -55,9 +58,9 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
             <Animated.View entering={SlideInDown.duration(220)} style={styles.limit}>
               <ThemedView style={styles.panel}>
                 <View style={[styles.row, styles.title]}>
-                  <ThemedText type="strong" accessibilityRole="header">
-                    Session settings
-                  </ThemedText>
+                  <View ref={heading} accessible accessibilityRole="header" style={styles.label}>
+                    <ThemedText type="strong">Session settings</ThemedText>
+                  </View>
                   <IconButton label="Close settings" icon={X} onPress={onClose} />
                 </View>
                 <ScrollView contentContainerStyle={styles.content}>
@@ -92,7 +95,7 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
                     onChange={(id) => onChange({ quality: id })}
                   />
                   <View accessible accessibilityLiveRegion="polite">
-                    <View style={styles.row}>
+                    <View style={[styles.row, styles.wraps]}>
                       <ThemedText type="strong">{words.clips}</ThemedText>
                       <ThemedText themeColor="textSecondary">{words.video}</ThemedText>
                     </View>
@@ -124,7 +127,9 @@ function Setting<T>(props: SettingProps<T>) {
   return (
     <View>
       <View style={styles.row} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <ThemedText themeColor="textSecondary">{props.label}</ThemedText>
+        <ThemedText themeColor="textSecondary" style={styles.label}>
+          {props.label}
+        </ThemedText>
         <ThemedText type="strong" style={styles.value}>
           {props.words(props.value)}
         </ThemedText>
@@ -148,6 +153,9 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.half,
   },
+  wraps: { flexWrap: 'wrap' },
+  // Large text breaks the label, not "15 sec".
+  label: { flexShrink: 1 },
   title: { paddingLeft: Spacing.four, paddingRight: Spacing.three },
-  value: { fontSize: 20, lineHeight: 28 },
+  value: { flexShrink: 0, fontSize: 20, lineHeight: 28 },
 });

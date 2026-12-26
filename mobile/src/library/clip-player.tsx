@@ -87,7 +87,7 @@ export function ClipPlayer({ clip, place, previous, next, onDeleted }: Props) {
         <View style={styles.top}>
           <Round label="Close" icon={X} onPress={() => router.back()} />
           <View accessible style={styles.words}>
-            <ThemedText type="strong" style={styles.onVideo}>
+            <ThemedText type="strong" style={[styles.onVideo, styles.centered]}>
               {longDate(clip.startedAt)}
             </ThemedText>
             <ThemedText type="small" style={styles.onVideo}>
@@ -145,6 +145,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.three },
   words: { flex: 1, alignItems: 'center' },
   onVideo: { color: OnVideo.text },
+  centered: { textAlign: 'center' },
   broken: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   bottom: { flexDirection: 'row', justifyContent: 'space-between', padding: Spacing.three },
 });

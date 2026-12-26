@@ -1,6 +1,6 @@
 import type { Clip } from '@/data/library';
 import { CLIP_SIZES, linesOf } from './clip-lines';
-import { headSeen, hold, momentOf, placesInRow, planZoom, restAt, seen, shiftFor, type Plan, type View } from './zoom';
+import { headSeen, hold, momentOf, placesInRow, planZoom, reach, restAt, seen, shiftFor, type Plan, type View } from './zoom';
 
 const now = new Date(2026, 11, 26, 10).getTime();
 const clips = Array.from({ length: 60 }, (_, n) => ({ id: `c${n}`, startedAt: now - Math.floor(n / 13) * 86_400_000 }) as Clip);
@@ -120,4 +120,27 @@ test('at a size only that one shows, and what lies above the clips leaves where 
 test('a point stays where it should while its box grows around the middle', () => {
   const [middle, point, to, scale] = [168, 40, 55, 1.4];
   expect(middle + scale * (point - middle) + shiftFor(middle, point, to, scale)).toBeCloseTo(to);
+});
+
+test('it goes only a little ahead of a size that is not ready, and catches up without a leap', () => {
+  const plan = planOf(1);
+  const [next, last] = [logOf(plan, 2), logOf(plan, 3)];
+  const fingers = last * 0.9;
+  const at = (ready: number[]) => reach(plan, fingers, held(ready));
+  expect(at([1, 1, 1, 1])).toBeCloseTo(fingers);
+  // A size not ready must not leave the screen half empty.
+  expect(Math.abs(at([0, 1, 0, 1]))).toBeLessThan(Math.abs(next) * 0.25);
+  expect(momentOf(plan, at([0, 1, 1, 0])).part).toBeLessThan(0.25);
+  let before = at([0, 1, 0, 0]);
+  for (let part = 0.01; part <= 2; part += 0.01) {
+    const now = at([0, 1, Math.min(1, part), Math.max(0, part - 1)]);
+    expect(Math.abs(now)).toBeGreaterThanOrEqual(Math.abs(before) - 1e-9);
+    expect(Math.abs(now - before)).toBeLessThan(Math.abs(last) * 0.05);
+    before = now;
+  }
+  // Beyond the last one, as far as `hold` gave.
+  expect(reach(plan, last * 1.1, held([1, 1, 1, 1]))).toBeCloseTo(last * 1.1);
+  expect(reach(plan, 0, held([0, 0, 0, 0]))).toBe(0);
+  // Growing clips leave no room, so nothing holds them.
+  expect(reach(plan, logOf(plan, 0), held([0, 1, 0, 0]))).toBe(logOf(plan, 0));
 });

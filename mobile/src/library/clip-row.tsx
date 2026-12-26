@@ -14,8 +14,9 @@ type Props = {
   row: Tile<Clip>[];
   /** Null hides the checkboxes. */
   selected: ReadonlySet<string> | null;
-  onToggle: (id: string) => void;
-  onOpen: (clip: Clip) => void;
+  /** Without these it is only to be looked at, which is quicker to draw. */
+  onToggle?: (id: string) => void;
+  onOpen?: (clip: Clip) => void;
   /** Other than the usual mosaic. */
   look?: { height: number; gap: number; columns: number | null; words: boolean };
   /** Told when a clip's picture shows, and when it leaves. */
@@ -35,8 +36,8 @@ export function ClipRow({ row, selected, onToggle, onOpen, look = USUAL, onShown
           clip={item}
           wide={wide}
           selected={selected?.has(item.id) ?? null}
-          onToggle={() => onToggle(item.id)}
-          onOpen={() => onOpen(item)}
+          onToggle={onToggle && (() => onToggle(item.id))}
+          onOpen={onOpen && (() => onOpen(item))}
           height={height}
           words={words}
           onShown={onShown}
@@ -52,8 +53,8 @@ type TileProps = {
   clip: Clip;
   wide: boolean;
   selected: boolean | null;
-  onToggle: () => void;
-  onOpen: () => void;
+  onToggle?: () => void;
+  onOpen?: () => void;
   height: number;
   words: boolean;
   onShown: Props['onShown'];
@@ -61,19 +62,12 @@ type TileProps = {
 
 function ClipTile({ clip, wide, selected, onToggle, onOpen, height, words, onShown }: TileProps) {
   const theme = useTheme();
-  const hour24 = useHour24();
-  const time = exactTime(clip.startedAt, hour24);
   const sideways = clip.turns % 2 === 0 ? clip.width > clip.height : clip.height > clip.width;
   const saved = clip.savedAt !== null;
   return (
     <View style={[styles.tile, { flex: wide ? 2 : 1, height, backgroundColor: theme.backgroundSelected }, !words && styles.small]}>
       <SharedStill clip={clip} fine={words} onShown={onShown} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Clip from ${time}, ${videoLength(clip.lengthMs)}${saved ? ', Saved' : ''}`}
-        onPress={onOpen}
-        style={StyleSheet.absoluteFill}
-      />
+      {onOpen && <OpenClip clip={clip} onOpen={onOpen} />}
       {words && (
         <View style={styles.words} pointerEvents="none" importantForAccessibility="no-hide-descendants">
           <View style={styles.chip}>
@@ -93,12 +87,7 @@ function ClipTile({ clip, wide, selected, onToggle, onOpen, height, words, onSho
       )}
       {selected && <View pointerEvents="none" style={[styles.ring, !words && styles.small, { borderColor: theme.accent }]} />}
       {selected !== null && (
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityLabel={`Select the clip from ${time}`}
-          accessibilityState={{ checked: selected }}
-          onPress={onToggle}
-          style={[styles.check, !words && styles.checkAll]}>
+        <View style={[styles.check, !words && styles.checkAll]}>
           <View
             style={[
               styles.circle,
@@ -106,9 +95,35 @@ function ClipTile({ clip, wide, selected, onToggle, onOpen, height, words, onSho
             ]}>
             {selected && <Check size={16} strokeWidth={3} color={theme.onAccent} />}
           </View>
-        </Pressable>
+          {onToggle && <TickClip clip={clip} selected={selected} onToggle={onToggle} />}
+        </View>
       )}
     </View>
+  );
+}
+
+function OpenClip({ clip, onOpen }: { clip: Clip; onOpen: () => void }) {
+  const time = exactTime(clip.startedAt, useHour24());
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Clip from ${time}, ${videoLength(clip.lengthMs)}${clip.savedAt === null ? '' : ', Saved'}`}
+      onPress={onOpen}
+      style={StyleSheet.absoluteFill}
+    />
+  );
+}
+
+function TickClip({ clip, selected, onToggle }: { clip: Clip; selected: boolean; onToggle: () => void }) {
+  const time = exactTime(clip.startedAt, useHour24());
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={`Select the clip from ${time}`}
+      accessibilityState={{ checked: selected }}
+      onPress={onToggle}
+      style={StyleSheet.absoluteFill}
+    />
   );
 }
 

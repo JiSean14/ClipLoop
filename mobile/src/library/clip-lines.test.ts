@@ -58,3 +58,8 @@ test('the day is read from the names phones and chat apps use, and nothing else'
     expect(dateInName(name, now)).toBeNull();
   }
 });
+
+test('a row of one size is never taken for a row of another, whose pictures were there already', () => {
+  const keys = CLIP_SIZES.flatMap((_, size) => lines(size).map(({ key }) => key));
+  expect(new Set(keys).size).toBe(keys.length);
+});

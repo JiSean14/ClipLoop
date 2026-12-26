@@ -11,8 +11,9 @@ type LineProps = {
   line: Line;
   size: ClipSize;
   selected: ReadonlySet<string> | null;
-  onToggle: (id: string) => void;
-  onOpen: (clip: Clip) => void;
+  /** Without these it is only to be looked at. */
+  onToggle?: (id: string) => void;
+  onOpen?: (clip: Clip) => void;
   onShown: (id: string, shown: boolean) => void;
 };
 
@@ -33,22 +34,25 @@ function LineWords({ line, size, ...rest }: LineProps) {
 }
 
 export type Zooming = {
-  pinched: SharedValue<number>;
+  /** As a logarithm. */
+  pinched: Readonly<SharedValue<number>>;
   plan: SharedValue<Plan | null>;
   /** For each size, from 0 to 1: whether its pictures are there. */
   ready: readonly SharedValue<number>[];
+  /** Above zero once the list has the new size in its place, under what still lies over it. */
+  taken: SharedValue<number>;
 };
 
 const HERE = [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }];
 
 /** A date or a row of clips in the list. While pinching, all of them grow and shrink around the clip under the fingers. */
-export function ClipLine({ pinched, plan, ready, width, ...props }: LineProps & Zooming & { width: number }) {
+export function ClipLine({ pinched, plan, ready, taken, width, ...props }: LineProps & Zooming & { width: number }) {
   const { top, height } = props.line;
   const place = useAnimatedStyle(() => {
     const now = plan.get();
     const pinch = pinched.get();
     const from = now?.stops[now.at]?.to;
-    if (!now || !from || pinch === 0) return { opacity: 1, transform: HERE };
+    if (!now || !from || pinch === 0 || taken.get() > 0) return { opacity: 1, transform: HERE };
     const moment = momentOf(now, pinch);
     const scale = Math.exp(pinch);
     return {
@@ -67,7 +71,7 @@ export function ClipLine({ pinched, plan, ready, width, ...props }: LineProps & 
   );
 }
 
-type LayerProps = Zooming & {
+type LayerProps = Omit<Zooming, 'taken'> & {
   /** Which of the sizes. */
   which: number;
   lines: readonly Line[];
@@ -103,13 +107,11 @@ export function OtherSize({ which, lines, size, selected, onShown, window, first
     <Animated.View style={[{ position: 'absolute', left: 0, top: -clipTop, width, height }, place]}>
       {lines.map((line) => (
         <View key={line.key} style={{ position: 'absolute', left: 0, right: 0, top: firstLine + line.top, height: line.height }}>
-          <LineWords line={line} size={size} selected={selected} onToggle={nothing} onOpen={nothing} onShown={onShown} />
+          <LineWords line={line} size={size} selected={selected} onShown={onShown} />
         </View>
       ))}
     </Animated.View>
   );
 }
-
-const nothing = () => {};
 
 const styles = StyleSheet.create({ date: { flex: 1, justifyContent: 'center' } });

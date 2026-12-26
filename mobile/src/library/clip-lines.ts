@@ -12,6 +12,7 @@ export const CLIP_SIZES = [
 export type ClipSize = (typeof CLIP_SIZES)[number];
 export const USUAL_SIZE = 1;
 
+/** `key` is another one in each size, so a row says anew when its pictures are there. */
 export type Line = { key: string; top: number; height: number; date: string } & (
   | { row: null }
   | { row: Tile<Clip>[]; tileHeight: number }
@@ -44,9 +45,9 @@ export function linesOf(clips: readonly Clip[], { size, width, fontScale, now }:
     top += height;
   };
   for (const { date, clips: ofDate } of groups) {
-    add({ key: `date ${date}`, date, row: null }, DATE_HEIGHT * Math.min(1.5, Math.max(1, fontScale)));
+    add({ key: `${size.id} ${date}`, date, row: null }, DATE_HEIGHT * Math.min(1.5, Math.max(1, fontScale)));
     const rows = size.columns === null ? rowsOf(ofDate, fontScale > 1.5) : evenRows(ofDate, size.columns);
-    for (const row of rows) add({ key: row[0].item.id, date, row, tileHeight }, tileHeight + size.gap);
+    for (const row of rows) add({ key: `${size.id} ${row[0].item.id}`, date, row, tileHeight }, tileHeight + size.gap);
   }
   return lines;
 }

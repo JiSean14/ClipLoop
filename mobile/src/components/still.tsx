@@ -19,7 +19,7 @@ const known = new Map<string, string>();
 function usePicture({ id, fileName, turns }: Props['clip']) {
   const key = `${id}-${turns}`;
   const [atOnce] = useState(() => known.get(key));
-  const [found, setFound] = useState(atOnce === undefined ? undefined : { key, uri: atOnce });
+  const [found, setFound] = useState<{ key: string; uri: string | null } | undefined>(atOnce === undefined ? undefined : { key, uri: atOnce });
   useEffect(() => {
     let current = true;
     stillOf({ id, fileName, turns }).then(
@@ -27,13 +27,16 @@ function usePicture({ id, fileName, turns }: Props['clip']) {
         known.set(key, uri);
         if (current) setFound((before) => (before?.key === key && before.uri === uri ? before : { key, uri }));
       },
-      () => {}, // A plain tile. Opening the clip says what is wrong.
+      () => {
+        if (current) setFound({ key, uri: null }); // A plain tile. Opening the clip says what is wrong.
+      },
     );
     return () => {
       current = false;
     };
   }, [id, fileName, turns, key]);
-  return { uri: found?.key === key ? found.uri : null, transition: atOnce === undefined ? 150 : 0 };
+  const isThis = found?.key === key;
+  return { uri: isThis ? found.uri : null, isMissing: isThis && found.uri === null, transition: atOnce === undefined ? 150 : 0 };
 }
 
 /** A clip's picture. Shows nothing until it is ready, so the tile behind it is the loading state. */
@@ -67,9 +70,12 @@ type SharedProps = {
  * copy of a clip that is on the screen shows without loading. Android loads each copy anew otherwise.
  */
 export function SharedStill({ clip, fine, onShown }: SharedProps) {
-  const { uri, transition } = usePicture(clip);
+  const { uri, isMissing, transition } = usePicture(clip);
   const { id } = clip;
   useEffect(() => () => onShown?.(id, false), [id, onShown]);
+  useEffect(() => {
+    if (isMissing) onShown?.(id, true); // Nothing more comes, so nothing has to wait for it.
+  }, [id, isMissing, onShown]);
   if (uri === null) return null;
   return (
     <>
@@ -80,6 +86,7 @@ export function SharedStill({ clip, fine, onShown }: SharedProps) {
         accessible={false}
         transition={transition}
         onDisplay={() => onShown?.(id, true)}
+        onError={() => onShown?.(id, true)}
         style={StyleSheet.absoluteFill}
       />
       {fine && (

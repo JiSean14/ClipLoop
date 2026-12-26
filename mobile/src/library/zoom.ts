@@ -162,6 +162,32 @@ export function hold({ at, stops }: Plan, pinched: number): number {
   return Math.abs(pinched) <= Math.abs(end) ? pinched : end + (pinched - end) * 0.15;
 }
 
+/** How far it goes, from 0 to 1, towards a size whose pictures are not there yet. */
+const AHEAD = 0.2;
+
+/**
+ * How far the clips may follow the fingers. Growing clips always fill the screen. A size that is not ready cannot fill
+ * the room around shrinking ones, so they wait for it, and catch up while its `ready` goes to one.
+ */
+export function reach({ at, stops }: Plan, pinched: number, ready: readonly { get(): number }[]): number {
+  'worklet';
+  if (pinched >= 0) return pinched;
+  const wanted = -pinched;
+  let most = 0;
+  let end = 0;
+  let open = 1;
+  for (let next = at + 1; stops[next]; next++) {
+    const log = Math.abs(stops[next]?.log ?? 0);
+    const there = ready[next].get();
+    most += (log - end) * open * (AHEAD + (1 - AHEAD) * there);
+    open *= there;
+    end = log;
+  }
+  // What `hold` gave beyond the last size.
+  most += Math.max(0, wanted - end) * open;
+  return -Math.min(wanted, most);
+}
+
 /** The size to go to when the fingers leave. `speed` is above zero while they move apart. */
 export function restAt(plan: Plan, pinched: number, speed: number): number {
   'worklet';

@@ -2,7 +2,15 @@
 
 Status: **this update of 26 December 2026 awaits the user's approval.** It writes down what the user has chosen in chat since the last approved version, of 25 December 2026, and details the app already has.
 
-From the [approved brief](../../01-shape/output/mvp-brief.md). The [prototype](mvp-prototype.html) ([online copy](https://clipterval-prototype.vercel.app)) and the [light](mvp-screens-light.png) and [dark](mvp-screens-dark.png) drawings are out of date and were not redone. Where they disagree with this file, this file wins.
+From the [approved brief](../../01-shape/output/mvp-brief.md). The pictures below are the app's own screens on 26 December 2026, with drawn clips in place of real ones. The [prototype](mvp-prototype.html) ([online copy](https://clipterval-prototype.vercel.app)) and [mvp-screens.html](mvp-screens.html) show the earlier look and are kept only for reference. Where anything disagrees with this file, this file wins.
+
+## How it looks
+
+In light mode, then in dark mode. The numbers match [Screens in detail](#screens-in-detail). "No limit" on Account and Get minutes is for test builds only.
+
+![The app's screens in light mode](mvp-screens-light.png)
+
+![The app's screens in dark mode](mvp-screens-dark.png)
 
 ## Screens
 

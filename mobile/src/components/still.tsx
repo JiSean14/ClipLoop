@@ -15,8 +15,8 @@ type Props = {
 /** Where the pictures are that were shown before, so another copy of one shows at once. */
 const known = new Map<string, string>();
 
-/** A clip's picture. Shows nothing until it is ready, so the tile behind it is the loading state. */
-export function Still({ clip: { id, fileName, turns }, resizes = false, style }: Props) {
+/** Where a clip's picture is, once it is ready. */
+function usePicture({ id, fileName, turns }: Props['clip']) {
   const key = `${id}-${turns}`;
   const [atOnce] = useState(() => known.get(key));
   const [found, setFound] = useState(atOnce === undefined ? undefined : { key, uri: atOnce });
@@ -33,16 +33,58 @@ export function Still({ clip: { id, fileName, turns }, resizes = false, style }:
       current = false;
     };
   }, [id, fileName, turns, key]);
+  return { uri: found?.key === key ? found.uri : null, transition: atOnce === undefined ? 150 : 0 };
+}
 
-  if (found?.key !== key) return null;
+/** A clip's picture. Shows nothing until it is ready, so the tile behind it is the loading state. */
+export function Still({ clip, resizes = false, style }: Props) {
+  const { uri, transition } = usePicture(clip);
+  if (uri === null) return null;
   return (
     <Image
-      source={found.uri}
+      source={uri}
       contentFit="cover"
       allowDownscaling={!resizes}
       accessible={false}
-      transition={atOnce ? 0 : 150}
+      transition={transition}
       style={[StyleSheet.absoluteFill, style]}
     />
+  );
+}
+
+/** In pixels. Enough for the smaller tiles, and little enough to keep hundreds. */
+const SMALL = 240;
+
+type SharedProps = {
+  clip: Props['clip'];
+  /** For a larger tile: a finer picture over the small one. */
+  fine: boolean;
+  onShown?: (id: string, shown: boolean) => void;
+};
+
+/**
+ * A clip's picture in a list. Every copy asks for the same small one and may take it from memory, so another
+ * copy of a clip that is on the screen shows without loading. Android loads each copy anew otherwise.
+ */
+export function SharedStill({ clip, fine, onShown }: SharedProps) {
+  const { uri, transition } = usePicture(clip);
+  const { id } = clip;
+  useEffect(() => () => onShown?.(id, false), [id, onShown]);
+  if (uri === null) return null;
+  return (
+    <>
+      <Image
+        source={{ uri, width: SMALL, height: SMALL }}
+        cachePolicy="memory"
+        contentFit="cover"
+        accessible={false}
+        transition={transition}
+        onDisplay={() => onShown?.(id, true)}
+        style={StyleSheet.absoluteFill}
+      />
+      {fine && (
+        <Image source={uri} cachePolicy="memory" contentFit="cover" accessible={false} style={StyleSheet.absoluteFill} />
+      )}
+    </>
   );
 }

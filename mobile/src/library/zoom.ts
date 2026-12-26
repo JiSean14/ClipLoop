@@ -3,8 +3,9 @@ import type { ClipSize, Line } from './clip-lines';
 /** The sums for pinching from one size of clips to the next, apart from the drawing. */
 
 export type Point = { x: number; y: number };
-export type Side = {
-  /** The logarithm of how much larger the next size is. Below zero it is smaller. */
+/** One of the sizes, as it will lie around the fingers. */
+export type Stop = {
+  /** The logarithm of how much larger its clips are than those of the size now. Below zero they are smaller. */
   log: number;
   /** Where the clip under the fingers comes to lie, in the list's window. */
   to: Point;
@@ -14,11 +15,12 @@ export type Side = {
   headLeaves: boolean;
 };
 export type Plan = {
-  /** The clip under the fingers now: in the list's window, and from the first line. */
-  from: Point;
+  /** The size now, as a place in `stops`. */
+  at: number;
+  /** From large to small. */
+  stops: (Stop | null)[];
+  /** How far below the first line the clip under the fingers lies now. */
   fromLine: number;
-  smaller: Side | null;
-  larger: Side | null;
 };
 
 export type View = { width: number; height: number; head: number; scroll: number; bottom: number };
@@ -73,20 +75,28 @@ function placeOf(lines: readonly Line[], size: ClipSize, width: number, { id, wi
 }
 
 type Sized = { lines: readonly Line[]; size: ClipSize };
-const tileHeight = ({ lines }: Sized) => lines.find(({ row }) => row)?.row && lines.find((line) => line.row !== null)?.tileHeight;
+const tileHeight = ({ lines }: Sized) => {
+  for (const line of lines) if (line.row) return line.tileHeight;
+  return undefined;
+};
 const lengthOf = (lines: readonly Line[]) => (lines.at(-1)?.top ?? 0) + (lines.at(-1)?.height ?? 0);
 
-export function planZoom(now: Sized, smaller: Sized | null, larger: Sized | null, focus: Point, view: View): Plan | null {
+/** At least so far apart, or a wide screen could put two sizes in the wrong order. */
+const APART = 0.25;
+
+/** Where every size will lie, with the clip under the fingers in the same place as far as that goes. */
+export function planZoom(sizes: readonly Sized[], at: number, focus: Point, view: View): Plan | null {
   const { width, height, head, scroll, bottom } = view;
+  const now = sizes[at];
   const clip = clipNear(now.lines, now.size, width, { x: focus.x, y: focus.y + scroll - head });
   const tile = tileHeight(now);
   if (!clip || !tile) return null;
   const from = { x: clip.at.x, y: clip.at.y + head - scroll };
 
-  const side = (next: Sized | null): Side | null => {
-    const nextTile = next && tileHeight(next);
-    const place = next && placeOf(next.lines, next.size, width, clip);
-    if (!next || !nextTile || !place) return null;
+  const stopOf = (next: Sized): Stop | null => {
+    const nextTile = tileHeight(next);
+    const place = placeOf(next.lines, next.size, width, clip);
+    if (!nextTile || !place) return null;
     const furthest = Math.max(head, head + lengthOf(next.lines) + bottom - height);
     const kept = Math.min(furthest, Math.max(head, head + place.y - from.y));
     // What lies above the clips stays where it is, unless the clip would then leave the screen.
@@ -99,27 +109,67 @@ export function planZoom(now: Sized, smaller: Sized | null, larger: Sized | null
       headLeaves: scroll < head && !stays,
     };
   };
-  return { from, fromLine: clip.at.y, smaller: side(smaller), larger: side(larger) };
+  const stops = sizes.map((size, index) => (index === at ? { log: 0, to: from, scroll, headLeaves: false } : stopOf(size)));
+  for (let index = at + 1; index < stops.length; index++) {
+    const [before, stop] = [stops[index - 1], stops[index]];
+    if (before && stop) stop.log = Math.min(stop.log, before.log - APART);
+  }
+  for (let index = at - 1; index >= 0; index--) {
+    const [before, stop] = [stops[index + 1], stops[index]];
+    if (before && stop) stop.log = Math.max(stop.log, before.log + APART);
+  }
+  return { at, stops, fromLine: clip.at.y };
 }
 
-export type Moment = { side: Side | null; part: number; scale: number };
+export type Moment = {
+  /** The last size that the pinch reached, and the one it is on the way to. */
+  near: number;
+  far: number | null;
+  /** How far it is on that way. */
+  part: number;
+  /** Where the clip under the fingers is now. */
+  point: Point;
+};
 
-/** How far the change is, for a pinch given as a logarithm. */
-export function momentOf(plan: Plan, pinched: number): Moment {
+/** Where a pinch is among the sizes. It is given as a logarithm. */
+export function momentOf({ at, stops }: Plan, pinched: number): Moment {
   'worklet';
-  const side = pinched < 0 ? plan.smaller : pinched > 0 ? plan.larger : null;
+  const step = pinched < 0 ? 1 : -1;
+  let near = at;
+  let next = stops[near + step];
+  while (next && Math.abs(pinched) >= Math.abs(next.log)) {
+    near += step;
+    next = stops[near + step];
+  }
+  const { log, to } = stops[near] ?? { log: 0, to: { x: 0, y: 0 } };
+  if (!next || pinched === 0) return { near, far: null, part: 0, point: to };
+  const part = (pinched - log) / (next.log - log);
   return {
-    side,
-    part: side ? Math.min(1, Math.max(0, pinched / side.log)) : 0,
-    scale: Math.exp(pinched),
+    near,
+    far: near + step,
+    part,
+    point: { x: to.x + part * (next.to.x - to.x), y: to.y + part * (next.to.y - to.y) },
   };
 }
 
-/** Beyond the next size, or where there is none, it gives only a little. */
-export function hold(plan: Plan, pinched: number): number {
+/** Beyond the last size it gives only a little. */
+export function hold({ at, stops }: Plan, pinched: number): number {
   'worklet';
-  const end = (pinched < 0 ? plan.smaller : plan.larger)?.log ?? 0;
+  const step = pinched < 0 ? 1 : -1;
+  let last = at;
+  while (stops[last + step]) last += step;
+  const end = stops[last]?.log ?? 0;
   return Math.abs(pinched) <= Math.abs(end) ? pinched : end + (pinched - end) * 0.15;
+}
+
+/** The size to go to when the fingers leave. `speed` is above zero while they move apart. */
+export function restAt(plan: Plan, pinched: number, speed: number): number {
+  'worklet';
+  const { near, far, part } = momentOf(plan, pinched);
+  if (far === null) return near;
+  // A quick pinch goes on the way it went, a slow one to the nearer size.
+  if (Math.abs(speed) > 0.6) return speed * pinched > 0 && part > 0.1 ? far : near;
+  return part > 0.4 ? far : near;
 }
 
 /** Moves a box so that `point` in it lands on `to` when the box is scaled around its middle. */
@@ -133,12 +183,26 @@ const smooth = (part: number) => {
   const at = Math.min(1, Math.max(0, part));
   return at * at * (3 - 2 * at);
 };
-/** The next size comes in early, and this one leaves once it is there, so it never looks empty. */
-export const nextSeen = (part: number) => {
+
+/**
+ * How much of a size shows. The further one lies over the nearer one, comes in early, and the nearer one leaves
+ * only once it is there, so it never looks empty. `ready` is zero until the pictures of a size are there.
+ */
+export function seen(plan: Plan, { near, far, part }: Moment, size: number, ready: readonly number[]): number {
   'worklet';
-  return smooth((part - 0.15) / 0.3);
-};
-export const thisSeen = (part: number) => {
+  const { at } = plan;
+  const own = size === at ? 1 : ready[size];
+  if (size === far) return own * smooth((part - 0.1) / 0.4);
+  if (size === near) return far === null ? own : own * (1 - smooth((part - 0.5) / 0.3) * ready[far]);
+  // The pinch went past it already, but the size after it is not ready.
+  const passed = near > at ? size >= at && size < near : size <= at && size > near;
+  return passed ? own * (1 - ready[size + (near > at ? 1 : -1)]) : 0;
+}
+
+/** How much shows of what lies above the clips. */
+export function headSeen({ stops }: Plan, { near, far, part }: Moment): number {
   'worklet';
-  return 1 - smooth((part - 0.4) / 0.25);
-};
+  const from = stops[near]?.headLeaves ? 0 : 1;
+  const to = far === null ? from : stops[far]?.headLeaves ? 0 : 1;
+  return from + part * (to - from);
+}

@@ -1,7 +1,7 @@
 import { Check, RectangleHorizontal } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Still } from '@/components/still';
+import { SharedStill } from '@/components/still';
 import { ThemedText } from '@/components/themed-text';
 import { OnVideo, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import type { Clip } from '@/data/library';
@@ -18,11 +18,13 @@ type Props = {
   onOpen: (clip: Clip) => void;
   /** Other than the usual mosaic. */
   look?: { height: number; gap: number; columns: number | null; words: boolean };
+  /** Told when a clip's picture shows, and when it leaves. */
+  onShown?: (id: string, shown: boolean) => void;
 };
 
 const USUAL = { height: 112, gap: Spacing.two, columns: null, words: true };
 
-export function ClipRow({ row, selected, onToggle, onOpen, look = USUAL }: Props) {
+export function ClipRow({ row, selected, onToggle, onOpen, look = USUAL, onShown }: Props) {
   const { height, gap, columns, words } = look;
   const empty = columns === null ? 0 : columns - row.length;
   return (
@@ -37,6 +39,7 @@ export function ClipRow({ row, selected, onToggle, onOpen, look = USUAL }: Props
           onOpen={() => onOpen(item)}
           height={height}
           words={words}
+          onShown={onShown}
         />
       ))}
       {/* Keeps the columns straight in the last row. */}
@@ -53,9 +56,10 @@ type TileProps = {
   onOpen: () => void;
   height: number;
   words: boolean;
+  onShown: Props['onShown'];
 };
 
-function ClipTile({ clip, wide, selected, onToggle, onOpen, height, words }: TileProps) {
+function ClipTile({ clip, wide, selected, onToggle, onOpen, height, words, onShown }: TileProps) {
   const theme = useTheme();
   const hour24 = useHour24();
   const time = exactTime(clip.startedAt, hour24);
@@ -63,7 +67,7 @@ function ClipTile({ clip, wide, selected, onToggle, onOpen, height, words }: Til
   const saved = clip.savedAt !== null;
   return (
     <View style={[styles.tile, { flex: wide ? 2 : 1, height, backgroundColor: theme.backgroundSelected }, !words && styles.small]}>
-      <Still clip={clip} />
+      <SharedStill clip={clip} fine={words} onShown={onShown} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Clip from ${time}, ${videoLength(clip.lengthMs)}${saved ? ', Saved' : ''}`}

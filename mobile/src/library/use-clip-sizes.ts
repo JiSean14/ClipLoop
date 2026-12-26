@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FlatList } from 'react-native';
-import { useNativeGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
+import { GestureStateManager, useNativeGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import {
   Easing,
   useAnimatedStyle,
@@ -15,13 +15,14 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { savedClipSize, saveClipSize } from '@/data/clip-size';
 import type { Clip } from '@/data/library';
 import { CLIP_SIZES, lineAt, linesOf, type Line } from './clip-lines';
-import { hold, momentOf, planZoom, type Plan, type Point } from './zoom';
+import { PicturesShown } from './pictures-shown';
+import { headSeen, hold, momentOf, planZoom, restAt, type Plan, type Point } from './zoom';
 
 /** How far down the date reaches that shows while scrolling. */
 const PILL = 44;
-/** The next size stays over the list for so long, while the list draws the same below it. */
-const SETTLE = 220;
 const GLIDE = { duration: 220, easing: Easing.out(Easing.cubic) };
+/** The longest to wait for the pictures of another size, as one can be missing. */
+const PICTURES = 700;
 
 type Options = {
   clips: readonly Clip[];
@@ -32,10 +33,17 @@ type Options = {
   /** The room below the last clip, and beside them. */
   room: { bottom: number; side: number };
 };
+type Zoom = {
+  plan: Plan;
+  /** How far down the clips begin in the window. */
+  clipTop: number;
+  /** The sizes next to this one are drawn first, and the others right after. */
+  all: boolean;
+};
 
 /**
- * Pinching changes how many clips fit. The clips follow the fingers, the next size comes in over them with the
- * same clip in the same place, and letting go glides to the nearer of the two.
+ * Pinching changes how many clips fit. The clips follow the fingers through all sizes in one go. The sizes blend
+ * into each other with the same clip in the same place, and letting go glides to the nearest one.
  */
 export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room }: Options) {
   const list = useRef<FlatList<Line>>(null);
@@ -44,17 +52,18 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   const [height, setHeight] = useState(0);
   const [date, setDate] = useState('');
   const [now] = useState(() => Date.now());
-  const sized = (which: number) => {
-    const size = CLIP_SIZES[which];
-    return size ? { size, lines: linesOf(clips, { size, width, fontScale, now }) } : null;
-  };
+  const linesAt = (which: number) => linesOf(clips, { size: CLIP_SIZES[which], width, fontScale, now });
   const size = CLIP_SIZES[at];
-  const lines = linesOf(clips, { size, width, fontScale, now });
+  const lines = linesAt(at);
 
   /** What is drawn over the list during a pinch. */
-  const [zoom, setZoom] = useState<{ plan: Plan; at: number; clipTop: number } | null>(null);
+  const [zoom, setZoom] = useState<Zoom | null>(null);
+  const [shown] = useState(() => ({ list: new PicturesShown(), sizes: CLIP_SIZES.map(() => new PicturesShown()) }));
   const phase = useRef<'still' | 'pinching' | 'gliding' | 'settling'>('still');
-  const settling = useRef<{ scroll: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  /** Which sizes have their pictures, and what to do when the one it glided to has them. */
+  const arrived = useRef<{ sizes: Set<number>; then: { size: number; run: () => void } | null }>({ sizes: new Set(), then: null });
+  /** Where the list has to be scrolled to while it takes over. */
+  const settleAt = useRef<number | null>(null);
   /** Fingers that came down again before the last change was done. */
   const waiting = useRef<Point | null>(null);
   const plan = useSharedValue<Plan | null>(null);
@@ -64,31 +73,53 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   const first = useSharedValue(0);
   const speed = useSharedValue(0);
   const dateShown = useSharedValue(0);
-  useEffect(() => () => clearTimeout(settling.current?.timer), []);
+  const ready = [useSharedValue(0), useSharedValue(0), useSharedValue(0), useSharedValue(0)];
+
+  /** The lines of a size that will be in the window, or near it. */
+  const linesNear = (made: Plan, which: number, margin: number) => {
+    const firstLine = headHeight - (made.stops[which]?.scroll ?? 0);
+    return linesAt(which).filter(
+      ({ top, height: tall }) => firstLine + top + tall > -height * margin && firstLine + top < height * (1 + margin),
+    );
+  };
+  const clipsNear = (made: Plan, which: number) =>
+    linesNear(made, which, 0).flatMap(({ row }) => row?.map(({ item }) => item.id) ?? []);
 
   const start = (focus: Point) => {
     if (phase.current !== 'still') waiting.current = focus;
     if (phase.current !== 'still' || height === 0) return;
     const scroll = scrolled.get();
     const made = planZoom(
-      { size, lines },
-      sized(at + 1),
-      sized(at - 1),
+      CLIP_SIZES.map((one, which) => ({ size: one, lines: linesAt(which) })),
+      at,
       { x: focus.x - room.side, y: focus.y },
       { width, height, head: headHeight, scroll, bottom: room.bottom },
     );
     if (!made) return;
     phase.current = 'pinching';
+    arrived.current = { sizes: new Set(), then: null };
+    ready.forEach((one) => one.set(0));
     pinched.set(0);
     first.set(0);
     speed.set(0);
     plan.set(made);
     live.set(true);
     dateShown.set(0);
-    setZoom({ plan: made, at, clipTop: Math.max(0, headHeight - scroll) });
+    setZoom({ plan: made, clipTop: Math.max(0, headHeight - scroll), all: false });
+    shown.sizes.forEach((pictures, which) => {
+      if (which !== at && made.stops[which]) pictures.when(clipsNear(made, which), () => appear(which), PICTURES);
+    });
+  };
+  const appear = (which: number) => ready[which].set(withTiming(1, { duration: 120 }, () => scheduleOnRN(there, which)));
+  const there = (which: number) => {
+    const { sizes, then } = arrived.current;
+    sizes.add(which);
+    if (then?.size === which) then.run();
   };
   const end = () => {
     phase.current = 'still';
+    settleAt.current = null;
+    [shown.list, ...shown.sizes].forEach((pictures) => pictures.stop());
     live.set(false);
     pinched.set(0);
     plan.set(null);
@@ -102,51 +133,69 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     waiting.current = null;
     if (phase.current === 'pinching') end();
   };
+  const choose = (which: number) => {
+    const stop = zoom?.plan.stops[which];
+    if (!zoom || !stop || which === zoom.plan.at) return end();
+    const run = () => {
+      phase.current = 'settling';
+      settleAt.current = stop.scroll;
+      setAt(which);
+      saveClipSize(which);
+    };
+    if (arrived.current.sizes.has(which)) run();
+    else arrived.current.then = { size: which, run };
+  };
+  /** Again once the list has its new length, as it could not scroll that far before. */
+  const stay = () => {
+    if (settleAt.current !== null) list.current?.scrollToOffset({ offset: settleAt.current, animated: false });
+  };
+  /** The list has the new size now, below what is drawn over it. Once it shows the same, that can go. */
+  const takeOver = useEffectEvent(() => {
+    if (!zoom || phase.current !== 'settling') return;
+    stay();
+    shown.list.when(clipsNear(zoom.plan, at), () => requestAnimationFrame(() => requestAnimationFrame(end)), PICTURES);
+  });
+  useEffect(() => {
+    const frame = requestAnimationFrame(takeOver);
+    return () => cancelAnimationFrame(frame);
+  }, [at]);
+
+  const zooming = zoom !== null;
   const startWaiting = useEffectEvent(() => {
     const focus = waiting.current;
     waiting.current = null;
     if (focus) start(focus);
   });
-  const zooming = zoom !== null;
   useEffect(() => {
-    if (zooming) return;
-    const frame = requestAnimationFrame(startWaiting);
+    const frame = requestAnimationFrame(() => {
+      if (zooming) setZoom((before) => before && { ...before, all: true });
+      else startWaiting();
+    });
     return () => cancelAnimationFrame(frame);
   }, [zooming]);
-  const choose = (which: 'smaller' | 'larger') => {
-    const side = zoom?.plan[which];
-    if (!zoom || !side) return end();
-    const next = zoom.at + (which === 'smaller' ? 1 : -1);
-    phase.current = 'settling';
-    settling.current = {
-      scroll: side.scroll,
-      timer: setTimeout(() => {
-        // The list and what lies over it show the same now, and change places in one go.
-        settling.current = null;
-        end();
-      }, SETTLE),
-    };
-    setAt(next);
-    saveClipSize(next);
-    requestAnimationFrame(stay);
-  };
-  /** Again once the list has its new length, as it could not scroll that far before. */
-  const stay = () => {
-    if (settling.current) list.current?.scrollToOffset({ offset: settling.current.scroll, animated: false });
-  };
+  useEffect(() => () => [shown.list, ...shown.sizes].forEach((pictures) => pictures.stop()), [shown]);
 
+  const scrolling = useNativeGesture({});
+  const scrollTag = scrolling.handlerTag;
   const pinch = usePinchGesture({
     enabled,
-    // Before the pinch counts as one, so the next size is ready when it does.
     onTouchesDown: ({ allTouches }) => {
-      if (allTouches.length !== 2 || live.get()) return;
+      if (allTouches.length !== 2) return;
+      // Android's list would leap from one finger to the other, so it lets go as soon as there are two.
+      GestureStateManager.fail(scrollTag);
+      if (live.get()) return;
       const [one, two] = allTouches;
+      // Before the pinch counts as one, so the other sizes are ready when it does.
       scheduleOnRN(start, { x: (one.x + two.x) / 2, y: (one.y + two.y) / 2 });
+    },
+    onTouchesMove: ({ allTouches, handlerTag }) => {
+      // From the first move on, or the list would take these touches after all.
+      if (allTouches.length === 2) GestureStateManager.activate(handlerTag);
     },
     onUpdate: ({ scale, velocity }) => {
       const made = plan.get();
       if (!made || !live.get()) return;
-      // From where the fingers were when the next size was ready, so nothing jumps.
+      // From where the fingers were when the other sizes were ready, so nothing jumps.
       if (first.get() === 0) first.set(scale);
       speed.set(velocity);
       pinched.set(hold(made, Math.log(scale / first.get())));
@@ -159,43 +208,40 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
       }
       live.set(false);
       scheduleOnRN(glide);
-      const { side, part } = momentOf(made, pinched.get());
-      const quick = Math.abs(speed.get()) > 0.6;
-      const onward = side !== null && speed.get() * side.log > 0;
-      // A quick pinch goes on the way it went, a slow one to the nearer size.
-      if (side && (quick ? onward && part > 0.1 : part > 0.4)) {
-        const which = side.log < 0 ? 'smaller' : 'larger';
-        pinched.set(withTiming(side.log, GLIDE, () => scheduleOnRN(choose, which)));
-      } else {
-        pinched.set(withTiming(0, GLIDE, () => scheduleOnRN(end)));
-      }
+      const rest = restAt(made, pinched.get(), speed.get());
+      pinched.set(withTiming(made.stops[rest]?.log ?? 0, GLIDE, () => scheduleOnRN(choose, rest)));
     },
   });
   // Without this the list's own scrolling would end the pinch.
-  const gestures = useSimultaneousGestures(pinch, useNativeGesture({}));
+  const gestures = useSimultaneousGestures(pinch, scrolling);
   /** What lies above the clips makes room, where it has to. */
   const headStyle = useAnimatedStyle(() => {
     const made = plan.get();
-    const moment = made && momentOf(made, pinched.get());
-    return { opacity: moment?.side?.headLeaves ? 1 - moment.part : 1 };
+    return { opacity: made ? headSeen(made, momentOf(made, pinched.get())) : 1 };
   });
 
-  /** The lines of a neighboring size that will be in the window. */
-  const nextSize = (which: 'smaller' | 'larger') => {
-    const side = zoom?.plan[which];
-    const next = zoom && sized(zoom.at + (which === 'smaller' ? 1 : -1));
-    if (!side || !next) return null;
-    const firstLine = headHeight - side.scroll;
-    const seen = next.lines.filter(
-      (line) => firstLine + line.top + line.height > -height * 0.2 && firstLine + line.top < height * 1.2,
-    );
-    return { which, size: next.size, lines: seen, firstLine, clipTop: side.headLeaves ? 0 : zoom.clipTop };
-  };
-  const next = [nextSize('smaller'), nextSize('larger')].filter((layer) => layer !== null);
+  /** The other sizes, the nearest first, as each further one lies over it. */
+  const others = !zoom
+    ? []
+    : CLIP_SIZES.map((_, which) => which)
+        .filter((which) => {
+          const steps = Math.abs(which - zoom.plan.at);
+          return steps > 0 && (zoom.all || steps === 1) && zoom.plan.stops[which];
+        })
+        .sort((one, two) => Math.abs(one - zoom.plan.at) - Math.abs(two - zoom.plan.at))
+        .map((which) => ({
+          which,
+          size: CLIP_SIZES[which],
+          lines: linesNear(zoom.plan, which, 0.2),
+          firstLine: headHeight - (zoom.plan.stops[which]?.scroll ?? 0),
+          clipTop: zoom.plan.stops[which]?.headLeaves ? 0 : zoom.clipTop,
+          onShown: shown.sizes[which].tell,
+        }));
 
   const onScroll = (y: number) => {
+    const moved = y !== scrolled.get();
     scrolled.set(y);
-    if (zoom) return;
+    if (zoom || !moved) return;
     const top = lineAt(lines, y - headHeight);
     // Not over a heading, which says it already.
     if (!top?.row || !lineAt(lines, y - headHeight + PILL)?.row) {
@@ -209,6 +255,6 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
 
   return {
     list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
-    zooming, next, pinched, plan, date, dateShown, onScroll,
+    zooming, others, onShown: shown.list.tell, motion: { pinched, plan, ready }, date, dateShown, onScroll,
   };
 }

@@ -17,7 +17,7 @@ import { allSessions, recentClips, type Clip } from '@/data/library';
 import { useLibrary } from '@/data/use-library';
 import { count, fileSize } from '@/format';
 import { useTheme } from '@/hooks/use-theme';
-import { ClipLine, NextSize } from './clip-line';
+import { ClipLine, OtherSize } from './clip-line';
 import { Pile } from './pile';
 import { SPRING } from './pile-places';
 import { DatePill } from './date-pill';
@@ -54,7 +54,7 @@ export function SessionsScreen() {
   const clipsWidth = width - 2 * Spacing.three;
   const {
     list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
-    zooming, next, pinched, plan, date, dateShown, onScroll,
+    zooming, others, onShown, motion, date, dateShown, onScroll,
   } = useClipSizes({
     clips: clips ?? NONE,
     width: clipsWidth,
@@ -121,7 +121,8 @@ export function SessionsScreen() {
               data={lines}
               keyExtractor={({ key }) => key}
               getItemLayout={(_, index) => ({ index, length: lines[index]?.height ?? 0, offset: headHeight + (lines[index]?.top ?? 0) })}
-              windowSize={7}
+              // Many small clips fit on a screen, so fewer screens of them are kept.
+              windowSize={size.words ? 7 : 3}
               onContentSizeChange={stay}
               onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
               // Long enough that few and small clips can still lie at the top.
@@ -187,13 +188,14 @@ export function SessionsScreen() {
                   selected={selecting ? selection.ids : null}
                   onToggle={selection.toggle}
                   onOpen={(clip) => router.push(`/clips/${clip.id}`)}
-                  {...{ pinched, plan }}
+                  {...motion}
                   width={clipsWidth}
+                  onShown={onShown}
                 />
               )}
             />
           </GestureDetector>
-          {next.map(({ clipTop, ...layer }) => (
+          {others.map(({ clipTop, ...layer }) => (
             <View
               key={layer.which}
               pointerEvents="none"
@@ -201,9 +203,9 @@ export function SessionsScreen() {
               accessibilityElementsHidden
               style={[styles.next, { top: clipTop }]}>
               <View style={styles.nextInside}>
-                <NextSize
+                <OtherSize
                   {...layer}
-                  {...{ pinched, plan }}
+                  {...motion}
                   selected={selecting ? selection.ids : null}
                   window={{ width: clipsWidth, height, clipTop }}
                 />

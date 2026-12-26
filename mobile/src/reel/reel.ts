@@ -23,6 +23,12 @@ export const itemOf = (clip: Clip, key: string, fromMs = 0, toMs = clip.lengthMs
   toMs,
 });
 
+/** In time order. If the person changed the order, before the first clip that was filmed later. */
+export function insert(items: Items, item: ReelItem): Items {
+  const at = items.findIndex(({ clip }) => clip.startedAt > item.clip.startedAt);
+  return at < 0 ? [...items, item] : [...items.slice(0, at), item, ...items.slice(at)];
+}
+
 export const lengthOf = ({ fromMs, toMs }: ReelItem) => toMs - fromMs;
 export const totalMs = (items: Items) => items.reduce((sum, item) => sum + lengthOf(item), 0);
 /** Where an item begins in the finished reel. */

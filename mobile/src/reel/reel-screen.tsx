@@ -10,15 +10,17 @@ import { Editor } from './editor';
 import { Finished } from './finished';
 import { Making } from './making';
 import { Preview } from './preview';
-import { itemOf, type Items } from './reel';
+import type { LeftOut } from './choose';
+import { LeftOutClips } from './left-out';
+import { insert, itemOf, type Items } from './reel';
 import { useReel } from './use-reel';
 
-type Step = { at: 'edit' | 'add' | 'preview' | 'make' } | { at: 'done'; uri: string; saved: boolean; shared: boolean };
+type Step = { at: 'edit' | 'add' | 'left' | 'preview' | 'make' } | { at: 'done'; uri: string; saved: boolean; shared: boolean };
 
-type Props = { title: string; note: string; first: Items };
+type Props = { title: string; note: string; first: Items; leftOut?: readonly LeftOut[] };
 
 /** From the first cut to the finished reel. Leaving by accident never loses the edit. */
-export function ReelScreen({ title, note, first }: Props) {
+export function ReelScreen({ title, note, first, leftOut = [] }: Props) {
   const reel = useReel(first);
   const [chosen, setChosen] = useState(first[0]?.key);
   const [step, setStep] = useState<Step>({ at: 'edit' });
@@ -57,7 +59,15 @@ export function ReelScreen({ title, note, first }: Props) {
     toEdit();
   };
 
+  const addLeftOut = ({ clip, fromMs, toMs }: LeftOut) => {
+    const item = itemOf(clip, randomUUID(), fromMs, toMs);
+    reel.edit((items) => insert(items, item));
+    setChosen(item.key);
+  };
+
   switch (step.at) {
+    case 'left':
+      return <LeftOutClips clips={leftOut} items={reel.items} onAdd={addLeftOut} />;
     case 'add':
       return <AddClips onAdd={add} />;
     case 'preview':
@@ -95,6 +105,8 @@ export function ReelScreen({ title, note, first }: Props) {
           reel={reel}
           chosen={chosen}
           onChoose={setChosen}
+          leftOut={leftOut.length}
+          onLeftOut={() => setStep({ at: 'left' })}
           onAdd={() => setStep({ at: 'add' })}
           onPreview={() => setStep({ at: 'preview' })}
           onMake={() => setStep({ at: 'make' })}

@@ -236,6 +236,8 @@ Status: built on 25 December 2026. Not run on a real phone yet. The screens were
 
 They should be checked again with real yoga clips.
 
+**Clips left out of a suggested edit,** added on 26 December 2026 at the user's request. "See 2 clips left out" lists each clip with its reason, and "Add" puts it back at its place in time. The message now also says when clips did not fit the length. New words for `ux-designer` to check: "We chose 10 of 12 clips.", "3 did not fit the length.", "Left out", "Add any clip you want to keep. It makes your reel a little longer.", and the reasons "Too dark", "Too blurry", "Too shaky", "Could not be read" and "Did not fit the length".
+
 **New dependencies**
 
 | Package | Why |

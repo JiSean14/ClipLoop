@@ -255,7 +255,17 @@ test('a suggested edit from the session it was opened from', async () => {
   expect(screen.getByText('Using 4 clips from 2 sessions')).toBeTruthy();
   await press('15 sec');
   await press('Make suggested edit');
-  expect(screen.getByText('3 of 4 clips used. 1 was too dark, blurry or shaky.')).toBeTruthy();
+  expect(screen.getByText('We chose 3 of 4 clips. 1 was too dark, blurry or shaky.')).toBeTruthy();
+  expect(screen.getByText('Preview 0:15')).toBeTruthy();
+  // The person has the last word about what was left out.
+  await press('See 1 clip left out');
+  expect(screen.getByText('Too dark')).toBeTruthy();
+  await press('Add the clip from 12:05:00');
+  expect(screen.getByText('Added')).toBeTruthy();
+  await press('Back');
+  expect(screen.getByLabelText('Clip 2 of 4, 5 sec').props.accessibilityState.selected).toBe(true);
+  expect(screen.getByText('Preview 0:20')).toBeTruthy();
+  await press('Undo');
   expect(screen.getByText('Preview 0:15')).toBeTruthy();
   // Measured once: the next edit reads it from the database.
   expect(await mockDb.getAllAsync('SELECT clip_id FROM clip_measurements')).toHaveLength(4);

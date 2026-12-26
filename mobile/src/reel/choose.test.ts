@@ -132,3 +132,22 @@ test('blurry clips are found even when most of them are, but not in a plain room
   );
   expect(choose(mixed, 30).weak).toBe(0);
 });
+
+test('every clip that was left out comes with a reason and a piece to add', () => {
+  const clips = Array.from({ length: 20 }, (_, index) => clip(`c${index}`)).map((one, index) => {
+    if (index === 1) return measured(one, () => ({ light: 0.03 }));
+    if (index === 2) return measured(one, () => ({ sharp: 0.2 }));
+    if (index === 3) return measured(one, (at) => ({ shiftX: Math.round(at * 10) % 2 === 0 ? 0.06 : -0.06 }));
+    return index === 4 ? { clip: one, measured: null } : measured(one);
+  });
+  const { leftOut, moments } = choose(clips, 30);
+  expect(moments.length + leftOut.length).toBe(20);
+  expect(leftOut.slice(0, 4).map(({ clip: { id }, why }) => `${id} ${why}`)).toEqual([
+    'c1 dark', 'c2 blurry', 'c3 shaky', 'c4 unread',
+  ]);
+  expect(leftOut.slice(4).map(({ why }) => why)).toEqual(['full']);
+  for (const { fromMs, toMs } of leftOut) {
+    expect(fromMs).toBeGreaterThanOrEqual(0);
+    expect(toMs - fromMs).toBe(2000);
+  }
+});

@@ -25,8 +25,13 @@ const SOUND_WEIGHT = 0.5;
 
 export type Measured = { clip: Clip; measured: Measurements | null };
 export type Moment = { clip: Clip; fromMs: number; toMs: number };
+export type Why = 'dark' | 'blurry' | 'shaky' | 'unread' | 'full';
+/** With the piece to use if the person wants it after all. */
+export type LeftOut = Moment & { why: Why };
 export type Choice = {
   moments: Moment[];
+  /** In time order. */
+  leftOut: LeftOut[];
   /** Clips that were too dark, blurry or shaky. */
   weak: number;
   /** Clips the phone could not look through. They are left out too. */
@@ -40,7 +45,8 @@ export function lengthsFor(clips: readonly Clip[]): Length[] {
   return LENGTHS.filter((length, index) => index === 0 || most >= length * 1000 * CLOSE_ENOUGH);
 }
 
-type Look = { atMs: number; good: boolean; life: number };
+type Weakness = 'dark' | 'blurry' | 'shaky';
+type Look = { atMs: number; weak: Weakness[]; life: number };
 type Rated = { clip: Clip; looks: Look[]; best: number };
 
 /** `clips` in time order, from one or more sessions. */
@@ -52,20 +58,34 @@ export function choose(clips: readonly Measured[], length: Length): Choice {
   const allWeak = strong.length === 0;
   const used = spread(allWeak ? rated : strong, Math.floor((length * 1000) / SHORTEST_MS));
   const lengths = shareOut(used.map(({ clip }) => clip.lengthMs), length * 1000);
+  const pieceOf = ({ clip, looks }: Rated, wanted: number): Moment => {
+    const lengthMs = Math.min(wanted, clip.lengthMs);
+    const middle = Math.round((clip.lengthMs - lengthMs) / 2);
+    // A longer piece than the good part may not exist. Then it is built around the good part.
+    const fromMs = allWeak ? middle : (bestWindow(clip, looks, lengthMs) ?? around(clip, looks, lengthMs) ?? middle);
+    return { clip, fromMs, toMs: fromMs + lengthMs };
+  };
+  const usual = Math.max(...lengths);
+  const leftOut = clips
+    .filter(({ clip }) => !used.some((one) => one.clip === clip))
+    .map(({ clip }): LeftOut => {
+      const one = rated.find((other) => other.clip === clip);
+      if (!one) return { ...pieceOf({ clip, looks: [], best: 0 }, usual), why: 'unread' };
+      return { ...pieceOf(one, usual), why: allWeak || strong.includes(one) ? 'full' : mostly(one.looks) };
+    });
   return {
     allWeak,
+    leftOut,
     weak: readable.length > 0 ? rated.length - strong.length : 0,
     unread: clips.length - readable.length,
-    moments: used.map(({ clip, looks }, index) => {
-      const lengthMs = lengths[index];
-      const middle = Math.round((clip.lengthMs - lengthMs) / 2);
-      // A longer piece than the good part may not exist. Then it is built around the good part.
-      const fromMs = allWeak
-        ? middle
-        : (bestWindow(clip, looks, lengthMs) ?? around(clip, looks, lengthMs) ?? middle);
-      return { clip, fromMs, toMs: fromMs + lengthMs };
-    }),
+    moments: used.map((one, index) => pieceOf(one, lengths[index])),
   };
+}
+
+/** What is wrong most of the time. */
+function mostly(looks: readonly Look[]): Weakness {
+  const times = (what: Weakness) => looks.filter(({ weak }) => weak.includes(what)).length;
+  return (['dark', 'blurry', 'shaky'] as const).reduce((a, b) => (times(b) > times(a) ? b : a));
 }
 
 function rate(clips: readonly Measured[]): Rated[] {
@@ -87,10 +107,11 @@ function rate(clips: readonly Measured[]): Rated[] {
   return clips.map(({ clip, measured }) => {
     const looks = (measured?.atMs ?? []).map((atMs, index) => ({
       atMs,
-      good:
-        measured!.light[index] >= TOO_DARK &&
-        measured!.sharp[index] >= blurLimits.get(clip.sessionId)! &&
-        shakeAt(measured!, index) < TOO_SHAKY,
+      weak: [
+        ...(measured!.light[index] < TOO_DARK ? (['dark'] as const) : []),
+        ...(measured!.sharp[index] < blurLimits.get(clip.sessionId)! ? (['blurry'] as const) : []),
+        ...(shakeAt(measured!, index) >= TOO_SHAKY ? (['shaky'] as const) : []),
+      ],
       life:
         Math.min(1.5, measured!.movement[index] / movement) +
         SOUND_WEIGHT * Math.min(1.5, measured!.sound[index] / sound),
@@ -120,7 +141,7 @@ function bestWindow(clip: Clip, looks: readonly Look[], wanted: number): number 
     if (atMs + lengthMs > clip.lengthMs + 1) break;
     const inside = looks.filter((look) => look.atMs >= atMs && look.atMs < atMs + lengthMs);
     if (inside.length === 0) continue;
-    const good = inside.filter((look) => look.good).length / inside.length;
+    const good = inside.filter(({ weak }) => weak.length === 0).length / inside.length;
     const life = inside.reduce((sum, look) => sum + look.life, 0) / inside.length;
     if (good >= GOOD_PART && (!best || life > best.life)) best = { atMs, life };
   }

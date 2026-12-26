@@ -9,7 +9,7 @@ import { IconButton } from '@/components/icon-button';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { clock } from '@/format';
+import { clock, count } from '@/format';
 import { frameOf, move, remove, totalMs, trim, turnAll, turnOne, type ReelItem } from './reel';
 import type { ReelPlayer } from './reel-player';
 import { Stage } from './stage';
@@ -24,12 +24,15 @@ type Props = {
   reel: ReturnType<typeof useReel>;
   chosen: string | undefined;
   onChoose: (key: string) => void;
+  /** How many clips Suggested edit did not use. */
+  leftOut: number;
+  onLeftOut: () => void;
   onAdd: () => void;
   onPreview: () => void;
   onMake: () => void;
 };
 
-export function Editor({ title, note, reel, chosen, onChoose, onAdd, onPreview, onMake }: Props) {
+export function Editor({ title, note, reel, chosen, onChoose, leftOut, onLeftOut, onAdd, onPreview, onMake }: Props) {
   const { height } = useWindowDimensions();
   const player = useRef<ReelPlayer<VideoPlayer>>(null);
   const { items, edit } = reel;
@@ -79,6 +82,11 @@ export function Editor({ title, note, reel, chosen, onChoose, onAdd, onPreview, 
         <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
           {note}
         </ThemedText>
+        {leftOut > 0 && (
+          <View style={styles.row}>
+            <Button small look="second" label={`See ${count(leftOut, 'clip')} left out`} onPress={onLeftOut} />
+          </View>
+        )}
         <Strip
           items={items}
           chosen={item?.key}

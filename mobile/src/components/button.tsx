@@ -16,6 +16,8 @@ const LOOKS = {
 
 type Props = {
   label: string;
+  /** For a screen reader, when the label alone does not say which one. */
+  accessibilityLabel?: string;
   onPress: () => void;
   look?: keyof typeof LOOKS;
   icon?: LucideIcon;
@@ -29,11 +31,13 @@ type Props = {
 
 export function Button(props: Props) {
   const { label, onPress, look = 'main', icon: Icon, disabled = false, selected, tall, small, style } = props;
+  const { accessibilityLabel } = props;
   const theme = useTheme();
   const [fill, ink] = LOOKS[look];
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onPress}

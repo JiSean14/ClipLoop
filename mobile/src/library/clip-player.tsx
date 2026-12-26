@@ -114,7 +114,7 @@ export function ClipPlayer({ clip, place, previous, next, onDeleted }: Props) {
                     style={styles.fill}
                   />
                 </Upright>
-                <Pressable accessible={false} onPress={toggle} style={StyleSheet.absoluteFill} />
+                <Pressable accessible={false} importantForAccessibility="no" onPress={toggle} style={StyleSheet.absoluteFill} />
               </>
             )}
           </View>

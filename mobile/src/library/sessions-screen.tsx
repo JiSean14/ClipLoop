@@ -17,7 +17,7 @@ import { allSessions, recentClips, type Clip } from '@/data/library';
 import { useLibrary } from '@/data/use-library';
 import { count, fileSize } from '@/format';
 import { useTheme } from '@/hooks/use-theme';
-import { ClipRow } from './clip-row';
+import { ClipLine, NextSize } from './clip-line';
 import { Pile } from './pile';
 import { SPRING } from './pile-places';
 import { DatePill } from './date-pill';
@@ -41,6 +41,7 @@ const since = (filter: Filter) => Math.max(0, Date.now() - FILTERS[filter].days 
 
 export function SessionsScreen() {
   const router = useRouter();
+  const theme = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const [filter, setFilter] = useState<Filter>('All');
   const [selecting, setSelecting] = useState(false);
@@ -50,12 +51,17 @@ export function SessionsScreen() {
   const pileTop = useSharedValue(0);
   const scrolled = useSharedValue(0);
   const clips = useLibrary(`recent ${filter}`, (db) => recentClips(db, since(filter)));
-  const { list, lines, size, headHeight, setHeadHeight, stay, gestures, growing, date, dateShown, onScroll } = useClipSizes({
+  const clipsWidth = width - 2 * Spacing.three;
+  const {
+    list, lines, size, headHeight, setHeadHeight, height, setHeight, stay, gestures, headStyle,
+    zooming, next, pinched, plan, date, dateShown, onScroll,
+  } = useClipSizes({
     clips: clips ?? NONE,
-    width: width - 2 * Spacing.three,
+    width: clipsWidth,
     fontScale,
     enabled: !showsAll,
     scrolled,
+    room: { bottom: BAR_SPACE, side: Spacing.three },
   });
   const gridTop = useDerivedValue(() => Spacing.three - pileTop.get() + scrolled.get());
   const sessions = useLibrary('sessions', allSessions);
@@ -117,16 +123,19 @@ export function SessionsScreen() {
               getItemLayout={(_, index) => ({ index, length: lines[index]?.height ?? 0, offset: headHeight + (lines[index]?.top ?? 0) })}
               windowSize={7}
               onContentSizeChange={stay}
-              contentContainerStyle={styles.list}
+              onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
+              // Long enough that few and small clips can still lie at the top.
+              contentContainerStyle={[styles.list, lines.length > 0 && { minHeight: headHeight + height }]}
               // The cards spread out over the clips below them.
               ListHeaderComponentStyle={styles.above}
-              scrollEnabled={!showsAll}
+              scrollEnabled={!showsAll && !zooming}
               importantForAccessibility={showsAll ? 'no-hide-descendants' : 'auto'}
               accessibilityElementsHidden={showsAll}
               scrollEventThrottle={16}
               onScroll={({ nativeEvent }) => onScroll(nativeEvent.contentOffset.y)}
               ListHeaderComponent={
-                <View style={styles.header} onLayout={({ nativeEvent }) => setHeadHeight(nativeEvent.layout.height)}>
+                // The clips grow below it, not over it.
+                <Animated.View style={[styles.header, { backgroundColor: theme.background }, headStyle]} onLayout={({ nativeEvent }) => setHeadHeight(nativeEvent.layout.height)}>
                   <View style={styles.heading}>
                     <Heading title="Sessions" detail={`${count(sessions.length, 'session')} · ${fileSize(bytes)}`} />
                     <Button small look="second" icon={Plus} label="New" onPress={newSession} />
@@ -162,7 +171,7 @@ export function SessionsScreen() {
                       />
                     )}
                   </View>
-                </View>
+                </Animated.View>
               }
               ListEmptyComponent={
                 clips && (
@@ -172,26 +181,35 @@ export function SessionsScreen() {
                 )
               }
               renderItem={({ item }) => (
-                <Animated.View style={[{ height: item.height }, growing]}>
-                  {item.row ? (
-                    <ClipRow
-                      row={item.row}
-                      look={{ height: item.tileHeight, gap: size.gap, columns: size.columns, words: size.words }}
-                      selected={selecting ? selection.ids : null}
-                      onToggle={selection.toggle}
-                      onOpen={(clip) => router.push(`/clips/${clip.id}`)}
-                    />
-                  ) : (
-                    <View style={styles.date}>
-                      <ThemedText type="strong" numberOfLines={1} maxFontSizeMultiplier={1.5} accessibilityRole="header">
-                        {item.date}
-                      </ThemedText>
-                    </View>
-                  )}
-                </Animated.View>
+                <ClipLine
+                  line={item}
+                  size={size}
+                  selected={selecting ? selection.ids : null}
+                  onToggle={selection.toggle}
+                  onOpen={(clip) => router.push(`/clips/${clip.id}`)}
+                  {...{ pinched, plan }}
+                  width={clipsWidth}
+                />
               )}
             />
           </GestureDetector>
+          {next.map(({ clipTop, ...layer }) => (
+            <View
+              key={layer.which}
+              pointerEvents="none"
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+              style={[styles.next, { top: clipTop }]}>
+              <View style={styles.nextInside}>
+                <NextSize
+                  {...layer}
+                  {...{ pinched, plan }}
+                  selected={selecting ? selection.ids : null}
+                  window={{ width: clipsWidth, height, clipTop }}
+                />
+              </View>
+            </View>
+          ))}
           <DatePill date={date} shown={dateShown} />
           {selection.chosen.length > 0 ? (
             <SelectionBar chosen={selection.chosen} onChoose={selection.choose} />
@@ -243,8 +261,14 @@ function FilterBar({ filter, onChange, spread }: FilterBarProps) {
 
 const styles = StyleSheet.create({
   list: { paddingHorizontal: Spacing.three, paddingBottom: BAR_SPACE },
-  header: { gap: Spacing.three, paddingBottom: Spacing.one },
-  date: { flex: 1, justifyContent: 'center' },
+  header: {
+    gap: Spacing.three,
+    paddingBottom: Spacing.one,
+    paddingHorizontal: Spacing.three,
+    marginHorizontal: -Spacing.three,
+  },
+  next: { position: 'absolute', left: 0, right: 0, bottom: 0, overflow: 'hidden' },
+  nextInside: { marginHorizontal: Spacing.three },
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
   grow: { flexGrow: 1, flexShrink: 1 },
   none: { flex: 1, justifyContent: 'center', padding: Spacing.four, gap: Spacing.three },

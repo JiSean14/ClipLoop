@@ -12,14 +12,21 @@ type Props = {
   style?: StyleProp<ImageStyle>;
 };
 
+/** Where the pictures are that were shown before, so another copy of one shows at once. */
+const known = new Map<string, string>();
+
 /** A clip's picture. Shows nothing until it is ready, so the tile behind it is the loading state. */
 export function Still({ clip: { id, fileName, turns }, resizes = false, style }: Props) {
-  const [found, setFound] = useState<{ key: string; uri: string }>();
   const key = `${id}-${turns}`;
+  const [atOnce] = useState(() => known.get(key));
+  const [found, setFound] = useState(atOnce === undefined ? undefined : { key, uri: atOnce });
   useEffect(() => {
     let current = true;
     stillOf({ id, fileName, turns }).then(
-      (uri) => current && setFound({ key, uri }),
+      (uri) => {
+        known.set(key, uri);
+        if (current) setFound((before) => (before?.key === key && before.uri === uri ? before : { key, uri }));
+      },
       () => {}, // A plain tile. Opening the clip says what is wrong.
     );
     return () => {
@@ -34,7 +41,7 @@ export function Still({ clip: { id, fileName, turns }, resizes = false, style }:
       contentFit="cover"
       allowDownscaling={!resizes}
       accessible={false}
-      transition={150}
+      transition={atOnce ? 0 : 150}
       style={[StyleSheet.absoluteFill, style]}
     />
   );

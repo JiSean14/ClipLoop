@@ -422,7 +422,7 @@ Where the cards lie is worked out in `src/library/pile-places.ts`, with tests. N
 
 **Recent clips, asked for by the user the same day.**
 
-- **Pinch.** Four sizes: one clip across, the usual mosaic, four across and six across. The clip under the fingers keeps its place, and the size is remembered. Lengths show on the two larger sizes.
+- **Pinch.** Four sizes: one clip across, the usual mosaic, four across and six across. The clip under the fingers keeps its place, and the size is remembered. Lengths show on the two larger sizes. The clips follow the fingers all the way: the next size fades in over the current one with the same clip in the same place, and letting go glides to the nearer size. This replaced a version that jumped at a set point, which the user found clunky. Tried in a browser copy with two simulated fingers, not yet on a phone.
 - **Dates.** Clips stand under Today, Yesterday or their date, and under their month at the smallest size. While scrolling, the date also floats at the top.
 - **Length instead of time.** Every clip tile, also in Session clips and when adding clips to a reel, now shows the clip's length. A screen reader still says the time, to tell clips apart. Sessions and the clip preview show only the date.
 - **Where the date comes from.** The app's own recordings know theirs. For a video added from the phone it is the date inside the file, then the day in the file's name, then the moment it was added. Videos added before this keep the date they had.

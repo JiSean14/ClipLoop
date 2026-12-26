@@ -1,7 +1,7 @@
 import { dateInName } from '@/data/clip-actions';
 import type { Clip } from '@/data/library';
 import { dayWords } from '@/format';
-import { CLIP_SIZES, lineAt, linesOf, sameClipAt } from './clip-lines';
+import { CLIP_SIZES, lineAt, linesOf } from './clip-lines';
 
 jest.mock('@/modules/video-tools', () => ({}));
 jest.mock('expo-image-picker', () => ({}));
@@ -40,17 +40,6 @@ test('lines follow each other without gaps', () => {
   expect(lineAt(lines(1), -1)).toBeUndefined();
   expect(lineAt(lines(1), 1e6)).toEqual(lines(1).at(-1));
   expect(lineAt([], 5)).toBeUndefined();
-});
-
-test('the clip under the fingers keeps its place when the size changes', () => {
-  for (const before of lines(1).filter(({ row }) => row)) {
-    for (const size of [0, 2, 3]) {
-      const y = sameClipAt(lines(1), lines(size), before.top + 5);
-      const found = lineAt(lines(size), y ?? -1);
-      expect(found?.row?.map(({ item }) => item.id)).toContain(before.row?.[0].item.id);
-    }
-  }
-  expect(sameClipAt(lines(1), lines(2), -50)).toBeNull();
 });
 
 test('the day is read from the names phones and chat apps use, and nothing else', () => {

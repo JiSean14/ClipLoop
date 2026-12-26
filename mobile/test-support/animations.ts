@@ -31,7 +31,11 @@ Object.assign(jest.requireMock<object>('react-native-reanimated'), {
     done?.(true);
     return to;
   },
-  withTiming: (to: number) => to,
+  Easing: { out: (ease: unknown) => ease, cubic: undefined },
+  withTiming: (to: number, _?: unknown, done?: (finished: boolean) => void) => {
+    done?.(true);
+    return to;
+  },
   withDelay: (_: number, then: unknown) => then,
   withSequence: (first: unknown) => first,
   FadeIn: still,

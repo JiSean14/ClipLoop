@@ -64,15 +64,3 @@ export function lineAt(lines: readonly Line[], y: number): Line | undefined {
   }
   return y < 0 ? undefined : lines[low];
 }
-
-/** Where the clip under the fingers lies after the size changed. `y` counts from the first line. */
-export function sameClipAt(before: readonly Line[], after: readonly Line[], y: number): number | null {
-  const line = lineAt(before, y);
-  if (!line) return null;
-  const id = line.row?.[0].item.id;
-  const now = id
-    ? after.find(({ row }) => row?.some(({ item }) => item.id === id))
-    : after.find(({ date }) => date === line.date);
-  if (!now) return null;
-  return now.top + Math.min(1, (y - line.top) / line.height) * now.height;
-}

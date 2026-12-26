@@ -23,6 +23,7 @@ jobs:
     env:
       APP_VARIANT: full
       OFFLINE: 1
+      EXPO_PUBLIC_FILM: 1
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

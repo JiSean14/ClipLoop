@@ -18,6 +18,7 @@ import { useLibrary } from '@/data/use-library';
 import { count, fileSize } from '@/format';
 import { useTheme } from '@/hooks/use-theme';
 import { ClipLine, OtherSize } from './clip-line';
+import { FilmMarks, isFilmed } from './film-marks';
 import { Pile } from './pile';
 import { SPRING } from './pile-places';
 import { DatePill } from './date-pill';
@@ -215,6 +216,7 @@ export function SessionsScreen() {
             </View>
           ))}
           <DatePill date={date} shown={dateShown} />
+          {isFilmed && <FilmMarks {...motion} />}
           {selection.chosen.length > 0 ? (
             !showsAll && <SelectionBar chosen={selection.chosen} onChoose={selection.choose} />
           ) : (

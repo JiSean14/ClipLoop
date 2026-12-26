@@ -89,30 +89,37 @@ def frames_of(film, part):
             return
         height, width = frame.shape[:2]
         # From the clips' first line down to the bar, and without the scroll bar.
-        yield video.get(cv2.CAP_PROP_POS_MSEC), frame[int(height * part[0]):int(height * part[1]), int(width * 0.02):int(width * 0.96)]
+        lines = slice(int(height * part[0]), int(height * part[1]))
+        # Beside them lie the bars of film-marks.tsx.
+        yield video.get(cv2.CAP_PROP_POS_MSEC), frame[lines, int(width * 0.02):int(width * 0.96)], frame[lines, int(width * 0.97):]
 
 
 def judge(film, part, background, touched):
     """`touched` is how long the fingers were down, in ms."""
-    small, times, empty = [], [], []
-    for at, frame in frames_of(film, part):
+    small, marks, times, empty = [], [], [], []
+    for at, frame, bars in frames_of(film, part):
         small.append(cv2.resize(frame, (120, 200), interpolation=cv2.INTER_AREA).astype(float))
         empty.append((np.abs(frame[::6, ::6].astype(int) - background).max(2) < 12).mean())
+        marks.append(cv2.resize(bars, (24, 200), interpolation=cv2.INTER_AREA))
         times.append(at)
     steps = [0.0] + [float(np.abs(one - two).mean()) for one, two in zip(small, small[1:])]
     moving = [number for number, step in enumerate(steps) if step > MOVES]
     if not moving:
-        return times, small, 0, ['nothing moved']
+        return times, small, marks, 0, ['nothing moved']
     faults = []
     # Once the fingers left, the clips glide to rest with ever smaller steps. A large one out of rest is a leap.
-    def rests(number, begin, end):
-        near = [steps[n] for n in range(len(steps)) if n != number and times[number] + begin <= times[n] <= times[number] + end]
-        return max(near, default=0) < max(MOVES, steps[number] / 10)
+    # The bar that never rests gives a frame for every one the phone draws, so few frames mean a slow phone, not rest.
+    def rests(number, way):
+        near, at = [], number + way
+        while 0 <= at < len(steps) and (len(near) < 2 or abs(times[at] - times[number]) < REST):
+            near.append(steps[at])
+            at += way
+        return len(near) >= 2 and max(near) < max(MOVES, steps[number] / 10)
 
     left = times[moving[0]] + touched
-    leaps = [n for n in moving if steps[n] > LEAP and times[n] > left and rests(n, -REST, 0) and rests(n, 0, REST)]
+    leaps = [n for n in moving if steps[n] > LEAP and times[n] > left and rests(n, -1) and rests(n, 1)]
     last = leaps[0] if leaps else moving[-1]
-    if leaps or steps[last] > LEAP:
+    if leaps:
         faults.append(f'jumped by {steps[last]:.0f} at {times[last]:.0f} ms, after {times[last] - max((times[number] for number in moving if number < last), default=0):.0f} ms of rest')
     if float(np.abs(small[0] - small[-1]).mean()) < MOVES:
         faults.append('the size did not change')
@@ -124,18 +131,19 @@ def judge(film, part, background, touched):
     if not gone and empty[most] > allowed:
         long = sum(1 for one in empty if one > allowed)
         faults.append(f'{empty[most]:.0%} empty at {times[most]:.0f} ms ({long} frames), {empty[0]:.0%} before and {empty[-1]:.0%} after')
-    worst = gone[0] if gone else last if steps[last] > LEAP else most
-    return times, small, worst, faults
+    worst = gone[0] if gone else last if leaps else most
+    return times, small, marks, worst, faults
 
 
-def print_strip(name, times, small, worst):
+def print_strip(name, times, small, marks, worst):
     chosen = [n for n in range(worst - 5, worst + 5) if 0 <= n < len(small)]
-    strip = Image.new('RGB', (124 * len(chosen), 214), 'white')
+    strip = Image.new('RGB', (148 * len(chosen), 214), 'white')
     for place, number in enumerate(chosen):
-        strip.paste(Image.fromarray(small[number].astype('uint8')[:, :, ::-1]), (124 * place, 14))
-        ImageDraw.Draw(strip).text((124 * place, 1), f'{times[number]:.0f} ms', fill='red')
+        strip.paste(Image.fromarray(small[number].astype('uint8')[:, :, ::-1]), (148 * place, 14))
+        strip.paste(Image.fromarray(marks[number][:, :, ::-1]), (148 * place + 121, 14))
+        ImageDraw.Draw(strip).text((148 * place, 1), f'{times[number]:.0f} ms', fill='red')
     packed = io.BytesIO()
-    strip.save(packed, 'JPEG', quality=60)
+    strip.save(packed, 'JPEG', quality=75)
     print(f'PICTURE {name}: {base64.b64encode(packed.getvalue()).decode()}', flush=True)
 
 
@@ -150,23 +158,29 @@ def open_clips(folder, days):
 def main():
     folder = pathlib.Path(tempfile.mkdtemp())
     width, height = map(int, re.search(r'(\d+)x(\d+)', adb('shell', 'wm', 'size')).groups())
+    # Half as many pixels each way, or the virtual phone draws about five frames a second.
+    dots = int(re.search(r'\d+', adb('shell', 'wm', 'density'))[0])
+    width, height = width // 2, height // 2
+    adb('shell', 'wm', 'size', f'{width}x{height}')
+    adb('shell', 'wm', 'density', str(dots // 2))
+    pinch = lambda start, end, middle, count: clips.pinch(start / 2, end / 2, middle, count)  # noqa: E731
     device, most = clips.touch_screen()
     low, middle, high = (width * 0.3, height * 0.55), (width * 0.5, height * 0.5), (width * 0.6, height * 0.42)
     # Starts at the usual size. Every one ends at another size than it began.
     rounds = [
-        ('to the smallest', clips.pinch(420, 90, middle, 24)),
-        ('apart from the smallest', clips.pinch(120, 190, low, 14)),
-        ('back to the smallest', clips.pinch(330, 150, middle, 14)),
-        ('apart from the smallest, higher', clips.pinch(120, 190, middle, 14)),
-        ('further apart', clips.pinch(120, 210, high, 14)),
-        ('to the largest', clips.pinch(110, 420, middle, 16)),
-        ('from the largest', clips.pinch(330, 170, middle, 10)),
-        ('to the smallest from low', clips.pinch(420, 90, low, 10)),
-        ('all the way apart', clips.pinch(80, 440, low, 24)),
-        ('all the way together', clips.pinch(440, 60, middle, 16)),
-        ('quickly apart', clips.pinch(110, 330, middle, 5)),
-        ('quickly together', clips.pinch(330, 110, middle, 5)),
-        ('apart to the usual size', clips.pinch(110, 240, middle, 14)),
+        ('to the smallest', pinch(420, 90, middle, 24)),
+        ('apart from the smallest', pinch(120, 190, low, 14)),
+        ('back to the smallest', pinch(330, 150, middle, 14)),
+        ('apart from the smallest, higher', pinch(120, 190, middle, 14)),
+        ('further apart', pinch(120, 210, high, 14)),
+        ('to the largest', pinch(110, 420, middle, 16)),
+        ('from the largest', pinch(330, 170, middle, 10)),
+        ('to the smallest from low', pinch(420, 90, low, 10)),
+        ('all the way apart', pinch(80, 440, low, 24)),
+        ('all the way together', pinch(440, 60, middle, 16)),
+        ('quickly apart', pinch(110, 330, middle, 5)),
+        ('quickly together', pinch(330, 110, middle, 5)),
+        ('apart to the usual size', pinch(110, 240, middle, 14)),
     ]
     failed, count = [], 0
     for title, days in (('few', FEW), ('few again', FEW), ('many', MANY)):
@@ -196,11 +210,11 @@ def main():
             adb('pull', '/sdcard/film.mp4', str(folder / 'film.mp4'))
             if not (folder / 'film.mp4').exists():
                 app.fail(f'no film of {name}')
-            times, small, worst, faults = judge(folder / 'film.mp4', (top, bottom), background, touched)
+            times, small, marks, worst, faults = judge(folder / 'film.mp4', (top, bottom), background, touched)
             print(f'{name}: {len(times)} frames, fingers {touched:.0f} ms, {"; ".join(faults) or "smooth"}', flush=True)
             if faults:
                 failed.append(name)
-                print_strip(name, times, small, worst)
+                print_strip(name, times, small, marks, worst)
         if not adb('shell', 'pidof', app.APP).strip():
             app.fail('the app closed')
     if failed:

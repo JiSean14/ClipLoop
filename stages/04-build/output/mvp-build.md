@@ -149,6 +149,12 @@ Asked for by the user on 25 December 2026. Both come from this code, and both in
 
 **Order changed:** the user agreed on 25 December 2026 to build reels (pieces 8 and 9) before the server, sign-in and minutes (pieces 6 and 7).
 
+**Quick updates,** set up on 26 December 2026 at the user's request. The user has a free Expo account, `jisean14`, with the project `clipterval`. The full app (not the trial) looks for a new version each time it opens and shows it the next time. "Get the latest version" on the Account screen gets it at once. That card is for testing only and goes before a store release.
+
+To send one, from `mobile/`: `EXPO_TOKEN=proxy-injected npx eas-cli update --channel preview --platform android --environment preview --non-interactive --message "What changed"`. Screens, wording and other TypeScript can go this way. Anything native needs a new build: the fingerprint keeps an update from reaching an app that does not match it. An update skips the phone check, so run that before larger changes. The access token is a network secret for `api.expo.dev`, never in the repository.
+
+For the security review: `expo-updates` contacts Expo each time the app opens. This belongs in the privacy forms if it stays for the store version.
+
 ## Pieces 3 to 5: setup, recording, clips and sessions
 
 Status: built on 25 December 2026. Not run on a phone yet. The screens were looked at in a browser with a pretend camera, upright, sideways, light and dark.

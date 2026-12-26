@@ -2,6 +2,7 @@
   "expo": {
     "name": "Clipterval",
     "slug": "clipterval",
+    "owner": "jisean14",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -97,6 +98,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "711befc3-02e3-4c8d-b499-cb3caaacf699"
+      }
     }
   }
 }

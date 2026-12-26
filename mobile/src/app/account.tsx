@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Card, CardRow } from '@/components/card';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
+import { VersionCard } from '@/components/version-card';
 import { Spacing } from '@/constants/theme';
 
 export default function Account() {
@@ -30,6 +31,7 @@ export default function Account() {
           <CardRow icon={LogOut} label="Sign out" onPress={notConnected} />
           <CardRow icon={Trash2} label="Delete account" onPress={notConnected} />
         </Card>
+        <VersionCard />
       </ScrollView>
     </Screen>
   );

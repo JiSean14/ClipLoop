@@ -75,6 +75,9 @@ jobs:
         working-directory: mobile/android
       - run: ./gradlew :app:assembleRelease $OPTIONS
         working-directory: mobile/android
+      # An update from Expo only reaches an app with the same fingerprint.
+      - run: find app/build -path '*assets*' -name fingerprint -exec sh -c 'echo "fingerprint $(cat "$1")"' _ {} ';'
+        working-directory: mobile/android
       - run: ccache --show-stats && df -h /
       - uses: actions/upload-artifact@v7
         with:

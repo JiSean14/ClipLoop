@@ -35,6 +35,7 @@ def touch_screen():
 
 
 def touch(device, most, size, steps):
+    """Returns how long it took, in ms."""
     """Each step is a list of places, one for each finger that is down, or None for one that is not."""
     width, height = size
     down = [False, False]
@@ -68,7 +69,9 @@ def touch(device, most, size, steps):
             pathlib.Path(folder, f'{number:03}').write_bytes(out)
         adb('shell', 'rm', '-rf', '/data/local/tmp/fingers')
         adb('push', folder, '/data/local/tmp/fingers')
+    began = time.time()
     adb('shell', f'for f in /data/local/tmp/fingers/*; do cat $f > {device}; sleep 0.012; done')
+    return (time.time() - began) * 1000
 
 
 def fingers(device, most, size, steps, name):

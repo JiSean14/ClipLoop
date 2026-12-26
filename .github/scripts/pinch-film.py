@@ -27,35 +27,42 @@ adb, tap = app.adb, app.tap
 
 FILES = f'/data/data/{app.APP}/files'
 DAY = 86_400_000
-# As many as fit on one screen at the smallest size, over days that differ, so every size lies elsewhere.
-DAYS = {0: 13, 5: 7, 6: 10, 7: 11}
+# First as many as fit on one screen at the smallest size, over days that differ, so every size lies elsewhere. Then
+# so many that no size leaves much of the screen empty by itself.
+FEW = {0: 13, 5: 7, 6: 10, 7: 11}
+MANY = {0: 31, 2: 40, 5: 27, 6: 50, 7: 44, 9: 48}
 
 # How much of the clips' part of the screen is only background, from 0 to 1.
 GONE = 0.97
 EMPTY = 0.25
 # How much one frame differs from the one before, from 0 to 255. A glide ends with steps far below LEAP.
 MOVES, LEAP = 1.5, 14
+REST = 90  # In ms.
 
 
-def add_clips(folder):
-    """Clips of plain colors with a number. The app reads their pictures and never needs the videos here."""
+def add_clips(folder, days):
+    """Clips of speckled colors with a number. The app reads their pictures and never needs the videos here."""
     adb('shell', 'am', 'force-stop', app.APP)
     for end in ('', '-wal', '-shm'):
         adb('pull', f'{FILES}/SQLite/clipterval.db{end}', str(folder / f'clipterval.db{end}'))
     db = sqlite3.connect(folder / 'clipterval.db')
     now = int(time.time() * 1000)
     pictures = folder / 'clips'
-    pictures.mkdir()
+    pictures.mkdir(exist_ok=True)
+    # Speckled, or they would be far quicker to read than real pictures.
+    speckles = np.random.default_rng(1).integers(-25, 26, (1920, 1920, 1))
     db.execute('DELETE FROM clips')
-    db.execute("INSERT INTO sessions (id, made_by_user, created_at) VALUES ('film', 0, ?)", (now,))
+    db.execute("INSERT OR IGNORE INTO sessions (id, made_by_user, created_at) VALUES ('film', 0, ?)", (now,))
     number = 0
-    for day, many in DAYS.items():
+    for day, many in days.items():
         for nth in range(many):
             clip = f'film_{number}'
             color = tuple(int(c) for c in cv2.cvtColor(np.uint8([[[number * 67 % 180, 200, 70 + number * 37 % 120]]]), cv2.COLOR_HSV2RGB)[0][0])
             wide = number % 4 == 1
-            picture = Image.new('RGB', (960, 540) if wide else (540, 960), color)
-            ImageDraw.Draw(picture).text((180, 180), str(number), fill='white', font_size=220)
+            wide_by_high = (1920, 1080) if wide else (1080, 1920)
+            dots = speckles[:wide_by_high[1], :wide_by_high[0]] + np.array(color)
+            picture = Image.fromarray(dots.clip(0, 255).astype('uint8'))
+            ImageDraw.Draw(picture).text((360, 360), str(number), fill='white', font_size=440)
             picture.save(pictures / f'{clip}-0.jpg')
             (pictures / f'{clip}.mp4').write_bytes(b'-')
             db.execute(
@@ -85,7 +92,8 @@ def frames_of(film, part):
         yield video.get(cv2.CAP_PROP_POS_MSEC), frame[int(height * part[0]):int(height * part[1]), int(width * 0.02):int(width * 0.96)]
 
 
-def judge(film, part, background):
+def judge(film, part, background, touched):
+    """`touched` is how long the fingers were down, in ms."""
     small, times, empty = [], [], []
     for at, frame in frames_of(film, part):
         small.append(cv2.resize(frame, (120, 200), interpolation=cv2.INTER_AREA).astype(float))
@@ -96,10 +104,18 @@ def judge(film, part, background):
     if not moving:
         return times, small, 0, ['nothing moved']
     faults = []
-    # The clips glide to rest, so the last change must be a small one.
-    last = moving[-1]
-    if steps[last] > LEAP:
-        faults.append(f'jumped by {steps[last]:.0f} at {times[last]:.0f} ms, after {times[last] - (times[moving[-2]] if len(moving) > 1 else 0):.0f} ms of rest')
+    # Once the fingers left, the clips glide to rest with ever smaller steps. A large one out of rest is a leap.
+    def rests(number, begin, end):
+        near = [steps[n] for n in range(len(steps)) if n != number and times[number] + begin <= times[n] <= times[number] + end]
+        return max(near, default=0) < max(MOVES, steps[number] / 10)
+
+    left = times[moving[0]] + touched
+    leaps = [n for n in moving if steps[n] > LEAP and times[n] > left and rests(n, -REST, 0) and rests(n, 0, REST)]
+    last = leaps[0] if leaps else moving[-1]
+    if leaps or steps[last] > LEAP:
+        faults.append(f'jumped by {steps[last]:.0f} at {times[last]:.0f} ms, after {times[last] - max((times[number] for number in moving if number < last), default=0):.0f} ms of rest')
+    if float(np.abs(small[0] - small[-1]).mean()) < MOVES:
+        faults.append('the size did not change')
     gone = [number for number, part_empty in enumerate(empty) if part_empty > GONE]
     if gone:
         faults.append(f'blinked at {times[gone[0]]:.0f} ms ({len(gone)} frames)')
@@ -123,67 +139,75 @@ def print_strip(name, times, small, worst):
     print(f'PICTURE {name}: {base64.b64encode(packed.getvalue()).decode()}', flush=True)
 
 
-def main():
-    folder = pathlib.Path(tempfile.mkdtemp())
-    add_clips(folder)
+def open_clips(folder, days):
+    add_clips(folder, days)
     adb('shell', 'monkey', '-p', app.APP, '-c', 'android.intent.category.LAUNCHER', '1')
     tap('^Sessions$', 60)
     time.sleep(3)
     tap('^All$', last=True)  # Below the clips. The first one opens the grid of sessions.
+
+
+def main():
+    folder = pathlib.Path(tempfile.mkdtemp())
     width, height = map(int, re.search(r'(\d+)x(\d+)', adb('shell', 'wm', 'size')).groups())
     device, most = clips.touch_screen()
-    for _ in range(2):
-        drag = [[(width / 2, height * (0.8 - 0.03 * number)), None] for number in range(16)]
-        clips.touch(device, most, (width, height), [*drag, [None, None]])
-        time.sleep(2)
-    app.show('All clips')
-    top = app.wait('^Account$')[3][3] / height + 0.01
-    bottom = app.wait('^All$', last=True)[3][1] / height - 0.03
-    shot = np.array(Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p', binary=True))).convert('RGB'))
-    background = shot[int(height * (top - 0.004)), int(width * 0.006)][::-1].astype(int)
-    print(f'Clips from {top:.0%} to {bottom:.0%} down, background {background}', flush=True)
-
-    # Close to the bottom, where the clips under the fingers lie furthest from the top at the next size.
     low, middle, high = (width * 0.3, height * 0.55), (width * 0.5, height * 0.5), (width * 0.6, height * 0.42)
-    together = lambda at, steps=16: clips.pinch(420, 110, at, steps)
-    apart = lambda at, steps=16: clips.pinch(110, 400, at, steps)
+    # Starts at the usual size. Every one ends at another size than it began.
     rounds = [
-        ('all the way together', together(middle, 24)),
-        ('all the way together', together(middle, 24)),
+        ('to the smallest', clips.pinch(420, 90, middle, 24)),
         ('apart from the smallest', clips.pinch(120, 190, low, 14)),
         ('back to the smallest', clips.pinch(330, 150, middle, 14)),
         ('apart from the smallest, higher', clips.pinch(120, 190, middle, 14)),
         ('further apart', clips.pinch(120, 210, high, 14)),
-        ('to the largest', apart(middle)),
-        ('from the largest', together(middle, 10)),
-        ('to the smallest', together(low, 10)),
-        ('all the way apart', apart(low, 24)),
-        ('quickly together', together(middle, 5)),
-        ('quickly apart', apart(middle, 5)),
+        ('to the largest', clips.pinch(110, 420, middle, 16)),
+        ('from the largest', clips.pinch(330, 170, middle, 10)),
+        ('to the smallest from low', clips.pinch(420, 90, low, 10)),
+        ('all the way apart', clips.pinch(80, 440, low, 24)),
+        ('all the way together', clips.pinch(440, 60, middle, 16)),
+        ('quickly apart', clips.pinch(110, 330, middle, 5)),
+        ('quickly together', clips.pinch(330, 110, middle, 5)),
+        ('apart to the usual size', clips.pinch(110, 240, middle, 14)),
     ]
-    failed = []
-    for turn in range(2):
+    failed, count = [], 0
+    for title, days in (('few', FEW), ('few again', FEW), ('many', MANY)):
+        open_clips(folder, days)
+        drag = [[(width / 2, height * (0.8 - 0.03 * number)), None] for number in range(16)]
+        for _ in range(2):
+            clips.touch(device, most, (width, height), [*drag, [None, None]])
+            time.sleep(2)
+        app.show(f'All clips, {title}')
+        top = app.wait('^Account$')[3][3] / height + 0.01
+        bottom = app.wait('^All$', last=True)[3][1] / height - 0.03
+        shot = np.array(Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p', binary=True))).convert('RGB'))
+        background = shot[int(height * (top - 0.004)), int(width * 0.006)][::-1].astype(int)
+        print(f'Clips from {top:.0%} to {bottom:.0%} down, background {background}', flush=True)
         for number, (name, steps) in enumerate(rounds):
-            name = f'{turn + 1}.{number + 1} {name}'
+            name = f'{title} {number + 1} {name}'
+            count += 1
+            adb('shell', 'rm', '-f', '/sdcard/film.mp4')
+            (folder / 'film.mp4').unlink(missing_ok=True)
             filming = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '9', '--bit-rate', '16000000', '/sdcard/film.mp4'])
             time.sleep(1.5)
-            clips.touch(device, most, (width, height), steps)
+            touched = clips.touch(device, most, (width, height), steps)
             time.sleep(2.5)
             adb('shell', 'pkill', '-INT', 'screenrecord')
             filming.wait(20)
             time.sleep(0.5)
             adb('pull', '/sdcard/film.mp4', str(folder / 'film.mp4'))
-            times, small, worst, faults = judge(folder / 'film.mp4', (top, bottom), background)
-            print(f'{name}: {len(times)} frames, {"; ".join(faults) or "smooth"}', flush=True)
+            if not (folder / 'film.mp4').exists():
+                app.fail(f'no film of {name}')
+            times, small, worst, faults = judge(folder / 'film.mp4', (top, bottom), background, touched)
+            print(f'{name}: {len(times)} frames, fingers {touched:.0f} ms, {"; ".join(faults) or "smooth"}', flush=True)
             if faults:
                 failed.append(name)
                 print_strip(name, times, small, worst)
         if not adb('shell', 'pidof', app.APP).strip():
             app.fail('the app closed')
     if failed:
-        print(f'\nFAILED: {len(failed)} of {2 * len(rounds)} pinches were not smooth')
+        print(f'\nFAILED: {len(failed)} of {count} pinches were not smooth')
         sys.exit(1)
     print('\nEvery pinch was smooth.')
 
 
-main()
+if __name__ == '__main__':
+    main()

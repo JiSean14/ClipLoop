@@ -1,12 +1,12 @@
 # Design: mvp
 
-Status: **this update of 26 December 2026 awaits the user's approval.** It writes down what the user has chosen in chat since the last approved version, of 25 December 2026, and details the app already has.
+Status: approved by the user on 26 December 2026. It adds what the user chose in chat since the version of 25 December 2026, and details the app already has.
 
 It follows the [approved brief](../../01-shape/output/mvp-brief.md). Where anything disagrees with this file, this file wins.
 
 **Contents**
 
-- [What changed since the last approval](#what-changed-since-the-last-approval)
+- [What changed since the version before](#what-changed-since-the-version-before)
 - [How it looks](#how-it-looks)
 - [Screens](#screens)
 - [Main flow](#main-flow)
@@ -25,7 +25,7 @@ It follows the [approved brief](../../01-shape/output/mvp-brief.md). Where anyth
 - [Acceptance checks](#acceptance-checks)
 - [Notes for builders and later stages](#notes-for-builders-and-later-stages): not for the user to approve
 
-## What changed since the last approval
+## What changed since the version before
 
 - **Camera:** [full picture and small controls](#1-record-setup), [pinch to zoom](#zoom), and [the light](#light) during a session.
 - **Recording:** no colored border, and [words for missed clips and camera trouble](#2-recording).

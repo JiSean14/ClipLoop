@@ -188,6 +188,11 @@ export function reach({ at, stops }: Plan, pinched: number, ready: readonly { ge
   return -Math.min(wanted, most);
 }
 
+/** The sizes a pinch passes on its way to another one, and that one. */
+export function sizesTo({ at, stops }: Plan, which: number): number[] {
+  return stops.flatMap((stop, size) => (stop && size !== at && size >= Math.min(at, which) && size <= Math.max(at, which) ? [size] : []));
+}
+
 /** The size to go to when the fingers leave. `speed` is above zero while they move apart. */
 export function restAt(plan: Plan, pinched: number, speed: number): number {
   'worklet';

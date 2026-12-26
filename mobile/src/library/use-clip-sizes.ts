@@ -19,7 +19,7 @@ import type { Clip } from '@/data/library';
 import { CLIP_SIZES, lineAt, linesBySize, type Line } from './clip-lines';
 import { everyFrame } from './every-frame';
 import { PicturesShown } from './pictures-shown';
-import { headSeen, hold, momentOf, planZoom, reach, restAt, type Plan, type Point } from './zoom';
+import { headSeen, hold, momentOf, planZoom, reach, restAt, sizesTo, type Plan, type Point } from './zoom';
 
 /** How far down the date reaches that shows while scrolling. */
 const PILL = 44;
@@ -76,8 +76,8 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   /** The plan of the pinch going on, also before the other sizes are drawn: a quick pinch is over by then. */
   const going = useRef<Plan | null>(null);
   const phase = useRef<'still' | 'pinching' | 'gliding' | 'settling'>('still');
-  /** Which sizes have their pictures, and what to do when the one it glided to has them. */
-  const arrived = useRef<{ sizes: Set<number>; then: { size: number; run: () => void } | null }>({ sizes: new Set(), then: null });
+  /** Which sizes have their pictures, and what to do when the one it glided to has them, and all sizes on the way. */
+  const arrived = useRef<{ sizes: Set<number>; then: { sizes: number[]; run: () => void } | null }>({ sizes: new Set(), then: null });
   /** Where the list has to be scrolled to while it takes over. */
   const settleAt = useRef<number | null>(null);
   /** Stops what the end of a change still waits for. */
@@ -143,7 +143,10 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
   const there = (which: number) => {
     const { sizes, then } = arrived.current;
     sizes.add(which);
-    if (then?.size === which) then.run();
+    if (then?.sizes.every((one) => sizes.has(one))) {
+      arrived.current.then = null;
+      then.run();
+    }
   };
   const end = () => {
     phase.current = 'still';
@@ -165,16 +168,19 @@ export function useClipSizes({ clips, width, fontScale, enabled, scrolled, room 
     if (phase.current === 'pinching') end();
   };
   const choose = (which: number) => {
-    const stop = going.current?.stops[which];
-    if (!stop || which === going.current?.at) return end();
+    const made = going.current;
+    const stop = made?.stops[which];
+    if (!made || !stop || which === made.at) return end();
     const run = () => {
       phase.current = 'settling';
       settleAt.current = stop.scroll;
       setAt(which);
       saveClipSize(which);
     };
-    if (arrived.current.sizes.has(which)) run();
-    else arrived.current.then = { size: which, run };
+    // A size on the way without its pictures would show the list's new lines through it, not yet in place.
+    const sizes = sizesTo(made, which);
+    if (sizes.every((one) => arrived.current.sizes.has(one))) run();
+    else arrived.current.then = { sizes, run };
   };
   /** Again once the list has its new length, as it could not scroll that far before. */
   const stay = () => {

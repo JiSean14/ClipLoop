@@ -28,7 +28,8 @@ function usePicture({ id, fileName, turns }: Props['clip']) {
         if (current) setFound((before) => (before?.key === key && before.uri === uri ? before : { key, uri }));
       },
       () => {
-        if (current) setFound({ key, uri: null }); // A plain tile. Opening the clip says what is wrong.
+        // A plain tile, unless its picture shows already. Opening the clip says what is wrong.
+        if (current) setFound((before) => (before?.key === key ? before : { key, uri: null }));
       },
     );
     return () => {

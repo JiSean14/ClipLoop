@@ -1,6 +1,6 @@
 import type { Clip } from '@/data/library';
 import { CLIP_SIZES, linesOf } from './clip-lines';
-import { headSeen, hold, momentOf, placesInRow, planZoom, reach, restAt, seen, shiftFor, type Plan, type View } from './zoom';
+import { headSeen, hold, momentOf, placesInRow, planZoom, reach, restAt, seen, shiftFor, sizesTo, type Plan, type View } from './zoom';
 
 const now = new Date(2026, 11, 26, 10).getTime();
 const clips = Array.from({ length: 60 }, (_, n) => ({ id: `c${n}`, startedAt: now - Math.floor(n / 13) * 86_400_000 }) as Clip);
@@ -143,4 +143,13 @@ test('it goes only a little ahead of a size that is not ready, and catches up wi
   expect(reach(plan, 0, held([0, 0, 0, 0]))).toBe(0);
   // Growing clips leave no room, so nothing holds them.
   expect(reach(plan, logOf(plan, 0), held([0, 1, 0, 0]))).toBe(logOf(plan, 0));
+});
+
+test('a pinch waits for every size on its way, and for no other', () => {
+  expect(sizesTo(planOf(3), 1)).toEqual([1, 2]);
+  expect(sizesTo(planOf(0), 3)).toEqual([1, 2, 3]);
+  expect(sizesTo(planOf(1), 2)).toEqual([2]);
+  const plan = planOf(0);
+  // A size it cannot go to is never drawn, so waiting for it would never end.
+  expect(sizesTo({ ...plan, stops: plan.stops.map((stop, size) => (size === 1 ? null : stop)) }, 2)).toEqual([2]);
 });

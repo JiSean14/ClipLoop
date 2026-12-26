@@ -220,7 +220,7 @@ Status: built on 25 December 2026. Not run on a phone yet. The screens were look
 
 Now the whole 9:16 picture is as wide as the screen, and the controls lie straight on it, small and without a box. Sound, grid, light and settings moved to the row above the picture. The camera screen is black in light mode too. This replaces the rounded frame, the frame's border and the place of the small buttons in the design, for `ux-designer` to take over. Not yet known: whether the larger preview keeps 4K smooth on the Honor.
 
-**Zoom,** added on 26 December 2026 at the user's request: a pinch, no fixed buttons. It goes as far as the phone's camera says it can. The number between the two texts above the ruler shows the zoom, and a tap on it goes back to 1x. It also works while recording, not while locked. Android puts the zoom back to 1x when the camera rests between clips, so the app sets it again. Not yet known: whether the Honor lets other apps go below 1x, to its wide camera.
+**Zoom,** added on 26 December 2026 at the user's request: a pinch, no fixed buttons. It goes as far as the phone's camera says it can. The number between the two texts above the ruler shows the zoom, and a tap on it goes back to 1x. It also works while recording, not while locked. Android puts the zoom back to 1x when the camera rests between clips, so the app sets it again. The Honor X9d lists only its main camera (1x to 8x) and its front camera for other apps, so there is no 0.6x on it. "Show cameras" under Test version lists them, and from the next full build also asks for cameras the phone leaves out of its list. Phones that let other apps use the wide lens through the main camera go below 1x with the same pinch.
 
 ## Pieces 8 and 9: reels
 

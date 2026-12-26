@@ -60,6 +60,8 @@ export type Measurements = {
 
 type VideoToolsModule = {
   readPhone(): PhoneReading;
+  /** For testing: cameras that the phone leaves out of its list, one line each. */
+  unlistedCameras(): Promise<string[]>;
   /** Rejects when the video cannot be read. Takes a path, not a `file://` address. */
   readClip(path: string): Promise<ClipInfo>;
   /**

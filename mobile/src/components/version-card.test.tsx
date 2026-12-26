@@ -22,6 +22,10 @@ jest.mock('react-native-vision-camera', () => ({
     },
   ],
 }));
+jest.mock('@/modules/video-tools', () => ({
+  __esModule: true,
+  default: { unlistedCameras: async () => ['back 2: 1.7 mm, sensor 2592x1944'] },
+}));
 const mockUpdates = Updates as unknown as Record<string, jest.Mock>;
 
 const ask = () => act(async () => fireEvent.press(screen.getByText('Get the latest version')));
@@ -46,4 +50,5 @@ test('the cameras of this phone can be listed, also one that does not tell every
   await act(async () => fireEvent.press(screen.getByText('Show cameras')));
   expect(screen.getByText(/back 0: wide-angle zoom 1 to 10, 5\.59 mm largest video 3840x2160/)).toBeTruthy();
   expect(screen.getByText(/back 2: ultra-wide-angle zoom 0\.6 to 8, \? mm largest video \?/)).toBeTruthy();
+  expect(screen.getByText(/Not on the phone's list: back 2: 1\.7 mm/)).toBeTruthy();
 });

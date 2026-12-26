@@ -27,6 +27,7 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: async (key: string) => void mockSafe.delete(key),
 }));
 jest.mock('react-native-vision-camera', () => ({}));
+jest.mock('@/modules/video-tools', () => ({}));
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: async () => mockPage() }));
 jest.mock('@/account/server', () => ({
   ...jest.requireActual<object>('@/account/server'),

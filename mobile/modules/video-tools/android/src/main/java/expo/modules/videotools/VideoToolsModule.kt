@@ -3,6 +3,8 @@ package expo.modules.videotools
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -35,6 +37,27 @@ class VideoToolsModule : Module() {
   /** Every job up to this one was cancelled, also those that have not started. */
   @Volatile private var stoppedJob = 0
   @Volatile private var joined = 0.0
+
+  /** For testing: cameras that the phone leaves out of its list, but still describes when asked by number. */
+  private fun unlistedCameras(): List<String> {
+    val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+    val listed = manager.cameraIdList.toSet()
+    return (0..127).map { it.toString() }.filter { it !in listed }.mapNotNull { id ->
+      try {
+        val camera = manager.getCameraCharacteristics(id)
+        val side = when (camera.get(CameraCharacteristics.LENS_FACING)) {
+          CameraCharacteristics.LENS_FACING_BACK -> "back"
+          CameraCharacteristics.LENS_FACING_FRONT -> "front"
+          else -> "other"
+        }
+        val lens = camera.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.joinToString() ?: "?"
+        val size = camera.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)?.toString() ?: "?"
+        "$side $id: $lens mm, sensor $size"
+      } catch (_: Exception) {
+        null
+      }
+    }
+  }
 
   override fun definition() = ModuleDefinition {
     Name("VideoTools")
@@ -104,6 +127,10 @@ class VideoToolsModule : Module() {
       stoppedJob = Int.MAX_VALUE
       bodyFinder?.close()
       bodyFinder = null
+    }
+
+    AsyncFunction("unlistedCameras") {
+      unlistedCameras()
     }
 
     Function("readPhone") {

@@ -54,8 +54,8 @@ export const OnVideo = {
 
 /** Keeps words and thin lines readable straight on the picture, without a dark area behind them. */
 export const OUTLINE = {
-  words: { textShadowColor: 'rgba(0, 0, 0, 0.8)', textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } },
-  shape: { boxShadow: '0px 0px 3px rgba(0, 0, 0, 0.6)' },
+  words: { textShadowColor: '#000000', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },
+  shape: { boxShadow: '0px 0px 4px rgba(0, 0, 0, 0.9)' },
 } as const;
 
 /** Behind a question or a panel. */

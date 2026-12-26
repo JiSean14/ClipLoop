@@ -24,6 +24,8 @@ def adb(*args, binary=False):
 def nodes():
     """What a screen reader reaches: (words, middle x, middle y, box)."""
     for _ in range(4):
+        # While something moves the dump can fail, and the last screen would be read as this one.
+        adb('shell', 'rm', '-f', '/sdcard/screen.xml')
         adb('shell', 'uiautomator', 'dump', '--compressed', '/sdcard/screen.xml')
         text = adb('shell', 'cat', '/sdcard/screen.xml')
         try:
@@ -91,6 +93,12 @@ def leave_reel():
 
 
 def main():
+    # Like the person's phone: a newer version that Expo has comes while the app is open, and shows the next time.
+    time.sleep(30)
+    adb('shell', 'am', 'force-stop', APP)
+    adb('shell', 'monkey', '-p', APP, '-c', 'android.intent.category.LAUNCHER', '1')
+    wait('^Sessions$', 60)
+    time.sleep(3)
     show('Record setup')
     tap('^Session settings$')
     wait('^Close settings$')
@@ -148,7 +156,8 @@ def main():
     tap('^Preview')
     time.sleep(6)
     show('Preview')
-    tap('^Close the preview$')
+    # The moving picture can keep its buttons from being read.
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
     tap('^Make reel$')
     wait('^Your reel$', 120)
     time.sleep(2)

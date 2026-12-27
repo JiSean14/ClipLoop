@@ -497,3 +497,13 @@ The user wanted finer settings and chose this from four working concepts. The de
 The reviewer read those changes too, and found that a second finger made the ruler jump. It now takes one finger only. The virtual phone then showed that Android also takes a quick pinch for a tap by the last finger, so a tap now has to end where it began.
 
 Status: built and tested on this computer, in a browser and on the virtual phone. Not tried on an iPhone.
+
+## Darker edge around the words, 27 December 2026
+
+On a bright picture the white words were hard to read, seen on the virtual phone and by the user on a stone floor. The user chose the stronger edge from a concept.
+
+- `mobile/src/components/text-on-picture.tsx`: a text can have only one shadow, so two copies with a tight one lie behind the words. A screen reader does not see them. On the dimmed screen there are none, as they would draw for nothing.
+- Android counts a shadow's size in the screen's own dots, not in the app's. `OUTLINE` in `mobile/src/constants/theme.ts` corrects that.
+- The ruler's lines, the pull bar and the record button got a thinner, darker edge.
+
+Status: built and tested on this computer and in a browser. Not looked at by the reviewer, as only the look changes.

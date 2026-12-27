@@ -494,6 +494,6 @@ The user wanted finer settings and chose this from four working concepts. The de
 
 **Found on the virtual phone:** Android forgets how far the finger went before it counts as a drag. On a slow phone that was half the drag. The ruler now adds it. A quick flick lost its last part in the same way. The small labels were cut off at the largest text. In 2 of 432 openings the first tap after the app started did nothing, so all ticks are now one shape instead of 57 views with a shadow each.
 
-The reviewer read those changes too, and found that a second finger made the ruler jump. It now takes one finger only.
+The reviewer read those changes too, and found that a second finger made the ruler jump. It now takes one finger only. The virtual phone then showed that Android also takes a quick pinch for a tap by the last finger, so a tap now has to end where it began.
 
 Status: built and tested on this computer, in a browser and on the virtual phone. Not tried on an iPhone.

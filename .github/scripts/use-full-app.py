@@ -220,18 +220,19 @@ def flick(setting, part, count):
     return before.split(', ', 1)[1], after.split(', ', 1)[1], longest
 
 
-def two_fingers(setting):
-    """A second finger that lands before the first has moved must not make the ruler jump."""
+def two_fingers(setting, last):
+    """A quick pinch must not move a ruler, whichever finger leaves last: 0 for the left one."""
     before, x, y, box = wait(f'^{setting}, ', last=True)
     device, most = touch_screen()
     size = tuple(map(int, re.search(r'(\d+)x(\d+)', adb('shell', 'wm', 'size')).groups()))
     left, right = x - (box[2] - box[0]) * 0.25, x + (box[2] - box[0]) * 0.25
     steps = [[(left, y), None], [(left, y), (right, y)]]
-    steps += [[(left - 8 * n, y), (right + 8 * n, y)] for n in range(10)] + [[None, None]]
+    steps += [[(left - 8 * n, y), (right + 8 * n, y)] for n in range(10)]
+    steps += [[place if finger == last else None for finger, place in enumerate(steps[-1])], [None, None]]
     touch(device, most, size, steps, quick=True)
     time.sleep(2)
     after = wait(f'^{setting}, ', last=True)[0]
-    print(f'TWO FINGERS: {before} -> {after}', flush=True)
+    print(f'TWO FINGERS, {last} last: {before} -> {after}', flush=True)
     if after != before:
         fail('two fingers moved the ruler')
 
@@ -274,7 +275,8 @@ def use_rulers():
         fail('the virtual phone was too slow to flick')
     if min(went) < 12 or max(went) < 19:
         fail(f'a flick did not go on: {went}')
-    two_fingers('Each clip lasts')
+    for last in (0, 1):
+        two_fingers('Each clip lasts', last)
     slide('Each clip lasts', 0.5, 120)
     to_first('One clip every')
     if '15 sec' not in wait('^Each clip lasts, ', last=True)[0]:

@@ -6,11 +6,12 @@ import { useState, type ReactElement } from 'react';
 import { Ruler } from './ruler';
 
 const mockDrag: Record<string, (event: object) => void> = {};
+const mockTap: Record<string, (event: object) => void> = {};
 const mockReaction: { now?: (now: number, before: number) => void } = {};
 jest.mock('react-native-gesture-handler', () => ({
   GestureDetector: ({ children }: { children: ReactElement }) => children,
   usePanGesture: (made: object) => Object.assign(mockDrag, made),
-  useTapGesture: () => null,
+  useTapGesture: (made: object) => Object.assign(mockTap, made),
   useCompetingGestures: () => null,
 }));
 
@@ -47,6 +48,18 @@ test('a flick tells at once where it comes to rest, along the side the phone is 
   mockDrag.onDeactivate({ ...still, translationY: -6 - 13 * 4, velocityY: -13 * 20 }); // One more since the last update.
   await frame();
   expect(chosen).toEqual([20]); // 5 by the finger, and 5 by the flick.
+});
+
+test('a tap counts where the finger landed, not where the last finger of a pinch leaves', async () => {
+  await render(ruler(10)); // It has no width here, so its marker is at 0.
+  mockDrag.onBegin(still);
+  mockTap.onActivate({ x: 178 });
+  await frame();
+  expect(chosen).toEqual([]);
+  mockDrag.onBegin({ ...still, x: 130 });
+  mockTap.onActivate({ x: 130 });
+  await frame();
+  expect(chosen).toEqual([20]);
 });
 
 test('a choice that the app shows late does not stop the finger', async () => {

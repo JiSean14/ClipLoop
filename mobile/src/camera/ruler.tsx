@@ -24,6 +24,8 @@ const ACROSS: [number, number] = [-12, 12];
 const REACH = 0.26;
 /** How far the ruler can be pulled past its ends, in choices. */
 const GIVE = 0.6;
+/** How far a finger can move and still tap. */
+const TAP = 10;
 const LABEL_WIDTH = 48;
 const LABEL_TOP = 40;
 const LARGEST_LABEL = 1.2;
@@ -265,10 +267,12 @@ function useSliding({ at, last, width, turn, onSlide }: Sliding) {
     },
   });
   const tap = useTapGesture({
-    maxDistance: 10,
+    maxDistance: TAP,
     onActivate: ({ x }) => {
       'worklet';
-      slideTo(place.get() + (x - width / 2) / STEP, 260);
+      // A quick pinch counts as a tap by the finger that leaves last, as the middle of the two did not move.
+      if (Math.abs(x - touched.get()) > TAP) slideTo(place.get(), 120);
+      else slideTo(place.get() + (x - width / 2) / STEP, 260);
     },
     onFinalize: ({ canceled }) => {
       'worklet';

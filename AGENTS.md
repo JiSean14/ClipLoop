@@ -33,4 +33,5 @@ Read [CONTEXT.md](CONTEXT.md) to pick a stage, then only that stage's contract a
 - One home per fact. Link to it, do not copy it.
 - Stage folders and files follow `_core/CONVENTIONS.md`. If the `icm-architect` skill suggests different names, keep the ones here.
 - Bundle ID, package name, store submissions and anything that spends money: ask the user every time.
+- One branch and one pull request into `main` per feature. Start the branch from the newest `main`. Merge only when its checks have passed and the user has approved the feature, then delete the branch.
 - Never commit signing keys, store credentials or `.env` files.

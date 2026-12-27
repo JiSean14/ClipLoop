@@ -41,4 +41,4 @@ jobs:
       - name: Open it on a virtual phone
         run: .github/scripts/open-on-android.sh app-release.apk com.clipterval.preview 'One clip every'
       - name: Open the settings again and again
-        run: pip install --quiet --break-system-packages pillow && .github/scripts/open-settings.py pictures
+        run: (command -v ffmpeg || sudo apt-get install -y -q ffmpeg) >/dev/null && pip install --quiet --break-system-packages pillow && .github/scripts/open-settings.py pictures

@@ -93,7 +93,10 @@ export function Editor({ title, warning, onWarned, reel, chosen: first, leftOut,
         )}
         <View style={styles.picture}>
           {items.length > 0 ? (
-            <Stage player={player} frame={frameOf(items)} />
+            // Outside the layout: on Android its height would otherwise push the tools off the screen.
+            <View style={StyleSheet.absoluteFill}>
+              <Stage player={player} frame={frameOf(items)} />
+            </View>
           ) : (
             <ThemedText style={styles.empty}>No clips in this reel. Tap Add clips to add some.</ThemedText>
           )}

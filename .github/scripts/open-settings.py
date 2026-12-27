@@ -9,7 +9,7 @@ spec = importlib.util.spec_from_file_location('app', pathlib.Path(__file__).with
 app = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(app)
 
-ROUNDS, OPENINGS = 25, 3
+ROUNDS, OPENINGS = 15, 10
 
 
 def comes(words, seconds):

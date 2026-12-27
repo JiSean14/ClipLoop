@@ -1,4 +1,4 @@
-# Whether the session settings open every time, with the panel of this commit and with the one before it.
+# Whether the session settings open every time, on three virtual phones. Runs when its own files change.
 name: Android settings check
 
 on:
@@ -18,16 +18,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        panel: [before, now]
+        phone: [1, 2, 3]
     env:
       APP_VARIANT: full
       OFFLINE: 1
     steps:
       - uses: actions/checkout@v7
-      - if: matrix.panel == 'before'
-        run: |
-          git fetch --depth 1 origin 128720bf84ec887da3bbe1a0adadd138b176ae9e
-          git checkout FETCH_HEAD -- mobile/src/camera/setup-panel.tsx
       - uses: actions/setup-node@v7
         with:
           node-version: 22

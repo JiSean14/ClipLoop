@@ -21,6 +21,7 @@ Object.assign(jest.requireMock<object>('react-native-reanimated'), {
   default: { View, ScrollView, createAnimatedComponent: (component: unknown) => component },
   isSharedValue: () => false,
   useComposedEventHandler: () => null,
+  useReducedMotion: () => false,
   useSharedValue: (first: unknown) => useState(() => new Shared(first))[0],
   useDerivedValue: (find: () => unknown) => ({ get: find }),
   useAnimatedStyle: (find: () => unknown) => find(),

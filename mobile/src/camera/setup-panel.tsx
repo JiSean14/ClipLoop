@@ -1,8 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
 import { X } from 'lucide-react-native';
-import { BackHandler, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, BackHandler, Easing, Pressable, ScrollView, StyleSheet, useAnimatedValue, useWindowDimensions, View } from 'react-native';
 import { useEffect } from 'react';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Choice } from '@/components/choice';
@@ -45,19 +45,27 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
 
   const heading = useReadFirst();
 
-  // Not the library's own `entering`: with that the panel once stayed below the screen, with everything dimmed.
+  // Not Reanimated: on a virtual phone it sometimes lost this animation, as the panel had only just been added. Then the
+  // panel stayed below the screen. `.github/scripts/open-settings.py` counts how often that happens.
   const { height } = useWindowDimensions();
-  const shown = useSharedValue(0);
+  const still = useReducedMotion();
+  const shown = useAnimatedValue(0);
   useEffect(() => {
-    shown.set(withTiming(1, { duration: 220 }));
-  }, [shown]);
-  const dimmed = useAnimatedStyle(() => ({ opacity: shown.get() }));
-  const slid = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - shown.get()) * height }] }));
+    const slide = Animated.timing(shown, {
+      toValue: 1,
+      duration: still ? 0 : 220,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    });
+    slide.start();
+    return () => slide.stop();
+  }, [shown, still]);
+  const slid = { transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] };
 
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
       <StatusBar style="light" />
-      <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, dimmed]}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, { opacity: shown }]}>
         {/* A screen reader has the button with the cross. */}
         <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={StyleSheet.absoluteFill} />
       </Animated.View>

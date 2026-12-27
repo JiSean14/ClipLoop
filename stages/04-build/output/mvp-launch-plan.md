@@ -10,7 +10,7 @@ No account is needed for these.
 
 - [ ] **Find testers.** 15 to 20 people with Android phones and a Google account. Google asks for 12 who stay 14 days in a row, so have spares. *You*
 - [ ] **Decide what the public may see about you.** Google Play can show a seller's address and phone number, also for a personal account (check). Look into a business address or mailbox, and a separate phone number, if you do not want your home ones shown. *You*
-- [ ] **Give the details for the legal pages:** name to show, postal address, support email, minimum age, how fast support answers. *You*
+- [ ] **Give the details for the legal pages:** name to show, postal address, support email, how fast support answers. *You*
 - [ ] **Check the name.** Search "Clipterval" in both stores, on the web and in trademark registers. *Claude searches, you decide*
 - [ ] **Choose the final app ID.** It cannot change once the app is in a store. *You, from Claude's suggestion*
 - [ ] **Set prices** for minutes and the subscription. *You, from Claude's suggestion*
@@ -67,7 +67,7 @@ Reconsider a paid test if the app starts storing videos online, a business custo
 ## Step 5: Google Play's 14-day test
 
 - [ ] Write the store page: name, description, screenshots, age rating. *Claude drafts, you approve*
-- [ ] Fill in the privacy answers. They must match the privacy page and what the app really sends. *Claude drafts, you approve*
+- [ ] Fill in the privacy answers. They must match the privacy page and what the app really sends. Choose 18 and over as the audience, so that Google's extra rules for children's apps do not apply (check). *Claude drafts, you approve*
 - [ ] Full test on the virtual phone and on at least three real Android phones of different makes. *`qa-engineer`, you and friends*
 - [ ] Start the closed test. Every tester joins, installs from the Play Store and stays all 14 days. *You*
 - [ ] Ask what they think in week one and week two, and write down what was fixed. Google asks about this afterwards. *You and Claude*
@@ -86,7 +86,7 @@ The app is run from Malaysia. This comes from summaries by law firms and others 
 - [ ] **Business registration (SSM).** One guide says anyone doing business must register, and gives about RM30 a year under your own name or RM60 under a trade name. Ask SSM whether an app with ads and purchases counts, and from when. *You, before the first sale*
 - [ ] **Income tax.** Ask an accountant or LHDN how to declare what the app earns. *You, before the first sale*
 - [ ] **Privacy notice in Bahasa Malaysia and English.** The privacy law (PDPA) asks for both. *Claude drafts, a fluent person checks the Malay*
-- [ ] **Users under 18.** They cannot give consent themselves, so a parent may have to. Suggested: 18, or younger with a parent's permission. The notice must say whether data of under-18s is used. *You decide*
+- [ ] **Users under 18.** They cannot give consent themselves. Have the wording in the privacy page and terms checked, and whether the app itself must ask. *Whoever checks the legal pages*
 - [ ] **Data kept abroad.** The notice must say who receives data in other countries and why. Suggested place for the server: Singapore. *Claude*
 - [ ] **A leak.** Tell the Commissioner within 72 hours if it could do significant harm or touches more than 1,000 people. Tell the people themselves within 7 days after that if it could do significant harm. This goes into the plan for a leak. *Claude drafts*
 - [ ] **Data protection officer.** Find out from how many users one is needed. *Whoever checks the legal pages*
@@ -100,5 +100,6 @@ The app does not open on an iPhone yet. After that is built: Apple membership at
 
 ## Decided
 
+- Minimum age: 18, or younger with a parent's permission, 27 December 2026.
 - Google Play account in your own name, not a company, 27 December 2026.
 - Sign-in emails stay on Resend's free plan. After 100 in a day, email codes stop until the next day. Google sign-in and guest use carry on. The owner is warned at 50.

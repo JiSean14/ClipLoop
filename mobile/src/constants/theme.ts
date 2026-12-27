@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { PixelRatio, Platform } from 'react-native';
 
 /** From the approved design, "Look". */
 export const Colors = {
@@ -74,10 +74,15 @@ export const AroundPicture = {
   dark: { fill: DIMMED, ink: OnVideo.text, line: OnVideo.mark, marker: OnVideo.marker, record: OnVideo.record },
 } as const;
 
+/** Android counts this in the screen's own dots and blurs less for the same number, so this makes both phones alike. */
+const blur = (size: number) => (Platform.OS === 'android' ? ((size / 2) * PixelRatio.get() - 0.5) / 0.577 : size);
+
 /** Keeps words and thin lines readable straight on the picture, without a dark area behind them. */
 export const OUTLINE = {
-  words: { textShadowColor: '#000000', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },
-  shape: { boxShadow: '0px 0px 4px rgba(0, 0, 0, 0.9)' },
+  words: { textShadowColor: '#000000', textShadowRadius: blur(4), textShadowOffset: { width: 0, height: 1 } },
+  /** Tight around the letters. See `TextOnPicture`. */
+  edge: { textShadowColor: '#000000', textShadowRadius: blur(2), textShadowOffset: { width: 0, height: 0 } },
+  shape: { boxShadow: '0px 0px 0px 0.5px rgba(0, 0, 0, 0.3), 0px 0px 4px rgba(0, 0, 0, 0.95)' },
 } as const;
 
 /** Behind a question or a panel. */

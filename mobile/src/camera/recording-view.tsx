@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Digits } from '@/components/digits';
 import { IconButton } from '@/components/icon-button';
+import { TextOnPicture } from '@/components/text-on-picture';
 import { ThemedText } from '@/components/themed-text';
 import { Upright } from '@/components/upright';
 import { OnVideo, OUTLINE, Radius, Spacing } from '@/constants/theme';
@@ -98,6 +99,7 @@ export function Countdown({ snapshot, turn, locked, zoom }: CountdownProps) {
   const { status, line, number } = wordsFor(snapshot);
   const { dimmed } = snapshot;
   const sideways = turn === 90 || turn === 270;
+  const Words = dimmed ? ThemedText : TextOnPicture;
   const size = (dimmed ? 96 : 56) * (sideways ? 0.7 : 1) * (number.length > 4 ? 0.8 : 1);
   return (
     <Upright turn={turn} style={dimmed ? styles.middle : styles.lower}>
@@ -105,24 +107,24 @@ export function Countdown({ snapshot, turn, locked, zoom }: CountdownProps) {
         <View style={styles.top}>
           <StatusPill snapshot={snapshot} />
           {zoom !== 1 && (
-            <ThemedText type="small" maxFontSizeMultiplier={1.4} accessibilityLabel={`Zoom ${zoomWords(zoom)}`} style={styles.onVideo}>
+            <TextOnPicture type="small" maxFontSizeMultiplier={1.4} accessibilityLabel={`Zoom ${zoomWords(zoom)}`}>
               {zoomWords(zoom)}
-            </ThemedText>
+            </TextOnPicture>
           )}
         </View>
       )}
       <View style={[styles.count, sideways && styles.edge]} pointerEvents="none">
         {line !== '' && (
-          <ThemedText maxFontSizeMultiplier={1.6} style={styles.onVideo}>
+          <Words maxFontSizeMultiplier={1.6} style={styles.onVideo}>
             {line}
-          </ThemedText>
+          </Words>
         )}
         {number === '' ? (
-          <ThemedText type="subtitle" maxFontSizeMultiplier={1.3} style={styles.onVideo}>
+          <Words type="subtitle" maxFontSizeMultiplier={1.3} style={styles.onVideo}>
             {snapshot.session.phase.kind === 'paused' ? 'Paused' : ''}
-          </ThemedText>
+          </Words>
         ) : (
-          <Digits value={number} size={size} color={dimmed ? OnVideo.buttonOn : OnVideo.text} />
+          <Digits value={number} size={size} onPicture={!dimmed} />
         )}
         {dimmed && (
           <ThemedText maxFontSizeMultiplier={1.6} style={styles.dimText}>
@@ -227,9 +229,7 @@ const styles = StyleSheet.create({
   count: { alignItems: 'center', alignSelf: 'stretch', gap: Spacing.one, paddingHorizontal: Spacing.three },
   top: { alignItems: 'center', gap: Spacing.one },
   edge: { paddingBottom: Spacing.three },
-  onVideo: {
-    ...OUTLINE.words,
-    color: OnVideo.text, textAlign: 'center' },
+  onVideo: { color: OnVideo.text, textAlign: 'center' },
   dimText: { color: OnVideo.buttonOn, textAlign: 'center' },
   marks: {
     flexDirection: 'row',

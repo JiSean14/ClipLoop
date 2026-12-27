@@ -128,8 +128,8 @@ function Ticks({ last, color, outlined }: { last: number; color: string; outline
     <Svg width={length + 2 * SPARE} height={TICK + 2 * SPARE} style={styles.ticks}>
       {outlined && (
         <Line
-          x1={SPARE - 1} x2={SPARE + length + 1} y1={middle} y2={middle}
-          stroke="#000000" strokeOpacity={0.3} strokeWidth={TICK + 2} strokeDasharray={[3, STEP - 3]}
+          x1={SPARE - 0.5} x2={SPARE + length + 0.5} y1={middle} y2={middle}
+          stroke="#000000" strokeOpacity={0.6} strokeWidth={TICK + 1} strokeDasharray={[2, STEP - 2]}
         />
       )}
       <Line

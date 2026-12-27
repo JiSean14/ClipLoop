@@ -2,6 +2,7 @@ import { Camera as CameraIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { TextOnPicture } from '@/components/text-on-picture';
 import { ThemedText } from '@/components/themed-text';
 import { Upright } from '@/components/upright';
 import { OnVideo, OUTLINE, Radius, Spacing, TouchTarget } from '@/constants/theme';
@@ -51,21 +52,21 @@ export function SetupView(props: Props) {
         )}
         <View style={styles.row}>
           <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <ThemedText type="small" maxFontSizeMultiplier={1.6} style={styles.left}>
+            <TextOnPicture type="small" maxFontSizeMultiplier={1.6}>
               One clip every
-            </ThemedText>
-            <ThemedText type="strong" maxFontSizeMultiplier={1.4} style={[styles.left, styles.value]}>
+            </TextOnPicture>
+            <TextOnPicture type="strong" maxFontSizeMultiplier={1.4} style={styles.value}>
               {shortTime(setup.gapSeconds)}
-            </ThemedText>
+            </TextOnPicture>
           </View>
           {access === 'allowed' && <Zoom {...props} />}
           <View accessible style={styles.summary}>
-            <ThemedText type="strong" maxFontSizeMultiplier={1.6} style={[styles.onVideo, styles.right]}>
+            <TextOnPicture type="strong" maxFontSizeMultiplier={1.6} style={styles.right}>
               {words.clips}
-            </ThemedText>
-            <ThemedText type="small" maxFontSizeMultiplier={1.6} style={[styles.onVideo, styles.right]}>
+            </TextOnPicture>
+            <TextOnPicture type="small" maxFontSizeMultiplier={1.6} style={styles.right}>
               {words.video}
-            </ThemedText>
+            </TextOnPicture>
           </View>
         </View>
         <Ruler
@@ -87,9 +88,11 @@ export function SetupView(props: Props) {
 
 function Into({ name }: { name: string }) {
   return (
-    <ThemedText type="small" numberOfLines={1} maxFontSizeMultiplier={1.4} style={[styles.onVideo, styles.into]}>
-      {name}
-    </ThemedText>
+    <View style={styles.into}>
+      <TextOnPicture type="small" numberOfLines={1} maxFontSizeMultiplier={1.4} style={styles.center}>
+        {name}
+      </TextOnPicture>
+    </View>
   );
 }
 
@@ -107,9 +110,9 @@ function Zoom({ zoom, onNormalZoom, onZoomStep }: Props) {
       }
       onPress={onNormalZoom}
       style={styles.zoom}>
-      <ThemedText type="small" maxFontSizeMultiplier={1.2} style={styles.onVideo}>
+      <TextOnPicture type="small" maxFontSizeMultiplier={1.2}>
         {zoomWords(zoom)}
-      </ThemedText>
+      </TextOnPicture>
     </Pressable>
   );
 }
@@ -145,7 +148,7 @@ const styles = StyleSheet.create({
   lower: { paddingHorizontal: SIDE },
   bar: { ...OUTLINE.shape, backgroundColor: OnVideo.mark },
   onVideo: { ...OUTLINE.words, color: OnVideo.text, textAlign: 'center' },
-  left: { ...OUTLINE.words, color: OnVideo.text },
+  center: { textAlign: 'center' },
   right: { textAlign: 'right' },
   value: { fontSize: 20, lineHeight: 26 },
   // It must be read, so it alone has a box.

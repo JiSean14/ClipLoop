@@ -228,7 +228,7 @@ These rules also hold on [Recording](#2-recording).
 
 - Controls are small and sit straight on the picture, with no box or dark gradient behind the group.
 - They never make the picture smaller, and they stay clear of its edges.
-- Words and thin lines have a dark outline, so they can be read on a bright picture. The outline stays for now.
+- Words have a tight, dark edge with a soft shadow around it, and thin lines a thin dark edge, so they can be read on a bright picture. The user chose this stronger edge on 27 December 2026, after trying the softer one.
 - Only these have their own dark, see-through fill:
   - the thumbnail and flip camera
   - Pause and Lock

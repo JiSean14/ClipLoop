@@ -6,15 +6,7 @@ The user approved the updated [design](../../02-design/output/mvp-design.md) on 
 
 ## Before the public launch
 
-Agreed with the user on 27 December 2026. 05-verify picks up what is still open here.
-
-- [ ] **Load test the server once.** About 1,000 pretend people open the app, sign in, send finished sessions and ask for their minutes at the same time. Needs the Supabase account.
-  - Only on a separate test project with made-up people, never on the real one.
-  - It sends no real emails, as those use up the 100 a day.
-  - Ask the user first if the test project or its traffic would cost money.
-  - Passes if no session is lost or counted twice, and the app still records and shows the last known balance while the server is slow or refuses.
-
-**Decided:** sign-in emails stay on Resend's free plan, 100 a day. Above that, email codes stop until the next day. Google sign-in and guest use carry on. The owner is warned at 50.
+Everything still to do besides building the app is in the [launch plan](mvp-launch-plan.md).
 
 ## Piece 1: recording trial
 

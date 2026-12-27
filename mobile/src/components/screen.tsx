@@ -33,7 +33,7 @@ export function Screen({ title, children, left, right, narrow = false, onTitle }
             accessibilityRole={onTitle ? 'button' : 'header'}
             accessibilityHint={onTitle && 'Opens Edit session'}
             style={styles.title}>
-            <ThemedText type="strong" numberOfLines={2} maxFontSizeMultiplier={narrow ? 1.4 : undefined} style={styles.centered}>
+            <ThemedText type="strong" numberOfLines={2} maxFontSizeMultiplier={narrow ? 1.2 : undefined} style={styles.centered}>
               {title}
             </ThemedText>
           </Pressable>

@@ -133,7 +133,7 @@ def edit_reel():
     """Every part of the timeline, with real touches."""
     _, _, _, box = wait('^Rotate reel$')
     if box[3] - box[1] < 150:
-        fail('the tools do not fit on the screen')
+        fail('the tools of the editor do not fit on the screen')
     _, x, y, _ = wait('^Play$')
     PLAY[:] = [str(x), str(y)]
     tap('^Play$')

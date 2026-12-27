@@ -1,8 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
 import { X } from 'lucide-react-native';
-import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useEffect } from 'react';
-import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Choice } from '@/components/choice';
@@ -45,17 +45,26 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
 
   const heading = useReadFirst();
 
+  // Not the library's own `entering`: with that the panel once stayed below the screen, with everything dimmed.
+  const { height } = useWindowDimensions();
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    shown.set(withTiming(1, { duration: 220 }));
+  }, [shown]);
+  const dimmed = useAnimatedStyle(() => ({ opacity: shown.get() }));
+  const slid = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - shown.get()) * height }] }));
+
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
       <StatusBar style="light" />
-      <Animated.View entering={FadeIn.duration(150)} style={[StyleSheet.absoluteFill, styles.scrim]}>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, dimmed]}>
         {/* A screen reader has the button with the cross. */}
         <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={StyleSheet.absoluteFill} />
       </Animated.View>
       <SafeAreaView style={styles.fill} pointerEvents="box-none">
         <View style={styles.fill} pointerEvents="box-none">
           <Upright turn={turn} style={styles.bottom}>
-            <Animated.View entering={SlideInDown.duration(220)} style={styles.limit}>
+            <Animated.View style={[styles.limit, slid]}>
               <ThemedView style={styles.panel}>
                 <View style={[styles.row, styles.title]}>
                   <View ref={heading} accessible accessibilityRole="header" style={styles.label}>

@@ -154,13 +154,14 @@ def steps_of_app():
 
 def wait_for_end():
     """Until the app is done with a pinch. This phone translates the app's code, so that takes far longer than on a real one."""
+    # Pictures that were on their way can still arrive after the end.
+    ended = lambda: [step for _, step in steps_of_app() if step in ('start', 'end')][-1:] == ['end']  # noqa: E731
     until = time.time() + 40
     time.sleep(1.5)
     while time.time() < until:
-        steps = steps_of_app()
-        if steps and steps[-1][1] == 'end':
+        if ended():
             time.sleep(1)
-            if steps_of_app()[-1][1] == 'end':
+            if ended():
                 return True
         time.sleep(0.5)
     return False

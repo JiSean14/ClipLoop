@@ -27,7 +27,9 @@ export function Stage({ player, frame }: Props) {
       style={styles.space}
       onLayout={({ nativeEvent: { layout } }) => setSpace({ width: layout.width, height: layout.height })}>
       <Pressable
-        accessible={false} // There is a Play button beside it.
+        // There is a Play button below it. Both are needed: Android also counts what can be clicked as a button.
+        accessible={false}
+        focusable={false}
         onPress={player.toggle}
         style={[styles.frame, { width: frame.width * scale, height: frame.height * scale }]}>
         {player.players.map((one, index) => (

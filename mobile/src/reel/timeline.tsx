@@ -107,7 +107,7 @@ export function Timeline({ items, player, onChoose, onMove, onTrim }: Props) {
           style={row && styles.hidden}
           contentContainerStyle={{ width: total * PX_PER_MS + width }}>
           {/* Beside the clips: back to the whole reel. */}
-          <Pressable accessible={false} testID="beside" onPress={() => onChoose(null)} style={StyleSheet.absoluteFill} />
+          <Pressable accessible={false} focusable={false} testID="beside" onPress={() => onChoose(null)} style={StyleSheet.absoluteFill} />
           <View pointerEvents="box-none" style={[styles.track, { left: width / 2 }]}>
             {marks.map((index) => (
               <View key={index} pointerEvents="none" style={[styles.mark, { left: index * MARK_MS * PX_PER_MS - MARK_WIDTH / 2 }]}>

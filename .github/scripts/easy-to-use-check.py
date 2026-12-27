@@ -194,7 +194,7 @@ def main():
         fail('there is a crash in the log')
     if nameless:
         print('\nWithout a name:', *nameless, sep='\n   ')
-        fail(f'{len(nameless)} buttons have no name')
+        fail(f'buttons without a name: {len(nameless)}')
     print('\nEvery screen could be reached.')
 
 

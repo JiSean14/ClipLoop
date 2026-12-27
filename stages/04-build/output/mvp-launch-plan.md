@@ -35,6 +35,34 @@ In this order, because later ones need earlier ones. Two-step sign-in on every o
 
 *You open them, with Claude's step-by-step help. Keys go in through the secure form, never in chat.*
 
+If you may build more apps, use a general business name for the web address, the support email and the store accounts, not "Clipterval".
+
+## Costs
+
+Prices come from search results of 27 December 2026. Confirm each on its own page before paying.
+
+| Cost | Price | With a second app |
+|---|---|---|
+| Google Play account | 25 USD once | Nothing more |
+| Apple membership, only for iPhone | 99 USD a year | Nothing more |
+| Google sign-in, AdMob | Free | Nothing more |
+| Supabase, from launch | 25 USD a month, with the first project | About 10 USD a month for each further project. This also counts for a test project under the same paid plan |
+| Resend | Free to 100 emails a day, then 20 USD a month | Shares the same limit |
+| Expo | Free to 1,000 users a month, then 19 USD a month for 3,000 | Probably shares the same limit |
+| RevenueCat | Free to 2,500 USD of sales a month, then 1% | Probably shares the same limit |
+| Support email, business registration | Depends on the provider, and SSM | Can be shared under one business name |
+| Web address | Small yearly fee | Can be shared, each app under its own part of it |
+| The stores' share of sales | Google from about 10%, plus a payment fee in some countries. Apple's to be checked | Taken from each app's own sales |
+| Legal check | Ask for a price | Each app needs its own pages |
+| Google's 14-day test | Free | Probably again for each app |
+
+Fixed costs after launch are about 25 USD a month for Android alone, and about 8 more with iPhone.
+
+**Expo's limit.** Quick updates reach 1,000 users a month on the free plan. Above that, the installed app should keep working, but some people may not get a quick update. Before launch, choose one:
+
+- [ ] Stay free, and send important fixes through the Play Store, which has no such limit but waits for Google's review.
+- [ ] Pay for the next plan when the number of users gets close. *You decide. Claude confirms the limit and what happens above it first*
+
 ## Step 3: connect and protect
 
 - [ ] **Keep a test copy apart from the live one.** *Claude*

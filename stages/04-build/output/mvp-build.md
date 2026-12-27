@@ -297,7 +297,7 @@ They should be checked again with real yoga clips.
 
 Asked for and approved by the user on 27 December 2026, after a concept picture. It replaces the editor, the trimmer, the strip and the separate preview of pieces 8 and 9. The design is in [Make a reel](../../02-design/output/mvp-design.md#5-make-a-reel).
 
-Status: built. Used in a browser with sample videos, in light, dark and at the largest text. **Not yet on a real phone.** Not sent to the user until it has passed on a virtual one.
+Status: built. Used in a browser with sample videos, in light, dark and at the largest text. Passed on a virtual phone on 27 December 2026: the whole walk-through, 39 of 39 pinches, and the largest text. Sent to the user the same day as a quick update. **Not yet tried on a real phone.**
 
 **Where,** in `mobile/src/reel/`
 
@@ -312,6 +312,8 @@ Status: built. Used in a browser with sample videos, in light, dark and at the l
 - **After a split** the second part is chosen.
 
 **Review, 27 December 2026,** before any phone test. `code-reviewer` found 3 high, 6 medium and 8 low findings. All are fixed, with tests where logic changed, except one: after a cut near the end of the reel, the timeline can jump a little instead of gliding. The main ones: on Android the timeline could stop following the video after a slide that the phone broke off; each film strip opened a player that read up to 140 MB; and dragging an end that could go no further left the wrong picture. The fixes were checked again by the same reviewer. For iPhone, still to try: a film strip may keep its still picture when the phone is busy.
+
+**Found on the virtual phone, 27 December 2026,** and fixed: the picture could push the tools off the screen, a word in the title broke at the largest text, and a screen reader met two buttons without a name. Also, outside the editor: the panel with the session settings sometimes stayed below the screen (4 of 72 openings). It now uses the phone's own animations, and came 450 of 450 times. How to run these checks: the `verify-clipterval` skill.
 
 **To watch on a real phone**
 

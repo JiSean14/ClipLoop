@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/android-phone-check.yml', '.github/scripts/open-on-android.sh', '.github/scripts/use-full-app.py', '.github/scripts/compare-colors.sh']
+    paths: ['.github/run/phone', '.github/workflows/android-phone-check.yml', '.github/scripts/open-on-android.sh', '.github/scripts/use-full-app.py', '.github/scripts/compare-colors.sh']
 
 permissions:
   contents: read

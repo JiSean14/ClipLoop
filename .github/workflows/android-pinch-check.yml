@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['mobile/src/library/**', '.github/workflows/android-pinch-check.yml', '.github/scripts/pinch-clips.py', '.github/scripts/pinch-film.py', '.github/scripts/swap-bundle.sh', '.github/scripts/use-full-app.py']
+    paths: ['.github/run/pinch', 'mobile/src/library/**', '.github/workflows/android-pinch-check.yml', '.github/scripts/pinch-clips.py', '.github/scripts/pinch-film.py', '.github/scripts/swap-bundle.sh', '.github/scripts/use-full-app.py']
 
 permissions:
   contents: read

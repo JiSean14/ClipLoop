@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/android-settings-check.yml', '.github/scripts/open-settings.py']
+    paths: ['.github/run/settings', '.github/workflows/android-settings-check.yml', '.github/scripts/open-settings.py']
 
 permissions:
   contents: read

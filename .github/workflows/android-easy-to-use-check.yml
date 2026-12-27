@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['.github/workflows/android-easy-to-use-check.yml', '.github/scripts/easy-to-use-check.py']
+    paths: ['.github/run/easy-to-use', '.github/workflows/android-easy-to-use-check.yml', '.github/scripts/easy-to-use-check.py']
 
 permissions:
   contents: read

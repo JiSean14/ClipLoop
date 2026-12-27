@@ -492,6 +492,6 @@ The user wanted finer settings and chose this from four working concepts. The de
 
 **Review, 27 December 2026.** `code-reviewer` found 9 points, 3 of them serious: a busy phone could stop a flick, two rulers moving at once could undo each other, and the ruler could rest beside the value the app had. All 9 are fixed, the serious ones with tests. The reviewer looked again and agreed, and found one rare case more, also fixed.
 
-**Found on the virtual phone:** Android forgets how far the finger went before it counts as a drag. On a slow phone that was half the drag. The ruler now adds it.
+**Found on the virtual phone:** Android forgets how far the finger went before it counts as a drag. On a slow phone that was half the drag. The ruler now adds it. A quick flick lost its last part in the same way. The small labels were cut off at the largest text. In 2 of 432 openings the first tap after the app started did nothing, so all ticks are now one shape instead of 57 views with a shadow each.
 
 Status: built and tested on this computer and in a browser.

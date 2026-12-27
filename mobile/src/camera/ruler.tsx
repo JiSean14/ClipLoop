@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -9,6 +9,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Line } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { ThemedText } from '@/components/themed-text';
@@ -24,6 +25,8 @@ const REACH = 0.26;
 /** How far the ruler can be pulled past its ends, in choices. */
 const GIVE = 0.6;
 const LABEL_WIDTH = 48;
+const LABEL_TOP = 40;
+const LARGEST_LABEL = 1.2;
 
 type Props<T> = {
   label: string;
@@ -46,6 +49,7 @@ export function Ruler<T>({ label, choices, usual, value, words, onChange, line, 
   const last = choices.length - 1;
   const at = Math.max(0, choices.indexOf(value));
   const [width, setWidth] = useState(0);
+  const { fontScale } = useWindowDimensions();
   const { place, gesture } = useSliding({ at, last, width, turn, onSlide: (index) => onChange(choices[index]) });
 
   const slid = useAnimatedStyle(() => ({ transform: [{ translateX: -place.get() * STEP }] }));
@@ -72,12 +76,10 @@ export function Ruler<T>({ label, choices, usual, value, words, onChange, line, 
           if (next !== undefined) onChange(choices[next]);
         }}
         onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
-        style={[styles.ruler, !onPicture && styles.withLabels]}>
+        style={[styles.ruler, !onPicture && { height: LABEL_TOP + 20 * Math.min(LARGEST_LABEL, Math.max(1, fontScale)) + 2 }]}>
         <Animated.View style={[styles.strip, length, slid]}>
           <View style={[styles.line, { backgroundColor: line }, outline]} />
-          {choices.map((_, index) => (
-            <View key={index} style={[styles.tick, { left: index * STEP, backgroundColor: line }, outline]} />
-          ))}
+          <Ticks last={last} color={line} outlined={onPicture} />
           {dots(line)}
           {!onPicture &&
             choices.map((choice, index) => (
@@ -87,7 +89,7 @@ export function Ruler<T>({ label, choices, usual, value, words, onChange, line, 
                   type="small"
                   themeColor="textSecondary"
                   numberOfLines={1}
-                  maxFontSizeMultiplier={1.2}
+                  maxFontSizeMultiplier={LARGEST_LABEL}
                   style={[styles.label, { left: index * STEP - LABEL_WIDTH / 2 }]}>
                   {usual.get(choice)}
                 </ThemedText>
@@ -110,6 +112,29 @@ export function Ruler<T>({ label, choices, usual, value, words, onChange, line, 
         <View style={[styles.marker, { backgroundColor: marker }, outline]} />
       </View>
     </GestureDetector>
+  );
+}
+
+const TICK = 8;
+/** Room beside the first and the last tick, for the outline. */
+const SPARE = 2;
+
+/** All ticks as one dashed line. As a view with a shadow each, they slow down a phone that is just opening the app. */
+function Ticks({ last, color, outlined }: { last: number; color: string; outlined: boolean }) {
+  const [length, middle] = [last * STEP + 1, TICK / 2 + SPARE];
+  return (
+    <Svg width={length + 2 * SPARE} height={TICK + 2 * SPARE} style={styles.ticks}>
+      {outlined && (
+        <Line
+          x1={SPARE - 1} x2={SPARE + length + 1} y1={middle} y2={middle}
+          stroke="#000000" strokeOpacity={0.3} strokeWidth={TICK + 2} strokeDasharray={[3, STEP - 3]}
+        />
+      )}
+      <Line
+        x1={SPARE} x2={SPARE + length} y1={middle} y2={middle}
+        stroke={color} strokeWidth={TICK} strokeDasharray={[1, STEP - 1]}
+      />
+    </Svg>
   );
 }
 
@@ -227,11 +252,15 @@ function useSliding({ at, last, width, turn, onSlide }: Sliding) {
       const moved = translationX * along.x + translationY * along.y - from.moved;
       place.set(Math.min(last + GIVE, Math.max(-GIVE, from.place - moved / STEP)));
     },
-    onDeactivate: ({ velocityX, velocityY }) => {
+    onDeactivate: ({ translationX, translationY, velocityX, velocityY }) => {
       'worklet';
+      const from = grabbed.get();
+      if (!from) return;
       grabbed.set(null);
+      // Where the finger left, as a quick flick can end without an update in between.
+      const left = from.place - (translationX * along.x + translationY * along.y - from.moved) / STEP;
       const speed = -(velocityX * along.x + velocityY * along.y) / STEP;
-      slideTo(place.get() + speed * REACH, Math.abs(speed) < 4 ? 120 : 480);
+      slideTo(left + speed * REACH, Math.abs(speed) < 4 ? 120 : 480);
     },
   });
   const tap = useTapGesture({
@@ -252,14 +281,14 @@ function useSliding({ at, last, width, turn, onSlide }: Sliding) {
 const styles = StyleSheet.create({
   // Times run from left to right in every language.
   ruler: { height: TouchTarget.normal, overflow: 'hidden', direction: 'ltr' },
-  withLabels: { height: 60 },
   strip: { position: 'absolute', left: '50%', top: 0, bottom: 0 },
   fromMarker: { left: '100%' },
   passed: { position: 'absolute', left: 0, right: '50%', top: 0, bottom: 0, overflow: 'hidden' },
   line: { position: 'absolute', left: 0, right: 0, top: 34, height: 2 },
-  tick: { position: 'absolute', top: 27, width: 1, height: 8 },
+  ticks: { position: 'absolute', top: 27 - SPARE, left: -SPARE },
   dot: { position: 'absolute', top: 32, width: 6, height: 6, marginLeft: -3, borderRadius: 3 },
-  label: { position: 'absolute', top: 40, width: LABEL_WIDTH, textAlign: 'center' },
+  // Android makes a set line height larger than the letters may get, and then cuts them off.
+  label: { position: 'absolute', top: LABEL_TOP, width: LABEL_WIDTH, textAlign: 'center', lineHeight: undefined },
   end: { position: 'absolute', top: 0, bottom: 0, width: 56 },
   marker: { position: 'absolute', left: '50%', top: 8, width: 4, height: 27, marginLeft: -2, borderRadius: 2 },
 });

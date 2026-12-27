@@ -44,9 +44,9 @@ test('a flick tells at once where it comes to rest, along the side the phone is 
   mockDrag.onBegin(still);
   mockDrag.onActivate({ ...still, x: 100 - 13, translationY: -6 }); // It was already one choice further.
   mockDrag.onUpdate({ ...still, translationY: -6 - 13 * 3, translationX: 90 });
-  mockDrag.onDeactivate({ ...still, velocityY: -13 * 20 });
+  mockDrag.onDeactivate({ ...still, translationY: -6 - 13 * 4, velocityY: -13 * 20 }); // One more since the last update.
   await frame();
-  expect(chosen).toEqual([19]); // 4 by the finger, and 5 by the flick.
+  expect(chosen).toEqual([20]); // 5 by the finger, and 5 by the flick.
 });
 
 test('a choice that the app shows late does not stop the finger', async () => {
@@ -68,7 +68,7 @@ test('a choice that the app shows late does not stop the finger', async () => {
   await frame();
   expect(chosen).toEqual([11, 12]);
   mockDrag.onUpdate({ ...still, translationY: -13 * 2 });
-  mockDrag.onDeactivate(still);
+  mockDrag.onDeactivate({ ...still, translationY: -13 * 2 });
   await frame();
   expect(chosen).toEqual([11, 12]);
   expect(targets).toEqual([12]);
@@ -79,7 +79,7 @@ test('it goes back when the app does not keep the choice, and also moves for a v
   mockDrag.onBegin(still);
   mockDrag.onActivate(still);
   mockDrag.onUpdate({ ...still, translationY: -13 * 25 });
-  mockDrag.onDeactivate(still);
+  mockDrag.onDeactivate({ ...still, translationY: -13 * 25 });
   await frame(); // Another ruler has set it back to 15 before this was drawn.
   expect(chosen).toEqual([40]);
   expect(targets).toEqual([40, 15]);
@@ -94,7 +94,7 @@ test('a touch while another setting moves the ruler never leaves it beside the v
   mockDrag.onBegin(still);
   mockDrag.onActivate(still);
   mockDrag.onUpdate({ ...still, translationY: -13 * 3 });
-  mockDrag.onDeactivate(still);
+  mockDrag.onDeactivate({ ...still, translationY: -13 * 3 });
   await frame();
   expect(chosen).toEqual([18]);
   expect(screen.getByLabelText('Length')).toBeTruthy();

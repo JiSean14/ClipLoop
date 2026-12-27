@@ -154,10 +154,10 @@ def touch_screen():
     return path, most
 
 
-def touch(device, most, size, steps):
+def touch(device, most, size, steps, quick=False):
     """Each step is a list of places, one for each finger that is down, or None for one that is not.
 
-    Returns how long it took, in ms.
+    Returns how long it took, in ms. With `quick` at the speed of a real flick, and also the longest wait.
     """
     width, height = size
     down = [False, False]
@@ -191,6 +191,17 @@ def touch(device, most, size, steps):
             pathlib.Path(folder, f'{number:03}').write_bytes(out)
         adb('shell', 'rm', '-rf', '/data/local/tmp/fingers')
         adb('push', folder, '/data/local/tmp/fingers')
+    if quick:
+        with tempfile.TemporaryDirectory() as folder:
+            source = pathlib.Path(__file__).with_name('quick-finger.c')
+            subprocess.run(['gcc', '-static', '-O2', '-o', f'{folder}/quick-finger', str(source)], check=True)
+            adb('push', f'{folder}/quick-finger', '/data/local/tmp/quick-finger')
+        adb('shell', 'chmod', '755', '/data/local/tmp/quick-finger')
+        said = adb('shell', f'/data/local/tmp/quick-finger {device} /data/local/tmp/fingers/* 2>&1; echo "end $?"')
+        times = re.match(r'(\d+) (\d+)\s+end 0', said)
+        if not times:
+            fail(f'the quick finger did not work: {said}')
+        return int(times[1]), int(times[2])
     began = time.time()
     adb('shell', f'for f in /data/local/tmp/fingers/*; do cat $f > {device}; sleep 0.012; done')
     return (time.time() - began) * 1000
@@ -202,11 +213,11 @@ def flick(setting, part, count):
     device, most = touch_screen()
     size = tuple(map(int, re.search(r'(\d+)x(\d+)', adb('shell', 'wm', 'size')).groups()))
     far = (box[2] - box[0]) * part
-    took = touch(device, most, size, [[(x + far / 2 - far * n / count, y)] for n in range(count + 1)] + [[None]])
+    took, longest = touch(device, most, size, [[(x + far / 2 - far * n / count, y)] for n in range(count + 1)] + [[None]], quick=True)
     time.sleep(2)
     after = wait(f'^{setting}, ', last=True)[0]
-    print(f'FLICKED {part} in {count} steps, {took:.0f} ms: {before} -> {after}', flush=True)
-    return before.split(', ', 1)[1], after.split(', ', 1)[1]
+    print(f'FLICKED {part} in {count} steps, {took} ms, longest wait {longest} ms: {before} -> {after}', flush=True)
+    return before.split(', ', 1)[1], after.split(', ', 1)[1], longest
 
 
 def to_first(setting):
@@ -236,12 +247,15 @@ def use_rulers():
     before, after = map(seconds_of, slide('Each clip lasts', 0.5, 120))
     if after < before + 12:
         fail('a quick drag lost a part of the way')
-    # A finger that is still moving when it leaves makes the ruler go on.
+    # A finger that is still moving when it leaves makes the ruler go on. One that waited over 40 ms says nothing.
     went = []
-    for count in (6, 10, 16):
+    for count in (6, 10, 16, 6, 10, 16):
         to_first('Each clip lasts')
-        before, after = map(seconds_of, flick('Each clip lasts', 0.5, count))
-        went.append(after - before)
+        before, after, longest = flick('Each clip lasts', 0.5, count)
+        if longest < 35:
+            went.append(seconds_of(after) - seconds_of(before))
+    if not went:
+        fail('the virtual phone was too slow to flick')
     if min(went) < 12 or max(went) < 19:
         fail(f'a flick did not go on: {went}')
     slide('Each clip lasts', 0.5, 120)

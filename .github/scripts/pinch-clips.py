@@ -101,8 +101,8 @@ def main():
     tap('^Session settings$')
     wait('^Close settings$')
     time.sleep(1)
-    tap('^One clip every, ', at=0.05, last=True)
-    tap('^Session, ', at=0.05)  # An hour of these does not fit on the virtual phone.
+    app.to_first('One clip every')
+    app.to_first('Session')  # An hour of these does not fit on the virtual phone.
     if any(words == '1080p' for words, *_ in app.nodes()):
         tap('^1080p$', last=True)
     wait('^One clip every, 30 sec', 10)

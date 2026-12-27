@@ -89,11 +89,11 @@ def main():
     wait('^Close settings$')
     time.sleep(1)
     look('Session settings')
-    tap('^One clip every, ', at=0.05, last=True)
+    app.to_first('One clip every')
     swipe(0.7, 0.3)
     look('Session settings, further down')
     if any(re.search('^Session, ', words) for words, *_ in app.nodes()):
-        tap('^Session, ', at=0.05)
+        app.to_first('Session')
     if any(words == '1080p' for words, *_ in app.nodes()):
         tap('^1080p$', last=True)
     tap('^Close settings$', last=True)

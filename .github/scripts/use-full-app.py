@@ -120,6 +120,67 @@ def drag(x, y, to_x, milliseconds, hold=0):
     time.sleep(2)
 
 
+def slide(setting, part, milliseconds):
+    """Drags a ruler of the settings by a part of its length: up to larger values, below 0 to smaller. Says both values."""
+    before, x, y, box = wait(f'^{setting}, ', last=True)
+    wide, high = box[2] - box[0], box[3] - box[1]
+    if high > wide: # The phone is held sideways.
+        adb('shell', 'input', 'swipe', *map(str, (x, int(y + high * part / 2), x, int(y - high * part / 2), milliseconds)))
+    else:
+        adb('shell', 'input', 'swipe', *map(str, (int(x + wide * part / 2), y, int(x - wide * part / 2), y, milliseconds)))
+    time.sleep(2)
+    after = wait(f'^{setting}, ', last=True)[0]
+    print(f'SLID {part} in {milliseconds} ms: {before} -> {after}', flush=True)
+    return before.split(', ', 1)[1], after.split(', ', 1)[1]
+
+
+def to_first(setting):
+    """Taps the left end of a ruler until it has come to its smallest value."""
+    before = None
+    for _ in range(12):
+        now = wait(f'^{setting}, ', last=True)[0]
+        if now == before:
+            return
+        before = now
+        tap(f'^{setting}, ', at=0.05, last=True)
+    fail(f'{setting} did not come to its end')
+
+
+def seconds_of(words):
+    return sum(int(number) * (60 if unit == 'min' else 1) for number, unit in re.findall(r'(\d+) (min|sec)', words))
+
+
+def use_rulers():
+    """A slow drag is exact, a flick goes far, and one setting moves the other. Also with the phone on its side."""
+    before, after = map(seconds_of, slide('Each clip lasts', 0.3, 1500))
+    if not before + 3 <= after <= before + 10:
+        fail('a slow drag was not exact')
+    show('Ruler dragged')
+    before, flicked = map(seconds_of, slide('Each clip lasts', 0.5, 120))
+    if flicked < before + 15:
+        fail('a flick did not go far')
+    _, longer = map(seconds_of, slide('Each clip lasts', 0.5, 120))
+    to_first('One clip every')
+    if '15 sec' not in wait('^Each clip lasts, ', last=True)[0]:
+        fail('a short gap did not make the clip shorter')
+    show('Rulers pushed')
+    adb('emu', 'sensor', 'set', 'acceleration', '9.77:0:0')
+    time.sleep(3)
+    _, _, _, box = wait('^Each clip lasts, ', last=True)
+    if box[3] - box[1] > box[2] - box[0]:
+        show('Sideways')
+        places = [seconds_of(words) for part, time_ in ((-0.3, 1500), (0.3, 1500), (0.4, 120)) for words in slide('One clip every', part, time_)]
+        first, less, _, more, _, far = places
+        if not (less <= first and less < more < far):
+            fail('sideways the ruler went the wrong way')
+        show('Sideways dragged')
+    else:
+        print('NOT COVERED: the virtual phone did not turn', flush=True)
+    adb('emu', 'sensor', 'set', 'acceleration', '0:9.77:0.8')
+    time.sleep(3)
+    wait('^Each clip lasts, ', last=True)
+
+
 def order():
     return [words for words, *_ in nodes() if re.search(r'^Clip \d+ of', words)]
 
@@ -214,8 +275,9 @@ def main():
     wait('^Close settings$')
     time.sleep(1)
     show('Settings')
-    tap('^One clip every, ', at=0.05, last=True)
-    tap('^Session, ', at=0.05) # An hour of these does not fit on the virtual phone.
+    use_rulers()
+    to_first('One clip every')
+    to_first('Session') # An hour of these does not fit on the virtual phone.
     if any(words == '1080p' for words, *_ in nodes()):
         tap('^1080p$', last=True)
     show('Settings changed')

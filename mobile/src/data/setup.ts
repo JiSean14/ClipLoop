@@ -42,7 +42,23 @@ export async function loadSetup(db: Database): Promise<Setup> {
   return gapFits(setup) ? setup : DEFAULT_SETUP;
 }
 
-export async function saveSetup(db: Database, setup: Setup): Promise<void> {
+let next: Setup | null = null;
+let saving = false;
+
+/** A moving ruler makes many choices a second. Saves one at a time, and leaves out those that are old by then. */
+export async function rememberSetup(db: Database, setup: Setup): Promise<void> {
+  next = setup;
+  if (saving) return;
+  saving = true;
+  while (next) {
+    const newest: Setup = next;
+    next = null;
+    await saveSetup(db, newest).catch(() => {}); // Only the memory of the choice is lost.
+  }
+  saving = false;
+}
+
+async function saveSetup(db: Database, setup: Setup): Promise<void> {
   await db.runAsync(
     `INSERT OR REPLACE INTO setup (id, clip_seconds, gap_seconds, session_minutes, quality, sound, grid)
      VALUES (1, ?, ?, ?, ?, ?, ?)`,

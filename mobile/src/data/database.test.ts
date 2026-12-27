@@ -1,7 +1,7 @@
 import { DEFAULT_SETUP, type Setup } from '@/recording/setup';
 import { testDatabase } from '../../test-support/database';
 import { MIGRATIONS, openForUse, update, type Database } from './database';
-import { loadSetup, saveSetup } from './setup';
+import { loadSetup, rememberSetup } from './setup';
 
 const count = async (db: Database, table: string) =>
   (await db.getFirstAsync<{ n: number }>(`SELECT count(*) AS n FROM ${table}`))?.n;
@@ -93,13 +93,16 @@ test('the last setup is remembered, also "Until I stop"', async () => {
   const setup: Setup = {
     clipSeconds: 30, gapSeconds: 600, sessionMinutes: null, quality: '1080p60', sound: false, grid: false,
   };
-  await saveSetup(db, DEFAULT_SETUP);
-  await saveSetup(db, setup);
+  // Three in a row: the one in between may be left out, but never the last.
+  const saving = rememberSetup(db, DEFAULT_SETUP);
+  void rememberSetup(db, { ...setup, clipSeconds: 31 });
+  void rememberSetup(db, setup);
+  await saving;
   expect(await loadSetup(db)).toEqual(setup);
 });
 
 test.each([
-  ['a choice that no longer exists', 7, 300],
+  ['a choice that no longer exists', 4, 300],
   ['a clip that does not fit in its gap', 60, 60],
 ])('%s falls back to the defaults', async (_name, clip, gap) => {
   const db = testDatabase();

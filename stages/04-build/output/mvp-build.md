@@ -476,3 +476,15 @@ Still open: how much memory the smallest size takes with thousands of clips, to 
 - **Results of the check.** 37 of 39 pinches failed at first. All 39 were smooth on 26 December (run 51984466520), though in two of them the slow virtual phone saw too little of the fingers to change the size. The check itself waits for the end of each pinch since then, so a second pinch right after the first is not covered: it can be ignored for a moment.
 - **Second review.** `code-reviewer` found nothing that must be fixed. Fixed: the heading staying covered, a long wait with no pictures at all, and an old pinch counting for the next. Left: pinching hard beyond the smallest size may show old rows at the edges, and no test in the repository runs the whole pinch.
 - **In the full build of 26 December** (run 51984466586, fingerprint `7529a606f4f22f80348aba3d4eba1feb2c279690`), with the new icon, the green buttons, light as the default and the large-text fixes. The walk through the whole app passed on a virtual phone. Not yet tried on the user's phone.
+
+## Moving ruler, 27 December 2026
+
+The user wanted finer settings and chose this from four working concepts. The design is in [Slider](../../02-design/output/mvp-design.md#slider) and [Timing](../../02-design/output/mvp-design.md#timing).
+
+- `mobile/src/camera/ruler.tsx`: the ruler follows the finger without waiting for the rest of the app. The app hears of at most one new choice for each picture on the screen, always the newest.
+- `mobile/src/recording/setup.ts`: all choices, and the ones with a dot.
+- `rememberSetup` in `mobile/src/data/setup.ts` saves one choice at a time and leaves out old ones, as a flick makes many.
+- The ruler on the camera's picture is the same one, so that both always show the same value. It has no labels.
+- An older version of the app that finds a value it does not know, such as 17 seconds, goes back to the defaults.
+
+Status: built and tested on this computer and in a browser.

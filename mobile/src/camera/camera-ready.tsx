@@ -37,7 +37,7 @@ import { Still } from '@/components/still';
 import { ThemedText } from '@/components/themed-text';
 import { DIMMED, OnVideo, OUTLINE, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { recentClips, type SessionSummary } from '@/data/library';
-import { saveSetup } from '@/data/setup';
+import { rememberSetup } from '@/data/setup';
 import { useLibrary } from '@/data/use-library';
 import { useAroundPicture } from '@/hooks/use-theme';
 import { bestMatch } from '@/recording/quality';
@@ -134,7 +134,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
     const next = change(setup, choice);
     setSetup(next);
     setMessage(null);
-    saveSetup(db, next).catch(() => {}); // Only the memory of the choice is lost.
+    void rememberSetup(db, next);
   };
 
   const turnOn = async () => {

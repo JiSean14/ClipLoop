@@ -172,10 +172,11 @@ test('the sliders push each other, change the summary, and are remembered', asyn
     fireEvent(screen.getAllByLabelText(label).at(-1)!, 'accessibilityAction', { nativeEvent: { actionName } });
   await slide('One clip every', 'increment');
   await wait(50);
-  expect(screen.getAllByText('6 clips').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('10 clips').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('5 min 30 sec', { includeHiddenElements: true }).length).toBeGreaterThan(0);
   await press('1080p');
   await wait(50);
-  expect(await loadSetup(mockDb)).toMatchObject({ gapSeconds: 600, quality: '1080p30' });
+  expect(await loadSetup(mockDb)).toMatchObject({ gapSeconds: 330, quality: '1080p30' });
   expect(mockOutput).toHaveBeenLastCalledWith(expect.objectContaining({ targetResolution: { width: 1080, height: 1920 } }));
 });
 

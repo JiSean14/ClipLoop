@@ -3,15 +3,32 @@ import type { Plan } from './session';
 
 /** The choices on Record setup, from the approved design. */
 
-export const CLIP_SECONDS = [5, 10, 15, 30, 60] as const;
-export const GAP_SECONDS = [30, 60, 120, 300, 600, 900] as const;
+/** From `first`, in steps of a size up to each limit. */
+function steps(first: number, ...parts: { by: number; upTo: number }[]) {
+  const all = [first];
+  for (const { by, upTo } of parts) for (let next = all[all.length - 1] + by; next <= upTo; next += by) all.push(next);
+  return all;
+}
+
+export const CLIP_SECONDS: readonly number[] = steps(5, { by: 1, upTo: 60 });
+export const GAP_SECONDS: readonly number[] = steps(30, { by: 5, upTo: 120 }, { by: 10, upTo: 300 }, { by: 30, upTo: 900 });
 /** Null is "Until I stop". */
-export const SESSION_MINUTES = [15, 30, 60, 90, 120, 180, null] as const;
+export const SESSION_MINUTES: readonly (number | null)[] = [...steps(15, { by: 5, upTo: 180 }), null];
+
+/** The ones most people want, with their short labels. */
+export const USUAL = {
+  clipSeconds: new Map([[5, '5s'], [10, '10s'], [15, '15s'], [30, '30s'], [45, '45s'], [60, '60s']]),
+  gapSeconds: new Map([[30, '30s'], [60, '1m'], [120, '2m'], [300, '5m'], [600, '10m'], [900, '15m']]),
+  sessionMinutes: new Map<number | null, string>([
+    [15, '15m'], [30, '30m'], [60, '1h'], [90, '1.5h'], [120, '2h'], [180, '3h'], [null, '∞'],
+  ]),
+};
 
 export type Setup = {
-  clipSeconds: (typeof CLIP_SECONDS)[number];
-  gapSeconds: (typeof GAP_SECONDS)[number];
-  sessionMinutes: (typeof SESSION_MINUTES)[number];
+  clipSeconds: number;
+  gapSeconds: number;
+  /** Null is "Until I stop". */
+  sessionMinutes: number | null;
   quality: QualityId;
   sound: boolean;
   grid: boolean;

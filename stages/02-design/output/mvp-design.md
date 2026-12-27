@@ -87,9 +87,9 @@ Record setup → Recording → Session clips → save selected clips, or make a 
 
 | Setting | Choices | Default |
 |---|---|---|
-| Clip duration | 5, 10, 15, 30 or 60 seconds | 15 seconds |
-| Interval gap | 30 seconds, 1, 2, 5, 10 or 15 minutes | 5 minutes |
-| Session length | 15 or 30 minutes, 1, 1.5, 2 or 3 hours, or until I stop | 1 hour |
+| Clip duration | 5 to 60 seconds, by the second | 15 seconds |
+| Interval gap | 30 seconds to 2 minutes in steps of 5 seconds, then 10 seconds up to 5 minutes, then 30 seconds up to 15 minutes | 5 minutes |
+| Session length | 15 minutes to 3 hours in steps of 5 minutes, or until I stop | 1 hour |
 
 - The last choices are remembered.
 - The interval gap is measured from the start of one clip to the start of the next. 15 seconds every 5 minutes for 1 hour is 12 clips, or 3 minutes.
@@ -237,8 +237,14 @@ These rules also hold on [Recording](#2-recording).
 
 ##### Slider
 
-- A thin ruler line with small ticks, a dot at each choice and a tall yellow marker at the current one.
-- The large value above it changes while dragging.
+Chosen by the user on 27 December 2026 from four working concepts.
+
+- The tall yellow marker stays in the middle, and a thin ruler slides under it.
+- Every small tick is a [choice](#timing). The most used ones have a dot, and in the settings panel also a short label, such as "15s", "5m" or "1.5h".
+- A slow drag is exact, one choice at a time. A flick goes far. A tap brings that spot to the marker. It always comes to rest on a choice.
+- The large value above it changes while the ruler moves. It reads "2 min 20 sec" or "1 h 25 min".
+- When one setting moves another, that ruler slides to its new value by itself.
+- The one on the picture works the same, but has no labels, to keep the picture free.
 - It is custom, and must still work with a screen reader, which can adjust it.
 
 ##### Settings panel

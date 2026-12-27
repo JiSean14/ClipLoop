@@ -4,6 +4,10 @@ Plan: [mvp-architecture.md](../../03-architecture/output/mvp-architecture.md), "
 
 The user approved the updated [design](../../02-design/output/mvp-design.md) on 26 December 2026. Notes below from before then that say something is not in the design yet, or replaces it, are settled by it: the design wins. Still without a design are the app icon, and a way to change the size of the recent clips without pinching.
 
+## Before the public launch
+
+Everything still to do besides building the app is in the [launch plan](mvp-launch-plan.md).
+
 ## Piece 1: recording trial
 
 Status: 3-minute check passed on an Honor X9d. Rotation works with rotation lock on. 4K is smooth without stabilisation in two 10-second clips, still to be confirmed by a quick check. Shake test complete, its look still for the user to judge. One-hour trial and calls still to do.

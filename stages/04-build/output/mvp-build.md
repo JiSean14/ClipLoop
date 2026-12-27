@@ -514,4 +514,6 @@ As the app opened, the top buttons stood under the phone's own bar for a moment,
 
 - `mobile/src/components/safe-area.tsx` takes the size of the phone's bars before the first drawing. The camera screen, a running session and the session settings use it.
 - The light button's room is kept until the camera is known.
-- The settings check now films five openings and follows the two yellow switches.
+- The camera screen drew itself for a phone of 360 by 712 first and was measured after that. So the picture grew and the record button jumped up. `roomIn` in `layout.ts` now gives the real room before the first drawing.
+- The settings check films ten openings on each of three phones, and follows the two yellow switches and the record button. Before all this the top buttons jumped in 15 of 15 openings.
+- That film first caught the closed app as it slid away, and called it moving buttons. It now waits until the app is gone.

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Opens the app and its session settings again and again, and counts how often the panel does not come.
-First it films the app opening, and follows whether the buttons at the top stay where they first appear. Android can also
-slide the whole app in. Then the record button at the bottom slides along, and that is no fault of the app."""
+First it films the app opening, and follows whether the buttons at the top and the record button stay where they first appear."""
 import importlib.util
 import pathlib
 import subprocess
@@ -45,40 +44,36 @@ def start():
     app.adb('shell', 'monkey', '-p', app.APP, '-c', 'android.intent.category.LAUNCHER', '1')
 
 
-def marks(picture, start, end, color):
-    """Where a color is between two heights: left, top, right and bottom. None when it is not there."""
-    part = picture.convert('RGB').crop((0, int(picture.height * start), picture.width, int(picture.height * end)))
+def marks(picture, box, color):
+    """Where a color is in a part of the picture: left, top, right and bottom. None when it is not there."""
+    left, start = int(picture.width * box[0]), int(picture.height * box[1])
+    part = picture.crop((left, start, int(picture.width * box[2]), int(picture.height * box[3])))
     found = [(x, y) for y in range(part.height) for x in range(part.width)
              if all(abs(a - b) < 40 for a, b in zip(part.getpixel((x, y)), color))]
     if len(found) < 40:
         return None
     across, down = zip(*found)
-    above = int(picture.height * start)
-    return min(across), above + min(down), max(across), above + max(down)
+    return left + min(across), start + min(down), left + max(across), start + max(down)
 
 
 def places_in(picture):
-    """The two yellow switches at the top, Sound and Grid, and the record button at the bottom."""
-    return marks(picture, 0, 0.25, (168, 112, 10)), marks(picture, 0.75, 1, (255, 138, 107))
+    """The two yellow switches at the top, Sound and Grid, and the lower edge of the record button. The ruler's marker
+    above that button has nearly the same color."""
+    record = marks(picture, (0.4, 0.8, 0.6, 1), (255, 138, 107))
+    return marks(picture, (0, 0, 1, 0.25), (168, 112, 10)), record and record[3]
 
 
-def far(one, other):
-    return any(abs(a - b) > 3 for a, b in zip(one, other))
-
-
-def in_the_app(place, record, last, last_record):
-    """Whether the switches moved by themselves, and not together with the record button."""
-    if abs(place[0] - last[0]) > 3:
-        return True
-    if not record or not last_record:
-        return True  # Cannot be told, so it counts.
-    # Its lower edge, because the ruler's marker above it has nearly the same color.
-    return abs((place[1] - last[1]) - (record[3] - last_record[3])) > 3
+def moved_from(now, before):
+    """Whether something that was there before is somewhere else now."""
+    (switches, record), (old_switches, old_record) = now, before
+    return any(abs(a - b) > 3 for a, b in zip(switches, old_switches)) or bool(
+        record and old_record and abs(record - old_record) > 3)
 
 
 def film_the_start():
     """The places the switches and the record button had while the app opened, in order, with their pictures."""
     app.adb('shell', 'am', 'force-stop', app.APP)
+    time.sleep(3)  # Android slides the closed app away first, which looks like buttons that move.
     film = subprocess.Popen(['adb', 'shell', 'screenrecord', '--time-limit', '30', '--size', '540x1200', '/sdcard/start.mp4'])
     time.sleep(1.5)
     start()
@@ -91,26 +86,31 @@ def film_the_start():
         places = []
         for frame in sorted(pathlib.Path(folder).glob('*.png')):
             with Image.open(frame) as picture:
-                place, record = places_in(picture)
-                if place and (not places or far(place, places[-1][0])):
-                    places.append((place, record, picture.convert('RGB')))
+                picture = picture.convert('RGB')
+                switches, record = places_in(picture)
+                if not switches:
+                    continue
+                if places and not record:
+                    record = places[-1][0][1]
+                if not places or moved_from((switches, record), places[-1][0]):
+                    places.append(((switches, record), picture))
+                elif record and not places[-1][0][1]:
+                    places[-1] = ((switches, record), picture)
     return places
 
 
 def main():
-    moved = slid = 0
+    moved = 0
     for number in range(FILMS):
         places = film_the_start()
-        if not places:
-            app.fail('the switches were never seen in the film')
-        steps = [in_the_app(*now[:2], *before[:2]) for before, now in zip(places, places[1:])]
-        moved += any(steps)
-        slid += bool(steps) and not any(steps)
-        print(f'Start {number + 1}: the switches were at {[place for place, *_ in places]}, '
-              f'the record button at {[record for _, record, _ in places]}')
-        for step, (*_, picture) in enumerate(places if steps else []):
+        if not places or not places[-1][0][1]:
+            app.fail('the buttons were never seen in the film')
+        moved += len(places) > 1
+        print(f'Start {number + 1}: the switches were at {[place[0] for place, _ in places]}, the record button at {[place[1] for place, _ in places]}')
+        # One picture of a good start as well, to see that the film shows what it should.
+        for step, (_, picture) in enumerate(places if len(places) > 1 or number == 0 else []):
             app.keep(f'Start {number + 1}, place {step + 1}', picture)
-    print(f'The top buttons moved in {moved} of {FILMS} starts. Android slid the whole app in {slid}.\n')
+    print(f'The buttons moved in {moved} of {FILMS} starts.\n')
 
     missing = tried = 0
     for number in range(ROUNDS):

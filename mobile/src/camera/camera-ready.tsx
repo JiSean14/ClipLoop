@@ -20,6 +20,7 @@ import {
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Camera,
   useCameraDevice,
@@ -44,7 +45,7 @@ import { bestMatch } from '@/recording/quality';
 import { bytesNeeded, SPARE_BYTES, type Snapshot } from '@/recording/runner';
 import { change, expected, planOf, type Setup } from '@/recording/setup';
 import { ActiveSession, type ScreenWish } from './active-session';
-import { FIRST_PLACES, placesIn, SIDE, topIsOnPicture, trayIsOnPicture } from './layout';
+import { placesIn, roomIn, SIDE, topIsOnPicture, trayIsOnPicture } from './layout';
 import { BAR_HEIGHT, PullBar } from './pull-bar';
 import { beginRun, camera as cameraState, finishRun, type Run } from './run';
 import { setupNotice, summary } from './setup-notice';
@@ -90,7 +91,10 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   /** What the running session wants. */
   const [{ cameraOn, dimmed, locked }, setScreen] = useState(LIVE);
   const [cameraStuck, setCameraStuck] = useState(cameraState.stuck);
-  const [places, setPlaces] = useState(FIRST_PLACES);
+  const screenFrame = useSafeAreaFrame();
+  const bars = useSafeAreaInsets();
+  // Known before the first drawing, so nothing jumps as the app opens. What is measured later wins.
+  const [places, setPlaces] = useState(() => placesIn(roomIn(screenFrame, bars)));
   const starting = useRef(false);
   const inFront = useInFront();
 

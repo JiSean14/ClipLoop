@@ -37,11 +37,15 @@ In this order, because later ones need earlier ones. Two-step sign-in on every o
 
 ## Step 3: connect and protect
 
+- [ ] **Keep a test copy apart from the live one.** *Claude*
+  - Test copy: the test app that is on your phone today, with its own Supabase project, made-up people and pretend purchases.
+  - Live: the store app, with the live Supabase project.
+  - The two never share data or keys. Every change goes to the test copy first, and to the live one only after you approve.
+  - Before launch, prove that the test app cannot reach the live server.
 - [ ] Connect sign-in, purchases and ads. *Claude*
 - [ ] Set spending limits, or billing alerts where there is no limit. *You and Claude*
 - [ ] Daily backups, with one practice restore. *Claude*
 - [ ] Crash reports, server error logs, and a warning if the server stops. *Claude*
-- [ ] Have the legal pages checked, then publish them. *You choose who checks*
 
 ## Step 4: security
 
@@ -59,10 +63,10 @@ Reconsider a paid test if the app starts storing videos online, a business custo
 - [ ] **Keep the app's signing key safe,** with a backup outside this computer. *You and Claude*
 - [ ] **Decide about abuse of the sign-in emails.** A script could use up the 100 a day. This was accepted for testing only. Choose again: accept it, or add an "are you human" check. *You*
 - [ ] **Load test the server once.** About 1,000 pretend people open the app, sign in, send finished sessions and ask for their minutes at the same time. *Claude*
-  - Only on the test project, with made-up people and no real emails.
+  - Only on the test copy, with made-up people and no real emails.
   - Read Supabase's rules on load tests first, and ask the user if it would cost money.
   - Passes if no session is lost or counted twice, and the app still records and shows the last known balance while the server is slow or refuses.
-- [ ] **Write a one-page plan for a leak:** how to shut things off, change the keys, and whom to tell and how fast, see [Malaysia](#malaysia). *Claude drafts, you check the legal part*
+- [ ] **Write a one-page plan for a leak:** how to shut things off, change the keys, and whom to tell and how fast, see [legal checks](#legal-checks). *Claude drafts, you check the legal part*
 
 ## Step 5: Google Play's 14-day test
 
@@ -79,20 +83,37 @@ Reconsider a paid test if the app starts storing videos online, a business custo
 - [ ] Release to a small share of people first, then to everyone. *Claude prepares, you approve*
 - [ ] In the first week, look daily at crashes, server errors, emails sent and support messages. *You and Claude*
 
-## Malaysia
+## Legal checks
 
-The app is run from Malaysia. This comes from summaries by law firms and others found on 27 December 2026, not from the laws themselves. The person who checks the legal pages confirms it.
+Finish these before step 5, because Google Play asks for the privacy page. The app is run from Malaysia. The points below come from summaries by law firms and others found on 27 December 2026, not from the laws themselves, and Claude is not a lawyer.
 
-- [ ] **Business registration (SSM).** One guide says anyone doing business must register, and gives about RM30 a year under your own name or RM60 under a trade name. Ask SSM whether an app with ads and purchases counts, and from when. *You, before the first sale*
-- [ ] **Income tax.** Ask an accountant or LHDN how to declare what the app earns. *You, before the first sale*
-- [ ] **Privacy notice in Bahasa Malaysia and English.** The privacy law (PDPA) asks for both. *Claude drafts, a fluent person checks the Malay*
-- [ ] **Users under 18.** They cannot give consent themselves. Have the wording in the privacy page and terms checked, and whether the app itself must ask. *Whoever checks the legal pages*
-- [ ] **Data kept abroad.** The notice must say who receives data in other countries and why. Suggested place for the server: Singapore. *Claude*
-- [ ] **A leak.** Tell the Commissioner within 72 hours if it could do significant harm or touches more than 1,000 people. Tell the people themselves within 7 days after that if it could do significant harm. This goes into the plan for a leak. *Claude drafts*
-- [ ] **Data protection officer.** Find out from how many users one is needed. *Whoever checks the legal pages*
-- [ ] **Rules for online sellers of 2024.** Find out whether they cover an app sold through the stores, and what must be shown. *Whoever checks the legal pages*
+**Before anyone checks**
 
-People in other countries are also protected by their own rules, such as those of the EU. The first release could be limited to a few countries to keep this small. *You decide*
+- [ ] Fill in the gaps in the privacy page, terms and support page. They are marked in yellow. *You*
+- [ ] Draft the privacy page in Bahasa Malaysia. The privacy law (PDPA) asks for it in Malay and English. *Claude, then a fluent person*
+- [ ] Compare the pages with what the finished app and each company really do. *`security-reviewer`*
+
+**For someone who knows Malaysian law.** You choose who, and ask the price first.
+
+- [ ] The privacy page, terms, support page and account deletion page as a whole, also the limit on what we are responsible for.
+- [ ] Users under 18: is the wording enough, or must the app itself ask for an age or a parent's permission?
+- [ ] Data kept abroad: does the notice say enough about who receives data in other countries, and why? Suggested place for the server: Singapore.
+- [ ] Whether a data protection officer is needed, and from how many users.
+- [ ] Whether the 2024 rules for online sellers cover an app sold through the stores, and what must then be shown.
+- [ ] Minutes, packs and the subscription: refunds, automatic renewal, and minutes that run out each month.
+- [ ] Filming other people: is the user clearly the one who must ask their permission?
+- [ ] A leak: tell the Commissioner within 72 hours if it could do significant harm or touches more than 1,000 people, and the people themselves within 7 days after that if it could do significant harm. Confirm, then it goes into the plan for a leak.
+- [ ] Other countries, such as those of the EU, have their own rules. Which countries come first? A short list keeps this small. *You decide*
+
+**For SSM and an accountant or LHDN**
+
+- [ ] **Business registration (SSM).** One guide says anyone doing business must register, at about RM30 a year under your own name or RM60 under a trade name. Ask whether an app with ads and purchases counts, and from when. *You, before opening the Google Play account*
+- [ ] **Income tax.** How to declare what the app earns. *You, before the first sale*
+
+**After that**
+
+- [ ] Change what they found, then you approve the pages. *Claude, you*
+- [ ] Put them online and link them from the app and the store page. *Claude*
 
 ## iPhone, later
 

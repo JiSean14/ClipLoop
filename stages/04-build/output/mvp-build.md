@@ -399,6 +399,13 @@ Written and tested without any account. Nothing is online. Code: [`supabase/`](.
 
 **Left for later:** Apple's "revoke access" on deletion (needs the Apple membership), deleting the RevenueCat customers (piece 10), and the privacy policy and terms (need the support address and each company's terms). The deletion page's sentence about what is kept must match the privacy policy.
 
+**Privacy policy, terms and support page: drafted 27 December 2026, not online and not linked in the app.** They are in `supabase/web/`, written from the architecture's tables and the code, purchases and ads included. Before they go online:
+
+- The user fills in the highlighted gaps: support email, name, address, country, minimum age, server region, answer times and date.
+- Someone who knows the law where the user lives reads them.
+- Check again how long copies last. Search results on 27 December 2026 said [7 days of backups and logs](https://supabase.com/docs/guides/platform/backups) on Supabase's Pro plan and [30 days of emails](https://resend.com/docs) at Resend. Their own pages could not be opened from here.
+- Pieces 10 and 11 must do what the pages say: RevenueCat starts only at Get minutes, ads only after the tap, and "Ad privacy choices" exists.
+
 **Reviews, 26 December 2026.** `code-reviewer` found 10 points and `security-reviewer` 13, some of them the same. The code is fixed for all of them, except what stands above under "Not proven yet" and "By hand". The reviewers have not looked at the fixes.
 
 New words for `ux-designer`: the code email, the warning email and the web page.

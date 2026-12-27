@@ -9,6 +9,7 @@ Write the code for an approved architecture, one small working piece at a time. 
 | Previous stage | [03-architecture/output](../03-architecture/output/) | `[slug]-architecture.md` | How it works and the build order |
 | Design | [02-design/output](../02-design/output/) | `[slug]-design.md` | What each screen must do |
 | App rules | [mobile/AGENTS.md](../../mobile/AGENTS.md) | Full file | Expo commands and rules |
+| Working guide | [working-guide.md](../../shared/working-guide.md) | Full file | What we learned, and how work goes with this user |
 | Code rules | [code-rules.md](../../shared/code-rules.md) | Full file | House rules |
 | Skill | [typescript-best-practices](../../.claude/skills/typescript-best-practices/SKILL.md) | Full file | Every `.ts` and `.tsx` edit |
 | Skill | [subtract before you add](../../.claude/skills/principle-subtract-before-you-add/SKILL.md) | Full file | Keep the code small |

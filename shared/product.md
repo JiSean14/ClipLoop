@@ -24,7 +24,7 @@ Filled in once by `setup`. Every stage treats this as fixed.
     - Watch out: many controls sit on the camera image, against the minimal clutter the user asked for. Each slider has its own color, against the single accent. Gray secondary text is small and light.
 - **App ID (iOS bundle ID and Android package):** Not chosen yet. Ask the user; 06-release cannot run without it.
 - **Store accounts:** A free Expo account since 26 December 2026. No Apple Developer or Google Play Console account yet. The user is working through [accounts-checklist.pdf](../setup/accounts-checklist.pdf).
-- **Test devices:** iPhone and Android phone. No Mac was mentioned.
+- **Test devices:** the user's Honor X9d (Android). For iPhone, a friend's Mac, not known yet which.
 
 ## The user's first feature list
 

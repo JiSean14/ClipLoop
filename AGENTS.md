@@ -7,7 +7,7 @@ An ICM workspace that takes a mobile app from idea to the App Store and Google P
 | Folder | Holds |
 |---|---|
 | `stages/` | The pipeline, 01 to 06. One contract (`CONTEXT.md`) and one `output/` each |
-| `shared/` | Stable rules every run follows: product, tech, code, done, stores |
+| `shared/` | Stable rules every run follows: product, tech, code, done, stores, and the working guide |
 | `setup/` | One-time questionnaire that fills in `shared/product.md`, and the store accounts checklist (PDF) |
 | `mobile/` | The app itself. It has its own `AGENTS.md`: read it before touching code there |
 | `supabase/` | The server: database, functions, sign-in settings and web pages. See its `README.md` |
@@ -25,7 +25,7 @@ An ICM workspace that takes a mobile app from idea to the App Store and Google P
 
 ## Routing
 
-Read [CONTEXT.md](CONTEXT.md) to pick a stage, then only that stage's contract and the files it lists. [shared/team.md](shared/team.md) says whether its owner works in this chat or as a separate agent.
+Before any work on the app, read the [working guide](shared/working-guide.md): what we learned, and how work goes with this user. Then read [CONTEXT.md](CONTEXT.md) to pick a stage, then only that stage's contract and the files it lists. [shared/team.md](shared/team.md) says whether its owner works in this chat or as a separate agent.
 
 ## Rules
 

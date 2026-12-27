@@ -1,0 +1,10 @@
+const CAM=typeof location==='undefined'?'':location.search.slice(1);
+import React from 'react';import {View,Image} from 'react-native';import {useSyncExternalStore} from 'react';
+let held='up';const l=new Set();window.hold=h=>{held=h;l.forEach(f=>f())};
+export const useOrientation=()=>useSyncExternalStore(f=>(l.add(f),()=>l.delete(f)),()=>held);
+const ask=()=>{const q=location.search;const[ok,set]=React.useState(!q.includes('ask'));return{hasPermission:ok,canRequestPermission:!ok,status:ok?'authorized':'not-determined',requestPermission:async()=>{if(q.includes('refuse')){return false}set(true);return true}}};
+export const useCameraPermission=ask,useMicrophonePermission=ask;
+export const useCameraDevice=()=>DEV;const DEV={hasTorch:true,minZoom:0.6,maxZoom:8,supportsFPS:()=>true,getSupportedResolutions:()=>[{width:3840,height:2160}]};export const VisionCamera={createVideoOutput:o=>o,resolveConstraints:async(_,[{output}])=>({selectedFPS:output.targetResolution.width>1080?30:60})};
+export const useVideoOutput=()=>({createRecorder:async({maxDuration})=>{let fin,t;return{startRecording:async(f)=>{if(CAM==='camfail')throw new Error('busy');if(CAM==='camhang')return new Promise(()=>{});fin=f;t=setTimeout(()=>f('p','max'),maxDuration*1000);await new Promise(r=>setTimeout(r,200))},stopRecording:async()=>{clearTimeout(t);fin('p','stop')}}}});
+export const Camera=({isActive,style})=>React.createElement(View,{style:[style,{backgroundColor:'#222'}]},isActive&&React.createElement(Image,{source:{uri:'/scene.svg'},style:{width:'100%',height:'100%'}}));
+export const useCamera=()=>{};

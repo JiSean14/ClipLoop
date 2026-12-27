@@ -152,7 +152,7 @@ Chosen by the user on 26 December 2026.
 
 #### Colors
 
-The main color is sage.
+The main color is sage: a dark green for buttons and cards in both modes. Chosen by the user on 27 December 2026.
 
 | Value | Light | Dark | Used for |
 |---|---|---|---|
@@ -162,11 +162,13 @@ The main color is sage.
 | `backgroundSelected` | `#E3D5C5` | `#4F443C` | Pills, second buttons, slider tracks |
 | `textSecondary` | `#5F534A` | `#C4B5A6` | Second lines |
 | `border` | `#8A7B6E` | `#94857A` | Checkboxes and controls |
-| `accent` | `#4C6B5C` | `#8FBBA5` | Main buttons, ticked clips, active filter |
+| `accent` | `#4C6B5C` | `#8FBBA5` | Ticks, rings around a chosen clip, progress. Small marks and lines, so lighter in dark mode |
 | `onAccent` | `#FFFFFF` | `#211B17` | Text on `accent` |
-| `highlight` | `#4C6B5C` | `#3F5C4E` | The Suggested edit card on Sessions |
-| `onHighlight` | `#FFFFFF` | `#F0E6DA` | Title and icons on `highlight` |
+| `highlight` | `#4C6B5C` | `#3F5C4E` | Main buttons and the Suggested edit card |
+| `onHighlight` | `#FFFFFF` | `#F0E6DA` | Text and icons on `highlight` |
 | `onHighlightSecond` | `#E4EDE6` | `#D5DDD2` | Second line on `highlight` |
+| `chosen` | `#4C6B5C` | `#4F7D68` | The choice that is on: Week, Month, All, and rows of choices such as Light or dark. A little brighter than `highlight` in dark mode, to stand out from the others |
+| `onChosen` | `#FFFFFF` | `#FFFFFF` | Text on `chosen` |
 | `record` | `#B93A1E` | `#FF8A6B` | Recording states only |
 | `onRecord` | `#FFFFFF` | `#211B17` | Text on `record` |
 | `marker` | `#A8700A` | `#F2C14E` | Slider marker and finished-clip marks. On video, always the dark value |

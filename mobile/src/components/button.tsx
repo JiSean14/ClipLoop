@@ -6,7 +6,7 @@ import { OnVideo, Radius, Spacing, TouchTarget, type ThemeColor } from '@/consta
 import { useTheme } from '@/hooks/use-theme';
 
 const LOOKS = {
-  main: ['accent', 'onAccent'],
+  main: ['highlight', 'onHighlight'],
   second: ['backgroundSelected', 'text'],
   /** Stop, and nothing else: the text color as a fill. */
   strong: ['text', 'background'],

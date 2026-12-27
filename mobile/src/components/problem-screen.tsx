@@ -22,8 +22,8 @@ export function ProblemScreen({ error, onRetry }: Props) {
         <Pressable
           accessibilityRole="button"
           onPress={onRetry}
-          style={[styles.button, { backgroundColor: theme.accent }]}>
-          <ThemedText type="strong" themeColor="onAccent">
+          style={[styles.button, { backgroundColor: theme.highlight }]}>
+          <ThemedText type="strong" themeColor="onHighlight">
             Try again
           </ThemedText>
         </Pressable>

@@ -277,8 +277,8 @@ function FilterBar({ filter, onChange, spread, hidden }: FilterBarProps) {
           accessibilityRole="tab"
           accessibilityState={{ selected: name === filter }}
           onPress={() => onChange(name)}
-          style={[styles.filter, name === filter && { backgroundColor: theme.accent }]}>
-          <ThemedText type="strong" maxFontSizeMultiplier={1.6} themeColor={name === filter ? 'onAccent' : 'text'}>
+          style={[styles.filter, name === filter && { backgroundColor: theme.chosen }]}>
+          <ThemedText type="strong" maxFontSizeMultiplier={1.6} themeColor={name === filter ? 'onChosen' : 'text'}>
             {name}
           </ThemedText>
         </Pressable>

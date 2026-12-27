@@ -27,8 +27,8 @@ export function Choice<T extends string>({ label, hint, chosen, choices, onChang
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
               onPress={() => onChange(value)}
-              style={[styles.pill, { backgroundColor: selected ? theme.accent : theme.backgroundSelected }]}>
-              <ThemedText type="strong" themeColor={selected ? 'onAccent' : 'text'}>
+              style={[styles.pill, { backgroundColor: selected ? theme.chosen : theme.backgroundSelected }]}>
+              <ThemedText type="strong" themeColor={selected ? 'onChosen' : 'text'}>
                 {words}
               </ThemedText>
             </Pressable>

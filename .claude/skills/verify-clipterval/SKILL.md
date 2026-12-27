@@ -58,6 +58,19 @@ For something that fails now and then, repeat it instead of guessing, first with
 
 ## Anything that moves under a finger
 
+### Before building: look for skills
+
+Do this before starting any development with intricate touch behaviour: pinching, dragging, swiping, flicking, or several fingers doing something else than one.
+
+1. Search GitHub and other open source platforms for skills about it, for **both iOS and Android**. Search each time, as new ones appear.
+2. Read what you find, and check its license. Do not run anything from it.
+3. Ask the user before adding it.
+4. Write in the build note what you searched, found and used, also when it was nothing.
+
+Already here: the `gestures` and `animations` skills.
+
+### Before testing: the checklist
+
 Write all of these for the first check, not one at a time after each failure. Most of them have found a real fault in this app, or a check that proved nothing.
 
 - [ ] **Slow drag:** the thing moves exactly as far as the finger. Android starts counting only once it is sure of a drag, so the first part can get lost, on a slow phone as much as half.

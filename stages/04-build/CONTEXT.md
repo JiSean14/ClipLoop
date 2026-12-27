@@ -23,7 +23,7 @@ Do not load the brief, other slugs, or Expo skills the task does not need.
 1. If `mobile/node_modules` is missing, run `npm ci` in `mobile/`.
 2. Take the next piece from the build order.
 3. Look up any Expo API in the docs for the installed SDK before using it.
-4. If the piece has intricate touch behaviour (pinching, dragging, flicking, or one finger doing something else than several), first search GitHub and other open source platforms for skills about it, for both iOS and Android. Do this each time, before any code. Read what you find, check its license, and ask the user before adding it. Note in the build note what you searched, found and used, also when it was nothing.
+4. If the piece has intricate touch behaviour, such as pinching, dragging or several fingers, first look for skills about it for iOS and Android, as [the guide](../../.claude/skills/verify-clipterval/SKILL.md#before-building-look-for-skills) says.
 5. Build the piece, with tests for logic that can break.
 6. Run `npm run check` in `mobile/`, look at the piece running, then commit. Have `code-reviewer` review it, and fix or answer its findings.
 7. Repeat until the build order is finished. If the design or architecture proves wrong, stop and send it back to its owner.

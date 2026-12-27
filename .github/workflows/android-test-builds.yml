@@ -102,3 +102,5 @@ jobs:
     needs: build
     if: ${{ !cancelled() }}
     uses: ./.github/workflows/android-phone-check.yml
+    with:
+      fresh: true

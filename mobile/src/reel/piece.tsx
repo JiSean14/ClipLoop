@@ -148,19 +148,20 @@ const Pictures = memo(function Pictures({ clip, turns, group }: Pick<ReelItem, '
 type FrameProps = Place & {
   /** Picking a clip up waits until the handles are let go. */
   hold: PanGesture;
+  onGrab: () => void;
   onTry: (end: End, ms: number) => void;
   onTrim: (end: End, ms: number) => void;
 };
 
 /** Around the chosen clip, with a handle at each end. */
-export function Frame({ hold, onTry, onTrim, ...place }: FrameProps) {
+export function Frame({ hold, onGrab, onTry, onTrim, ...place }: FrameProps) {
   const theme = useTheme();
   const at = usePlace(place);
   const box = useAnimatedStyle(() => {
     const { x, width } = at.get();
-    return { width: width - GAP + 2 * TouchTarget.normal, transform: [{ translateX: x - TouchTarget.normal }] };
+    return { width: width - GAP + 2 * REACH, transform: [{ translateX: x - REACH }] };
   });
-  const handle = { item: place.item, trim: place.trim, hold, onTry, onTrim };
+  const handle = { item: place.item, trim: place.trim, hold, onGrab, onTry, onTrim };
   return (
     <Animated.View pointerEvents="box-none" style={[styles.frameBox, box]}>
       <View pointerEvents="none" style={[styles.edge, { borderColor: theme.accent }]} />
@@ -170,14 +171,21 @@ export function Frame({ hold, onTry, onTrim, ...place }: FrameProps) {
   );
 }
 
+const HANDLE = 20;
+const EDGE = 3;
+/** How far a handle can be touched outside its clip. The other half is inside, so a short clip beside it stays free. */
+const REACH = TouchTarget.normal / 2;
+/** Less than this is a tap that was not quite still. */
+const LEAST_MS = 100;
+
 /** How often the picture follows a handle. */
 const LOOK_MS = 80;
 /** One step of a screen reader. */
 const STEP_MS = 500;
 
-type HandleProps = Pick<FrameProps, 'item' | 'trim' | 'hold' | 'onTry' | 'onTrim'> & { end: End };
+type HandleProps = Pick<FrameProps, 'item' | 'trim' | 'hold' | 'onGrab' | 'onTry' | 'onTrim'> & { end: End };
 
-function Handle({ item, end, trim: { held, settling }, hold, onTry, onTrim }: HandleProps) {
+function Handle({ item, end, trim: { held, settling }, hold, onGrab, onTry, onTrim }: HandleProps) {
   const theme = useTheme();
   const looked = useSharedValue(0);
   const first = end === 'fromMs';
@@ -191,6 +199,7 @@ function Handle({ item, end, trim: { held, settling }, hold, onTry, onTrim }: Ha
     onActivate: () => {
       settling.set(1);
       held.set({ end, ms: wasMs, wasMs });
+      scheduleOnRN(onGrab);
     },
     onUpdate: ({ translationX }) => {
       const ms = Math.round(Math.min(highest, Math.max(lowest, wasMs + translationX / PX_PER_MS)));
@@ -199,11 +208,11 @@ function Handle({ item, end, trim: { held, settling }, hold, onTry, onTrim }: Ha
       looked.set(Date.now());
       scheduleOnRN(onTry, end, ms);
     },
-    onFinalize: () => {
+    onFinalize: ({ canceled }) => {
       const now = held.get();
       // Only touched, or a cut that is being made already.
       if (now?.end !== end || now.wasMs !== wasMs) return;
-      scheduleOnRN(onTrim, end, now.ms);
+      scheduleOnRN(onTrim, end, canceled || Math.abs(now.ms - wasMs) < LEAST_MS ? wasMs : now.ms);
     },
   });
   return (
@@ -229,8 +238,6 @@ function Handle({ item, end, trim: { held, settling }, hold, onTry, onTrim }: Ha
 
 export const lengthWords = (item: ReelItem) => seconds(lengthOf(item));
 
-const HANDLE = 20;
-const EDGE = 3;
 
 const styles = StyleSheet.create({
   piece: { position: 'absolute', left: 0, top: RULER_HEIGHT, height: CLIP_HEIGHT, borderRadius: 9, overflow: 'hidden' },
@@ -253,15 +260,15 @@ const styles = StyleSheet.create({
   frameBox: { position: 'absolute', left: 0, top: RULER_HEIGHT - EDGE, height: CLIP_HEIGHT + 2 * EDGE },
   edge: {
     position: 'absolute',
-    left: TouchTarget.normal - EDGE,
-    right: TouchTarget.normal - EDGE,
+    left: REACH - EDGE,
+    right: REACH - EDGE,
     top: 0,
     bottom: 0,
     borderWidth: EDGE,
   },
   touch: { position: 'absolute', top: 0, bottom: 0, width: TouchTarget.normal },
-  touchLeft: { left: 0, alignItems: 'flex-end' },
-  touchRight: { right: 0, alignItems: 'flex-start' },
+  touchLeft: { left: 0, paddingLeft: REACH - HANDLE },
+  touchRight: { right: 0, paddingRight: REACH - HANDLE, alignItems: 'flex-end' },
   handle: { flex: 1, width: HANDLE, alignItems: 'center', justifyContent: 'center' },
   leftEnd: { borderTopLeftRadius: Radius.small, borderBottomLeftRadius: Radius.small },
   rightEnd: { borderTopRightRadius: Radius.small, borderBottomRightRadius: Radius.small },

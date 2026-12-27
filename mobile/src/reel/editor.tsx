@@ -14,7 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import type { VideoPlayer } from 'expo-video';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -36,6 +36,7 @@ type Props = {
   title: string;
   /** When the clips were too poor to choose from. */
   warning?: string;
+  onWarned: () => void;
   reel: ReturnType<typeof useReel>;
   /** The clip to start with, such as one that was just added. */
   chosen: string | undefined;
@@ -47,12 +48,11 @@ type Props = {
 };
 
 /** The reel in a big picture, its clips on a timeline below, and tools for the reel or for the chosen clip. */
-export function Editor({ title, warning, reel, chosen: first, leftOut, onLeftOut, onAdd, onMake }: Props) {
+export function Editor({ title, warning, onWarned, reel, chosen: first, leftOut, onLeftOut, onAdd, onMake }: Props) {
   const theme = useTheme();
   const { items } = reel;
   const player = useReelPlayer(items, first);
   const chosen = useSyncExternalStore(player.subscribe, () => player.get().solo);
-  const [warned, setWarned] = useState(false);
 
   /** What to show after the next change. Otherwise the picture stays where it is. */
   const next = useRef<Point | null>(null);
@@ -83,12 +83,12 @@ export function Editor({ title, warning, reel, chosen: first, leftOut, onLeftOut
       right={<Button small label="Make reel" disabled={items.length === 0} onPress={onMake} />}>
       {/* Only scrolls when the text is large or the screen is small. */}
       <ScrollView contentContainerStyle={styles.content}>
-        {warning && !warned && (
+        {warning && (
           <Card style={styles.warning}>
             <ThemedText type="small" style={styles.fill}>
               {warning}
             </ThemedText>
-            <IconButton label="Close this message" icon={X} fill="transparent" onPress={() => setWarned(true)} />
+            <IconButton label="Close this message" icon={X} fill="transparent" onPress={onWarned} />
           </Card>
         )}
         <View style={styles.picture}>

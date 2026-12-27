@@ -6,9 +6,12 @@ import type { Clip } from '@/data/library';
 
 /** Pictures are read a few at a time, so a long video costs only what is looked at. */
 export const PER_GROUP = 6;
-/** Of groups. Sharp enough for a strip, and a few megabytes together. */
-const MOST_KEPT = 80;
+/** Of groups. About 14 megabytes together, and several screens of them. */
+const MOST_KEPT = 40;
 const PICTURE = { maxWidth: 160, maxHeight: 160 };
+
+/** This player never plays. Without a limit Android would read a whole 4K clip into memory for it. */
+const BARELY = { preferredForwardBufferDuration: 0.1, minBufferForPlayback: 0.1, maxBufferBytes: 1_000_000 };
 
 type Pictures = readonly VideoThumbnail[] | null;
 
@@ -20,9 +23,13 @@ const wanted = new Map<string, number>();
 const want = (key: string, change: number) => wanted.set(key, (wanted.get(key) ?? 0) + change);
 
 async function read(fileName: string, seconds: number[]): Promise<Pictures> {
-  const player = createVideoPlayer(videoFile(fileName).uri);
+  const player = createVideoPlayer(null);
   try {
-    return await player.generateThumbnailsAsync(seconds, PICTURE);
+    player.bufferOptions = BARELY;
+    // An iPhone gives no pictures before the video is there.
+    await player.replaceAsync(videoFile(fileName).uri);
+    const pictures = await player.generateThumbnailsAsync(seconds, PICTURE);
+    return pictures.length > 0 ? pictures : null;
   } catch (error) {
     console.warn('No film strip for a clip', error);
     return null;
@@ -40,17 +47,18 @@ function picturesOf(clip: Pick<Clip, 'id' | 'fileName' | 'lengthMs'>, group: num
   const seconds = Array.from({ length: count }, (_, at) =>
     Math.max(0, Math.min((group * PER_GROUP + at + 0.5) * everyMs, clip.lengthMs - 200)) / 1000,
   );
-  const made = last.then(() => {
-    if (wanted.get(key)) return read(clip.fileName, seconds);
-    // Slid out of view before its turn. Coming back asks again.
-    kept.delete(key);
-    return null;
+  const made = last.then(async () => {
+    // It can have slid out of view before its turn.
+    const pictures = wanted.get(key) ? await read(clip.fileName, seconds) : null;
+    // Coming back asks again.
+    if (!pictures) kept.delete(key);
+    return pictures;
   });
   last = made;
   kept.set(key, made);
   if (kept.size > MOST_KEPT) {
-    const [oldest] = kept.keys();
-    kept.delete(oldest);
+    const oldest = [...kept.keys()].find((one) => !wanted.get(one));
+    if (oldest !== undefined) kept.delete(oldest);
   }
   return made;
 }

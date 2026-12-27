@@ -297,7 +297,7 @@ They should be checked again with real yoga clips.
 
 Asked for and approved by the user on 27 December 2026, after a concept picture. It replaces the editor, the trimmer, the strip and the separate preview of pieces 8 and 9. The design is in [Make a reel](../../02-design/output/mvp-design.md#5-make-a-reel).
 
-Status: built. Used in a browser with sample videos, in light, dark and at the largest text. **Not yet on a virtual or real phone**, because GitHub did not start any check from 27 December 2026. Not sent to the user until that run has passed.
+Status: built. Used in a browser with sample videos, in light, dark and at the largest text. **Not yet on a real phone.** Not sent to the user until it has passed on a virtual one.
 
 **Where,** in `mobile/src/reel/`
 
@@ -310,6 +310,8 @@ Status: built. Used in a browser with sample videos, in light, dark and at the l
 - **While a finger slides,** the picture may be up to half a second off, because an exact one takes too long in 4K. At rest it is exact.
 - **Pictures for the strips** come from `expo-video`, so there is no new native code. This can be a quick update.
 - **After a split** the second part is chosen.
+
+**Review, 27 December 2026,** before any phone test. `code-reviewer` found 3 high, 6 medium and 8 low findings. All are fixed, with tests where logic changed, except one: after a cut near the end of the reel, the timeline can jump a little instead of gliding. The main ones: on Android the timeline could stop following the video after a slide that the phone broke off; each film strip opened a player that read up to 140 MB; and dragging an end that could go no further left the wrong picture. The fixes were not reviewed again.
 
 **To watch on a real phone**
 

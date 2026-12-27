@@ -31,6 +31,7 @@ export function ReelScreen({ title, note, warning, first, leftOut = [] }: Props)
   const reel = useReel(first);
   /** What the editor starts with when it comes back. */
   const [chosen, setChosen] = useState<string>();
+  const [warned, setWarned] = useState(false);
   const [step, setStep] = useState<Step>({ at: 'edit' });
   const [leaving, setLeaving] = useState(false);
   /** The file to remove on leaving. */
@@ -105,10 +106,11 @@ export function ReelScreen({ title, note, warning, first, leftOut = [] }: Props)
       return (
         <Editor
           title={title}
-          warning={warning}
+          warning={warned ? undefined : warning}
+          onWarned={() => setWarned(true)}
           reel={reel}
           chosen={chosen}
-          leftOut={leftOut.length}
+          leftOut={leftOut.filter(({ clip }) => !reel.items.some((item) => item.clip.id === clip.id)).length}
           onLeftOut={() => {
             setChosen(undefined);
             setStep({ at: 'left' });

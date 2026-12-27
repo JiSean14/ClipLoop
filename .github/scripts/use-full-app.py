@@ -124,6 +124,11 @@ def order():
     return [words for words, *_ in nodes() if re.search(r'^Clip \d+ of', words)]
 
 
+def clips():
+    """How many there are in the reel."""
+    return int(re.search(r'of (\d+)', order()[0])[1])
+
+
 def edit_reel():
     """Every part of the timeline, with real touches."""
     _, x, y, _ = wait('^Play$')
@@ -137,35 +142,52 @@ def edit_reel():
     drag(900, y, 300, 400)
     show('Timeline slid')
     tap('^Clip . of', at=0.5)
-    time.sleep(1)
     pause()
     show('One clip chosen')
-    before = order()
-    _, _, y, _ = wait('^(Start|End) of the clip')
-    ends = {words: at for words, at, *_ in nodes() if 'of the clip' in words}
-    start = any(words.startswith('Start') for words in ends)
-    x = next(at for words, at in ends.items() if words.startswith('Start') == start)
-    drag(x, y, x + (150 if start else -150), 500)
-    show('One end trimmed')
-    if order() == before:
+    before = order()[0]
+    # Its start is under the line when it is tapped, and it has played a little since. Bring that end into the middle.
+    _, _, y, _ = wait('^Clip . of')
+    drag(300, y, 1000, 600)
+    show('Back at its start')
+    _, x, y, _ = wait('^Start of the clip')
+    drag(x, y, x + 200, 700)
+    show('Start trimmed')
+    if before in order():
         fail('dragging an end trimmed nothing')
     tap('^Undo$')
-    if order() != before:
+    if before not in order():
         fail('Undo did not bring the clip back')
     tap('^Redo$')
+    if before in order():
+        fail('Redo did not trim it again')
+
+    # The trimmed clip is the only one of its length, so its number tells where it is.
+    length = min((words.split(', ')[1] for words in order()), key=lambda words: float(words.split()[0]))
+    at = next(node for node in nodes() if node[0].startswith('Clip') and node[0].endswith(length))
+    left, right = max(at[3][0], 150), min(at[3][2], 930)
+    was = at[0]
+    first = was.startswith('Clip 1 ')
+    x = (left + right) // 2
+    drag(x, y, x + 200 if first else x - 200, 300, hold=0.6)
+    show('A clip held and moved')
+    if was in order():
+        fail('holding a clip did not move it')
+    tap('^Undo$')
     tap('^Undo$')
 
-    _, _, y, _ = wait('^Clip 1 of|^Clip 2 of')
-    drag(700, y, 300, 300, hold=0.6)
-    show('A clip held and moved')
-    if any(words == 'Undo' for words, *_ in nodes()):
-        tap('^Undo$')
-    tap('^Play$')
+    tap('^Clip . of', at=0.5)
+    if not any(words == 'Split' for words, *_ in nodes()):
+        tap('^Clip . of', at=0.5)
     time.sleep(2)
     pause()
+    many = clips()
     tap('^Split$')
     show('Split')
+    if clips() != many + 1:
+        fail('Split did not make two clips of one')
     tap('^Undo$')
+    if clips() != many:
+        fail('Undo did not make them one again')
     show('Editor at the end')
 
 

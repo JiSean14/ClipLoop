@@ -51,8 +51,8 @@ export function useMover({ items, width, itemAt, onLift, onMove }: Options) {
       setLifted({ key: item.key, from, x, rowLeft: x - (from + 0.5) * STEP });
     },
     onUpdate: ({ x }) => setLifted((now) => now && { ...now, x }),
-    onFinalize: () => {
-      if (lifted && to !== lifted.from) onMove(lifted.key, to);
+    onFinalize: ({ canceled }) => {
+      if (!canceled && lifted && to !== lifted.from) onMove(lifted.key, to);
       setLifted(null);
     },
   });

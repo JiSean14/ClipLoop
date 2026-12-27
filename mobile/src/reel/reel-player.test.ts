@@ -178,6 +178,24 @@ test('the second part of a split clip needs no loading', async () => {
   expect(load).not.toHaveBeenCalled();
 });
 
+test('Undo of a split shows the same point of the whole clip, still chosen', async () => {
+  const { player } = await start();
+  player.playAlone('a');
+  await settle();
+  player.setItems(split(items, 'a', 3500, 'new'), { key: 'new', clipMs: 3500 });
+  player.setItems(items);
+  await settle();
+  expect(player.get()).toMatchObject({ solo: 'a', index: 0, atMs: 1500, endMs: 3000 });
+});
+
+test('after a look at a point that is cut off, the picture can go back', async () => {
+  const { player, fakes: [one] } = await start();
+  player.peek(9000);
+  expect(one.currentTime).toBe(9);
+  player.seek(player.get().atMs);
+  expect(one.currentTime).toBe(2);
+});
+
 test('taking out the clip in the picture shows the next one, and an empty reel shows none', async () => {
   const { player } = await start();
   player.playAlone('b');

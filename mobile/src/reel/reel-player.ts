@@ -153,16 +153,20 @@ export class ReelPlayer<P extends Player = Player> {
     if (items === this.items) return;
     this.pause();
     const { index: before, solo } = this.state;
+    const clip = this.items.find(({ key }) => key === point?.key)?.clip;
     this.items = items;
     const has = (key: string | null) => items.some((item) => item.key === key);
     this.slots.forEach((slot) => {
       if (!has(slot.key)) slot.key = null;
     });
+    // After Undo of a split, the point is in the whole piece again.
+    const holds = (item: ReelItem) => clip?.id === item.clip.id && !!point && item.fromMs < point.clipMs && point.clipMs < item.toMs;
+    const exact = items.findIndex(({ key }) => key === point?.key);
+    const index = exact < 0 ? items.findIndex(holds) : exact;
     // A split leaves its second part chosen.
-    const next = solo !== null && point && has(point.key) ? point.key : solo;
-    this.set(this.partOf(has(next) ? next : null));
+    const next = index < 0 ? solo : items[index].key;
+    this.set(this.partOf(solo !== null && has(next) ? next : null));
     if (items.length === 0) return this.set({ index: 0, atMs: 0 });
-    const index = items.findIndex(({ key }) => key === point?.key);
     if (!point || index < 0) return void this.show(Math.min(before, items.length - 1), 0);
     const item = items[index];
     void this.show(index, Math.min(lengthOf(item), Math.max(0, point.clipMs - item.fromMs)));

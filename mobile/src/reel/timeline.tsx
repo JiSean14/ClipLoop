@@ -34,13 +34,13 @@ export function Timeline({ items, player, onChoose, onMove, onTrim }: Props) {
   const chosenKey = useSyncExternalStore(player.subscribe, () => player.get().solo);
   const chosenAt = items.findIndex(({ key }) => key === chosenKey);
   const chosen = items.at(chosenAt < 0 ? items.length : chosenAt);
-  const { list, at, onScroll } = useFollow(player);
+  const { list, at, seen, comeToRest, onScroll } = useFollow(player);
   const [first] = useState(() => ({ x: player.get().atMs * PX_PER_MS, y: 0 }));
 
   /** Which screenful is under the line, so that only what is close by is drawn. */
   const [screenful, setScreenful] = useState(() => Math.round(first.x / width));
   useAnimatedReaction(
-    () => Math.round((at.get() * PX_PER_MS) / width),
+    () => Math.round(seen.get() / width),
     (now, before) => {
       if (now !== before) scheduleOnRN(setScreenful, now);
     },
@@ -70,7 +70,10 @@ export function Timeline({ items, player, onChoose, onMove, onTrim }: Props) {
       const ms = at.get() + (x - width / 2) / PX_PER_MS;
       return items.findIndex((item, index) => ms >= startOf(items, index) && ms < startOf(items, index) + lengthOf(item));
     },
-    onLift: player.pause,
+    onLift: () => {
+      comeToRest();
+      player.pause();
+    },
     onMove,
   });
 
@@ -134,6 +137,7 @@ export function Timeline({ items, player, onChoose, onMove, onTrim }: Props) {
                 key={chosen.key}
                 {...placeOf(chosen, chosenAt)}
                 hold={hold}
+                onGrab={comeToRest}
                 onTry={(end, ms) => {
                   setTried({ end, ms });
                   player.peek(ms);
@@ -141,7 +145,10 @@ export function Timeline({ items, player, onChoose, onMove, onTrim }: Props) {
                 onTrim={(end, ms) => {
                   setTried(null);
                   if (ms !== chosen[end]) onTrim(chosen.key, end, ms);
-                  else held.set(null);
+                  else {
+                    held.set(null);
+                    player.seek(player.get().atMs); // The picture went along with the handle.
+                  }
                 }}
               />
             )}

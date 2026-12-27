@@ -117,7 +117,32 @@ Finish these before step 5, because Google Play asks for the privacy page. The a
 
 ## iPhone, later
 
-The app does not open on an iPhone yet. After that is built: Apple membership at 99 USD a year, Apple sign-in, purchases through Apple, TestFlight, Apple's privacy answers and Apple's review. There is no minimum number of testers.
+The screens and rules are shared with Android. The part that cuts, joins and measures video is not, and has to be written again for iPhone.
+
+**Build.** No Apple account needed. *Claude*
+
+- [ ] Get the app open on a simulated iPhone, and check every screen, swipe, pinch and ruler.
+- [ ] Write the iPhone half of the video tools: cut, join, pictures, reels, Suggested edit, heat.
+- [ ] An independent review. Then the whole main path on the simulated iPhone.
+
+**Real iPhone.** A simulated one has no camera, heat or calls. *You and a friend with a Mac, with Claude's steps*
+
+- [ ] Find out the Mac's macOS version and the iPhone model. The Mac must run Apple's newest Xcode. If it cannot, the Apple membership has to come first.
+- [ ] Repeat the recording trial: smoothness in 4K, one hour, heat, battery, an answered call, a locked screen, sideways, sound. Free installs stop working after 7 days.
+- [ ] Try at least two iPhone models, one of them older.
+
+**Apple account.** 99 USD a year. *You open it, Claude connects*
+
+- [ ] Membership, then tax and bank forms.
+- [ ] Sign in with Apple, and its removal when an account is deleted.
+- [ ] Purchases and the subscription through Apple, with refunds and restoring, tested with pretend money. Ads and Apple's rules on tracking.
+
+**Apple's review**
+
+- [ ] Try-out through TestFlight. There is no minimum number of testers.
+- [ ] Store page with iPhone screenshots, age rating and Apple's own privacy answers.
+- [ ] A way for the reviewer to try everything, and a note on why the app records by itself.
+- [ ] Apple may refuse the first try. Fix and send again.
 
 ## Decided
 

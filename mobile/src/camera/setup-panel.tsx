@@ -3,10 +3,10 @@ import { X } from 'lucide-react-native';
 import { Animated, BackHandler, Easing, Pressable, ScrollView, StyleSheet, useAnimatedValue, useWindowDimensions, View } from 'react-native';
 import { useEffect } from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Choice } from '@/components/choice';
 import { IconButton } from '@/components/icon-button';
+import { SafeArea } from '@/components/safe-area';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Upright } from '@/components/upright';
@@ -69,7 +69,7 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
         {/* A screen reader has the button with the cross. */}
         <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={StyleSheet.absoluteFill} />
       </Animated.View>
-      <SafeAreaView style={styles.fill} pointerEvents="box-none">
+      <SafeArea style={styles.fill} pointerEvents="box-none">
         <View style={styles.fill} pointerEvents="box-none">
           <Upright turn={turn} style={styles.bottom}>
             <Animated.View style={[styles.limit, slid]}>
@@ -128,7 +128,7 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
             </Animated.View>
           </Upright>
         </View>
-      </SafeAreaView>
+      </SafeArea>
     </View>
   );
 }

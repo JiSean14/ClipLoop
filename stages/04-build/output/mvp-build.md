@@ -507,3 +507,11 @@ On a bright picture the white words were hard to read, seen on the virtual phone
 - The ruler's lines, the pull bar and the record button got a thinner, darker edge.
 
 Status: works on the virtual phone, [run 52094523566](https://github.com/JiSean14/ClipLoop/actions/runs/52094523566), also with the largest text, sideways and while recording. Not looked at by the reviewer, as only the look changes. The check's picture called "Dimmed" is taken while a clip records, when the screen is bright, so the dimmed screen itself was not seen.
+
+## Top buttons as the app opens, 27 December 2026
+
+As the app opened, the top buttons stood under the phone's own bar for a moment, then jumped down. "Session settings" also moved sideways when the light button arrived. A quick first tap could miss, once in about 600 openings.
+
+- `mobile/src/components/safe-area.tsx` takes the size of the phone's bars before the first drawing. The camera screen, a running session and the session settings use it.
+- The light button's room is kept until the camera is known.
+- The settings check now films five openings and follows the two yellow switches.

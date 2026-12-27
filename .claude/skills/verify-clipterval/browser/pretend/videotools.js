@@ -1,0 +1,4 @@
+export default {readPhone:()=>({heat:window.heat??'normal',batteryPercent:80,batteryCelsius:30,charging:false,call:window.call??'none'}),
+readClip:async()=>({seconds:15,width:3840,height:2160,rotation:90,videoType:'v',hasSound:true,framesPerSecond:30,longestGapMs:33,unevenPictures:0,steadyFramesPerSecond:30,lostPictures:0}),makePicture:async()=>{},cutClip:async()=>0,findBody:async()=>null,
+measureClip:async()=>{await new Promise(r=>setTimeout(r,location.search.includes('slow')?5e3:60));const k=(v)=>Array.from({length:150},(_,i)=>typeof v==='function'?v(i):v);const bad=Math.random()<0.2;return{atMs:k(i=>i*100),light:k(bad?0.02:0.5),sharp:k(0.6),shiftX:k(0),shiftY:k(0),movement:k(i=>i>60&&i<100?0.1:0.01),sound:k(0.1)}},
+joinClips:async()=>{const t=Date.now();while(Date.now()-t<3000)await new Promise(r=>setTimeout(r,100));if(location.search.includes('fail'))throw new Error('x');return true},makeReel:async()=>{},reelProgress:async()=>0.4,stopWork:async()=>{}};

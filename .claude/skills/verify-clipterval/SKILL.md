@@ -20,6 +20,19 @@ Tests that pass (`npm run check` in `mobile/`) and a browser do not count as pro
 
 `features/` says what each feature must do. Several checks can go in one push. Do not push twice when once will do: in a private repository they use up the user's free GitHub minutes.
 
+## A quick look in a browser
+
+For layout, colors and words, before the virtual phone. The camera, database and video tools are pretend ones, so it proves nothing about recording, touch or Android.
+
+```sh
+cd .claude/skills/verify-clipterval/browser
+./build.sh <folder in your scratchpad>          # about a minute
+node serve.js <that folder> &
+node use.js <folder for pictures> / shot:camera "Session settings" wait:1 shot:settings
+```
+
+`use.js` lists its steps at the top. Stop `serve.js` when you are done.
+
 ## Launch
 
 Commit the change, then:

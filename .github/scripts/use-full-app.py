@@ -156,10 +156,20 @@ def use_rulers():
     if not before + 6 <= after <= before + 10: # The finger goes a little more than 8 ticks.
         fail('a slow drag was not exact')
     show('Ruler dragged')
-    before, flicked = map(seconds_of, slide('Each clip lasts', 0.5, 120))
-    if flicked < before + 15:
-        fail('a flick did not go far')
-    _, longer = map(seconds_of, slide('Each clip lasts', 0.5, 120))
+    # Half the ruler is 14 ticks, and a flick goes on after that. The virtual finger sometimes stops before it lifts,
+    # and then nothing may go on, so it gets a few tries.
+    furthest = 0
+    for time_ in (120, 200, 300, 80, 150, 250):
+        to_first('Each clip lasts')
+        before, flicked = map(seconds_of, slide('Each clip lasts', 0.5, time_))
+        if flicked < before + 12:
+            fail('a flick lost a part of the way')
+        furthest = max(furthest, flicked - before)
+        if furthest > 18:
+            break
+    else:
+        fail(f'no flick went on, {furthest} at most')
+    slide('Each clip lasts', 0.5, 120)
     to_first('One clip every')
     if '15 sec' not in wait('^Each clip lasts, ', last=True)[0]:
         fail('a short gap did not make the clip shorter')

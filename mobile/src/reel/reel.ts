@@ -110,6 +110,18 @@ export const trim = (items: Items, key: string, end: 'fromMs' | 'toMs', to: numb
       : { ...item, toMs: Math.round(Math.max(Math.min(item.clip.lengthMs, to), item.fromMs + least)) };
   });
 
+/** Whether both parts would be long enough. `clipMs` counts from the start of the clip, not of the piece. */
+export const canSplit = ({ fromMs, toMs }: ReelItem, clipMs: number) =>
+  clipMs - fromMs >= SHORTEST_MS && toMs - clipMs >= SHORTEST_MS;
+
+/** Two pieces of the same clip. The second one gets `newKey`. */
+export const split = (items: Items, key: string, clipMs: number, newKey: string): Items =>
+  items.flatMap((item) => {
+    if (item.key !== key || !canSplit(item, clipMs)) return [item];
+    const at = Math.round(clipMs);
+    return [{ ...item, toMs: at }, { ...item, key: newKey, fromMs: at }];
+  });
+
 export function move(items: Items, key: string, to: number): Items {
   const from = items.findIndex((item) => item.key === key);
   const index = Math.min(items.length - 1, Math.max(0, to));

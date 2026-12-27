@@ -229,7 +229,7 @@ Now the whole 9:16 picture is as wide as the screen, and the controls lie straig
 
 Status: built on 25 December 2026. Not run on a real phone yet. The screens were tried in a browser with sample videos, light and dark.
 
-**What works.** Compile from ticked clips. Suggested edit from one or more sessions. The editor: trim, order, rotate, remove, add, undo and preview. Making the reel with progress and Cancel, then playing, saving, sharing or going back to edit it.
+**What works.** Compile from ticked clips. Suggested edit from one or more sessions. The editor: trim, order, rotate, remove, add and undo, since 27 December 2026 on [a timeline](#timeline-editor). Making the reel with progress and Cancel, then playing, saving, sharing or going back to edit it.
 
 **Where**
 
@@ -239,7 +239,7 @@ Status: built on 25 December 2026. Not run on a real phone yet. The screens were
 **Decisions**
 
 - **Quality:** whole clips of the same kind, even all turned the same way, are copied into the reel without encoding, so nothing is lost. A trimmed reel, or one of mixed clips, is encoded once: at the size of its largest clip, with at least 1.25 times the picture and sound data of its richest. If the phone cannot do that, it fails instead of quietly making a poorer reel. A clip of the other shape is shown whole with black around it, so it does get smaller. A 4:3 video larger than 4K is the other exception, because phones cannot write a frame that large.
-- **Preview:** two players take turns, so there is no gap between clips. A phone that cannot hold two videos open uses one, with short gaps.
+- **Playing the reel:** two players take turns, so there is no gap between clips. A phone that cannot hold two videos open uses one, with short gaps.
 - **Where it was filmed** is left out of every reel.
 - **The reel file** is removed when its screen closes. After sharing it stays until the next reel or opening, because the other app may still be reading it. Android does not say whether sharing was called off, so only saving ends the question on leaving.
 - **Added videos** now get the date they were filmed, when the file says it.
@@ -292,6 +292,32 @@ They should be checked again with real yoga clips.
 
 - The app sent "light off" to the camera before it ran, and filled the setup screen with a technical error. The light is now left alone until it is used, and a camera problem is told in one plain sentence.
 - Some added videos start their sound a moment before 0. Joining them made an empty reel. Fixed.
+
+## Timeline editor
+
+Asked for and approved by the user on 27 December 2026, after a concept picture. It replaces the editor, the trimmer, the strip and the separate preview of pieces 8 and 9. The design is in [Make a reel](../../02-design/output/mvp-design.md#5-make-a-reel).
+
+Status: built. Used in a browser with sample videos, in light, dark and at the largest text. **Not yet on a virtual or real phone**, because GitHub did not start any check from 27 December 2026. Not sent to the user until that run has passed.
+
+**Where,** in `mobile/src/reel/`
+
+- `timeline.tsx`: the clips, the ruler and the line. `use-follow.ts` keeps the timeline and the picture at the same point. `piece.tsx` draws a clip and its handles, and `mover.tsx` picks a clip up.
+- `film.ts` reads the pictures for the film strips from the video, only for what is on the screen, one group at a time. They are kept in memory, not on the phone.
+- `reel-player.ts` now also plays one piece alone, and takes changed pieces without starting again.
+
+**Decisions**
+
+- **While a finger slides,** the picture may be up to half a second off, because an exact one takes too long in 4K. At rest it is exact.
+- **Pictures for the strips** come from `expo-video`, so there is no new native code. This can be a quick update.
+- **After a split** the second part is chosen.
+
+**To watch on a real phone**
+
+- How fast the film strips fill with 4K clips while a video plays. Until then the clip's still is shown.
+- Whether the picture keeps up with a fast slide.
+- That dragging a handle, sliding, and holding a clip never take each other's place.
+
+**Dark green, 27 December 2026.** In dark mode the main buttons, the Suggested edit card and the chosen pill are now dark green, as in light mode. The user chose this from two pictures and has it since that day as a quick update. The film check of the clips screen did not run for it, for the same GitHub reason.
 
 ## Independent test, 25 December 2026
 

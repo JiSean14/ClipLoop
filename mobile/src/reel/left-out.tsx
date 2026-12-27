@@ -20,10 +20,10 @@ const WHY: Record<Why, string> = {
   full: 'Did not fit the length',
 };
 
-type Props = { clips: readonly LeftOut[]; items: Items; onAdd: (clip: LeftOut) => void };
+type Props = { note?: string; clips: readonly LeftOut[]; items: Items; onAdd: (clip: LeftOut) => void };
 
 /** What Suggested edit did not use, and why. The person has the last word. */
-export function LeftOutClips({ clips, items, onAdd }: Props) {
+export function LeftOutClips({ note, clips, items, onAdd }: Props) {
   const theme = useTheme();
   const hour24 = useHour24();
   const used = new Set(items.map(({ clip }) => clip.id));
@@ -35,7 +35,10 @@ export function LeftOutClips({ clips, items, onAdd }: Props) {
         keyExtractor={({ clip }) => clip.id}
         contentContainerStyle={styles.list}
         ListHeaderComponent={
-          <ThemedText>Add any clip you want to keep. It makes your reel a little longer.</ThemedText>
+          <View style={styles.top}>
+            {note && <ThemedText themeColor="textSecondary">{note}</ThemedText>}
+            <ThemedText>Add any clip you want to keep. It makes your reel a little longer.</ThemedText>
+          </View>
         }
         renderItem={({ item }) => {
           const { clip, why } = item;
@@ -70,6 +73,7 @@ export function LeftOutClips({ clips, items, onAdd }: Props) {
 
 const styles = StyleSheet.create({
   list: { padding: Spacing.three, gap: Spacing.two },
+  top: { gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   picture: { width: 72, height: 72, borderRadius: Radius.small, overflow: 'hidden' },
   words: { flex: 1 },

@@ -490,13 +490,14 @@ There are two ways to start, and both end in the same editor. Compile, Suggested
   - Length: 15, 30 (default) or 60 sec.
   - Sessions to tick, with "Using 20 clips from 2 sessions".
   - Button "Make suggested edit".
-- **5b. Editor,** from top to bottom
-  - The chosen clip, playing.
-  - "Preview 0:30" and "Rotate reel".
-  - For Compile: "Choose, order and trim the clips yourself."
-  - A strip of clips in order.
-  - Controls for the chosen clip.
-  - Main button "Make reel".
+- **5b. Editor,** one screen for both ways, asked for by the user on 27 December 2026 in place of the earlier one. It works like the editors in Instagram and CapCut. From top to bottom:
+  - Back, the title, and the main button "Make reel" at the top right.
+  - The big picture, in the shape of the finished reel. Everything plays here.
+  - Play or pause, the time as "0:07 / 0:57", Undo and Redo.
+  - The timeline: a ruler in seconds, and under it the clips as film strips with small gaps. Each shows its length, such as "4.4s". A line stays in the middle: light in dark mode, dark in light mode.
+  - The tools, as icons with a word under them:
+    - With no clip chosen: "Add clips", "Left out" and "Rotate reel".
+    - With a clip chosen: "Split", "Rotate" and "Remove".
 - **5c. Finished reel**
   - Player.
   - "Save to Photos" or "Save to Gallery", "Share" and "Edit".
@@ -511,22 +512,36 @@ There are two ways to start, and both end in the same editor. Compile, Suggested
 - **Compile** appears only after clips are selected.
   - It uses only the selected clips, in time order, and goes straight to the editor.
 
-##### Trim, order and rotate
+##### Watching
 
-- **Trim:** two handles over the clip, with "Using 3.3 of 15 sec".
+- **The whole reel:** with no clip chosen, Play starts from the line in the middle and plays the reel to its end, with sound. The timeline moves along.
+- **Slide the timeline** to move through the reel. The picture follows.
+- **One clip:** tap it in the timeline. It plays on its own from its start and stops at its end, and the time counts only that clip. Tap it again, or tap beside the clips, to go back to the whole reel.
+- Tapping the big picture also plays and pauses.
+
+##### Trim, split, order and rotate
+
+- **Trim:** a chosen clip has a green frame with a handle at each end. Drag a handle to make the clip shorter or longer. The picture shows the point where it will be cut.
   - The shortest piece is 1 second.
   - The clip saved in the session never changes.
-- **Order:** drag in the strip, or use "Earlier" and "Later".
+- **Split** cuts the chosen clip in two at the line. Each part must be at least 1 second. Closer to an end, "Split" is off.
+- **Order:** hold a clip until it lifts, then drag it. While it is held, all clips become small tiles of the same size, so a long reel is easy to reorder.
 - **Remove** takes a clip out of the reel only.
-- **The plus tile** adds clips from any session, grouped by session.
+- **Add clips** opens clips from any session, grouped by session.
 - **Rotate reel** turns every clip a quarter turn, so a 16:9 reel becomes 9:16 and back.
-- **Rotate,** beside "Remove", turns only the chosen clip.
+- **Rotate** turns only the chosen clip.
 - Neither way of rotating changes the clips in the session.
-- **Undo** steps back.
+- **Undo** steps back, and **Redo** steps forward again until the next change.
+
+##### With a screen reader
+
+- Each clip in the timeline is a button: "Clip 2 of 9, 4.4 sec". It also has the actions "Move earlier" and "Move later", so nothing needs dragging.
+- The handles are "Start of the clip" and "End of the clip". They move in steps of half a second.
+- The timeline's place is read as "Place in the reel" and moves in steps of a second.
 
 ##### Clips left out
 
-- After a suggested edit, "See 3 clips left out" opens "Left out": "Add any clip you want to keep. It makes your reel a little longer."
+- After a suggested edit, the tool "Left out" has a green badge with the number of clips. It opens "Left out", which first says how the edit was chosen (see "States and messages"), then: "Add any clip you want to keep. It makes your reel a little longer."
 - Each clip shows its duration, its date when the clips are from several days, and why:
   - "Too dark"
   - "Too blurry"
@@ -534,14 +549,11 @@ There are two ways to start, and both end in the same editor. Compile, Suggested
   - "Did not fit the length"
   - "Could not be read"
 - "Add" puts it in the reel at its place in time, and the button then reads "Added".
-- With nothing left out, there is no button.
+- With nothing left out, the tool is not there.
 
-##### Preview of the reel
+##### Not in the editor
 
-- It plays the whole reel from start to finish, with sound, before it is made. It stops at the end.
-- It shows "Clip 2 of 9" and the time.
-- It has a slider to skip to any point, play and pause, buttons for the previous and next clip, and "Make reel".
-- Closing it returns to the editor with the clip just seen already chosen.
+No music, text, captions, stickers or filters. The [brief](../../01-shape/output/mvp-brief.md) leaves them out of the first version.
 
 #### What happens
 
@@ -583,10 +595,12 @@ Simple rules on the phone, no AI and no upload.
 
 | State | Shows |
 |---|---|
-| Clips chosen | "We chose 7 of 12 clips.", then what applies: "3 were too dark, blurry or shaky.", "1 could not be read.", "1 did not fit the length." |
-| All clips weak | "Your clips are dark, blurry or shaky, so we used the middle of each." |
-| No clip could be read | "We could not look through your clips, so we used the middle of each." |
-| Every clip removed from the reel | "No clips in this reel. Tap the plus to add some." "Make reel" is off |
+| Some clips left out, on "Left out" | "We chose 7 of 12 clips.", then what applies: "3 were too dark, blurry or shaky.", "1 could not be read.", "1 did not fit the length." |
+| All clips weak | A note under the title until it is closed: "Your clips are dark, blurry or shaky, so we used the middle of each." |
+| No clip could be read | The same kind of note: "We could not look through your clips, so we used the middle of each." |
+| Film strip not ready yet | The clip's still picture, repeated |
+| A clip cannot be played | On the big picture: "This clip can't be played." |
+| Every clip removed from the reel | "No clips in this reel. Tap Add clips to add some." "Make reel" is off |
 
 **5c. Making and finished reel**
 
@@ -840,15 +854,17 @@ Each check keeps its number for good, because other files point to it. That is w
 
 - **16.** Compile appears only when at least one clip is selected. With no changes, it makes one video with every selected clip in time order, with sound, that plays in the phone's gallery.
 - **34.** In the editor, trimming a clip to 3 seconds, moving it first and removing another gives a reel that matches. The session's clips are unchanged.
-- **35.** Every reorder can be done with "Earlier" and "Later", without dragging.
+- **35.** With a screen reader, every reorder can be done with "Move earlier" and "Move later", without dragging.
 - **36.** A 30-second suggested edit of a 12-clip session lasts 27 to 33 seconds and opens in the editor.
 - **37.** In a session with 3 clips filmed in the dark, those 3 are left out of the suggested edit, and the screen says so.
 - **38.** Suggested edit works in airplane mode.
 - **39.** A reel of horizontal clips is 16:9. "Rotate reel" makes it 9:16 with the whole picture still visible, and a second tap makes it 16:9 again.
 - **40.** A person with 0 minutes and no subscription can use Compile and Suggested edit, and the minutes left do not change.
 - **41.** Ticking two sessions in Suggested edit gives a reel with clips from both, in time order.
-- **51.** "Preview" in the editor plays every clip of a suggested or compiled reel once, in order, with the trims and turns made so far, and lasts as long as the length shown.
-- **62.** "See 3 clips left out" lists each clip that a suggested edit did not use, with its duration and the reason, and no time of day. "Add" puts it in the reel in time order.
+- **51.** With no clip chosen, Play in the editor plays every clip of a suggested or compiled reel once, in order, with the trims, splits and turns made so far, and lasts as long as the length shown.
+- **67.** Tapping a clip in the timeline plays that clip alone, and tapping beside the clips goes back to the whole reel.
+- **68.** Splitting a clip and removing one part gives a reel without that part. Undo and Redo step through both.
+- **62.** "Left out" lists each clip that a suggested edit did not use, with its duration and the reason, and no time of day. "Add" puts it in the reel in time order.
 - **66.** Leaving a finished reel that was not saved asks "Discard this reel?". "Keep it" stays on the reel.
 
 ### Checks for Sessions

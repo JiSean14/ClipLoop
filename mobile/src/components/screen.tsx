@@ -15,11 +15,13 @@ type Props = {
   /** Instead of Back. */
   left?: ReactNode;
   right?: ReactNode;
+  /** Beside a wide button, large text would break in the middle of a word. */
+  narrow?: boolean;
   /** Makes the title a button. */
   onTitle?: () => void;
 };
 
-export function Screen({ title, children, left, right, onTitle }: Props) {
+export function Screen({ title, children, left, right, narrow = false, onTitle }: Props) {
   return (
     <ThemedView style={styles.fill}>
       <SafeAreaView style={styles.fill}>
@@ -31,7 +33,7 @@ export function Screen({ title, children, left, right, onTitle }: Props) {
             accessibilityRole={onTitle ? 'button' : 'header'}
             accessibilityHint={onTitle && 'Opens Edit session'}
             style={styles.title}>
-            <ThemedText type="strong" numberOfLines={2} style={styles.centered}>
+            <ThemedText type="strong" numberOfLines={2} maxFontSizeMultiplier={narrow ? 1.4 : undefined} style={styles.centered}>
               {title}
             </ThemedText>
           </Pressable>

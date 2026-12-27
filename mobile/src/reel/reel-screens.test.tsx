@@ -40,7 +40,7 @@ jest.mock('expo-file-system', () => ({
 }));
 jest.mock('expo-video', () => {
   const player = () => ({
-    play: () => {}, pause: () => {}, release: () => {}, replaceAsync: async () => {}, addListener: () => {}, currentTime: 0,
+    generateThumbnailsAsync: async () => [], play: () => {}, pause: () => {}, release: () => {}, replaceAsync: async () => {}, addListener: () => {}, currentTime: 0,
   });
   return { VideoView: () => null, createVideoPlayer: player, useVideoPlayer: player };
 });
@@ -124,16 +124,24 @@ test('whole clips are joined in time order without encoding', async () => {
   expect(screen.getByText('Saved to Photos')).toBeTruthy();
 });
 
-test('an edit is trimmed, ordered and turned, and Undo steps back', async () => {
-  await open('ids=a,b');
-  const end = screen.getByLabelText('End of the clip');
-  await fireEvent(end, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+const step = async (label: string, actionName: string) => {
+  await fireEvent(screen.getByLabelText(label), 'accessibilityAction', { nativeEvent: { actionName } });
   await settle();
-  expect(screen.getByText('Using 14.5 of 15 sec')).toBeTruthy();
-  await press('Later');
+};
+const time = () => screen.getByLabelText('Place in the reel').props.accessibilityValue.text;
+
+test('an edit is trimmed, ordered and turned, and Undo and Redo step through it', async () => {
+  await open('ids=a,b');
+  await press('Clip 1 of 2, 15 sec');
+  await step('End of the clip', 'decrement');
+  expect(screen.getByText('14.5s')).toBeTruthy();
+  await step('Clip 1 of 2, 14.5 sec', 'later');
   await press('Rotate');
+  await press('Clip 2 of 2, 14.5 sec');
   await press('Rotate reel');
   await press('Undo');
+  await press('Undo');
+  await press('Redo');
   await press('Make reel');
   expect(mockTools.joinClips).not.toHaveBeenCalled();
   expect(mockTools.makeReel).toHaveBeenCalledWith(
@@ -145,15 +153,46 @@ test('an edit is trimmed, ordered and turned, and Undo steps back', async () => 
   );
 });
 
-test('clips from another session can be added, and one taken out', async () => {
+test('a chosen clip plays alone, and tapping beside the clips goes back to the reel', async () => {
+  await open('ids=a,b');
+  expect(time()).toBe('0:00 of 0:30');
+  await press('Clip 2 of 2, 15 sec');
+  expect(time()).toBe('0:00 of 0:15');
+  expect(screen.getByLabelText('Pause')).toBeTruthy();
+  expect(screen.queryByText('Add clips')).toBeNull();
+  await fireEvent.press(screen.getByTestId('beside'));
+  await settle();
+  expect(time()).toBe('0:15 of 0:30');
+  expect(screen.getByLabelText('Play')).toBeTruthy();
+  expect(screen.getByText('Add clips')).toBeTruthy();
+});
+
+test('a clip is split at the line, and one part taken out', async () => {
+  await open('ids=a');
+  await press('Clip 1 of 1, 15 sec');
+  // Less than a second would be left.
+  expect(screen.getByLabelText('Split').props.accessibilityState.disabled).toBe(true);
+  for (let second = 0; second < 4; second += 1) await step('Place in the reel', 'increment');
+  await press('Split');
+  expect(screen.getByLabelText('Clip 1 of 2, 4 sec')).toBeTruthy();
+  expect(screen.getByLabelText('Clip 2 of 2, 11 sec').props.accessibilityState.selected).toBe(true);
+  await press('Remove');
+  await press('Make reel');
+  expect(mockTools.makeReel.mock.lastCall?.[0]).toEqual([{ path: '/clips/a.mp4', fromMs: 0, toMs: 4000, turn: 0 }]);
+});
+
+test('clips from another session can be added, and all can be taken out', async () => {
   await open('ids=a');
   await press('Add clips');
   await press('Select the clip from 12:20:00');
   await press('Add 1 clip');
-  expect(screen.getByLabelText('Clip 2 of 2, 15 sec')).toBeTruthy();
-  expect(screen.getByText('Preview 0:30')).toBeTruthy();
+  expect(screen.getByLabelText('Clip 2 of 2, 15 sec').props.accessibilityState.selected).toBe(true);
   await press('Remove');
   expect(screen.queryByLabelText('Clip 2 of 2, 15 sec')).toBeNull();
+  await press('Clip 1 of 1, 15 sec');
+  await press('Remove');
+  expect(screen.getByText('No clips in this reel. Tap Add clips to add some.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Make reel' }).props.accessibilityState.disabled).toBe(true);
 });
 
 test('leaving asks first, and keeps the edit when told to', async () => {
@@ -166,17 +205,6 @@ test('leaving asks first, and keeps the edit when told to', async () => {
   await answer('Discard');
   expect(screen.queryByText('Compile')).toBeNull();
   expect(screen.getByText('Session clips')).toBeTruthy();
-});
-
-test('back from the preview returns to the edit without a question', async () => {
-  await open('ids=a,b');
-  await press(/^Preview/);
-  expect(screen.getByText('Clip 1 of 2')).toBeTruthy();
-  await press('Next clip');
-  expect(screen.getByText('Clip 2 of 2')).toBeTruthy();
-  await press('Close the preview');
-  expect(alert).not.toHaveBeenCalled();
-  expect(screen.getByLabelText('Clip 2 of 2, 15 sec').props.accessibilityState.selected).toBe(true);
 });
 
 test('a reel that is not saved asks before it goes, also after sharing', async () => {
@@ -255,10 +283,10 @@ test('a suggested edit from the session it was opened from', async () => {
   expect(screen.getByText('Using 4 clips from 2 sessions')).toBeTruthy();
   await press('15 sec');
   await press('Make suggested edit');
-  expect(screen.getByText('We chose 3 of 4 clips. 1 was too dark, blurry or shaky.')).toBeTruthy();
-  expect(screen.getByText('Preview 0:15')).toBeTruthy();
+  expect(time()).toBe('0:00 of 0:15');
   // The person has the last word about what was left out.
-  await press('See 1 clip left out');
+  await press('Left out, 1 clip');
+  expect(screen.getByText('We chose 3 of 4 clips. 1 was too dark, blurry or shaky.')).toBeTruthy();
   expect(screen.getByText('Too dark')).toBeTruthy();
   expect(screen.getByText('0:15')).toBeTruthy();
   expect(screen.queryByText('12:05')).toBeNull();
@@ -266,9 +294,11 @@ test('a suggested edit from the session it was opened from', async () => {
   expect(screen.getByText('Added')).toBeTruthy();
   await press('Back');
   expect(screen.getByLabelText('Clip 2 of 4, 5 sec').props.accessibilityState.selected).toBe(true);
-  expect(screen.getByText('Preview 0:20')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('beside'));
+  await settle();
+  expect(time()).toBe('0:05 of 0:20');
   await press('Undo');
-  expect(screen.getByText('Preview 0:15')).toBeTruthy();
+  expect(time()).toBe('0:05 of 0:15');
   // Measured once: the next edit reads it from the database.
   expect(await mockDb.getAllAsync('SELECT clip_id FROM clip_measurements')).toHaveLength(4);
 });

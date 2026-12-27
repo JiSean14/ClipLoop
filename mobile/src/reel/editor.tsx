@@ -1,177 +1,256 @@
+import { randomUUID } from 'expo-crypto';
+import {
+  EyeOff,
+  Images,
+  Pause,
+  Play,
+  RectangleVertical,
+  Redo2,
+  RotateCw,
+  Scissors,
+  Trash2,
+  Undo2,
+  X,
+  type LucideIcon,
+} from 'lucide-react-native';
 import type { VideoPlayer } from 'expo-video';
-import { ArrowLeft, ArrowRight, Play, RectangleVertical, RotateCw, Trash2, Undo2 } from 'lucide-react-native';
-import { useEffect, useRef, type RefObject } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { IconButton } from '@/components/icon-button';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { clock, count } from '@/format';
-import { frameOf, move, remove, totalMs, trim, turnAll, turnOne, type ReelItem } from './reel';
-import type { ReelPlayer } from './reel-player';
+import { useTheme } from '@/hooks/use-theme';
+import { canSplit, frameOf, move, remove, split, trim, turnAll, turnOne, type Items } from './reel';
+import type { Point, ReelPlayer } from './reel-player';
 import { Stage } from './stage';
-import { Strip } from './strip';
-import { Trimmer } from './trimmer';
+import { Timeline } from './timeline';
 import { useReelPlayer } from './use-reel-player';
 import type { useReel } from './use-reel';
 
 type Props = {
   title: string;
-  note: string;
+  /** When the clips were too poor to choose from. */
+  warning?: string;
   reel: ReturnType<typeof useReel>;
+  /** The clip to start with, such as one that was just added. */
   chosen: string | undefined;
-  onChoose: (key: string) => void;
   /** How many clips Suggested edit did not use. */
   leftOut: number;
   onLeftOut: () => void;
   onAdd: () => void;
-  onPreview: () => void;
   onMake: () => void;
 };
 
-export function Editor({ title, note, reel, chosen, onChoose, leftOut, onLeftOut, onAdd, onPreview, onMake }: Props) {
-  const { height } = useWindowDimensions();
-  const player = useRef<ReelPlayer<VideoPlayer>>(null);
-  const { items, edit } = reel;
-  // The chosen clip can be gone after Undo.
-  const at = Math.max(0, items.findIndex(({ key }) => key === chosen));
-  const item = items.at(at);
+/** The reel in a big picture, its clips on a timeline below, and tools for the reel or for the chosen clip. */
+export function Editor({ title, warning, reel, chosen: first, leftOut, onLeftOut, onAdd, onMake }: Props) {
+  const theme = useTheme();
+  const { items } = reel;
+  const player = useReelPlayer(items, first);
+  const chosen = useSyncExternalStore(player.subscribe, () => player.get().solo);
+  const [warned, setWarned] = useState(false);
 
-  const takeOut = (gone: ReelItem) => {
-    const neighbour = items[at + 1] ?? items[at - 1];
-    edit((all) => remove(all, gone.key));
-    if (neighbour) onChoose(neighbour.key);
+  /** What to show after the next change. Otherwise the picture stays where it is. */
+  const next = useRef<Point | null>(null);
+  const edit = (change: (items: Items) => Items, point: Point | null = null) => {
+    next.current = point;
+    reel.edit(change);
+  };
+  const step = (go: () => void) => {
+    next.current = null;
+    go();
+  };
+  useEffect(() => {
+    player.setItems(items, next.current ?? undefined);
+    next.current = null;
+  }, [player, items]);
+
+  const splitHere = () => {
+    const point = player.point();
+    if (!point) return;
+    const key = randomUUID();
+    edit((all) => split(all, point.key, point.clipMs, key), { key, clipMs: point.clipMs });
   };
 
   return (
     <Screen
       title={title}
-      right={<IconButton label="Undo" icon={Undo2} disabled={!reel.canUndo} onPress={reel.undo} />}>
+      narrow
+      right={<Button small label="Make reel" disabled={items.length === 0} onPress={onMake} />}>
+      {/* Only scrolls when the text is large or the screen is small. */}
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={{ height: height * 0.3 }}>
-          {item && (
-            <PieceStage
-              key={item.key}
-              item={item}
-              frame={frameOf(items)}
-              playerRef={player}
-            />
+        {warning && !warned && (
+          <Card style={styles.warning}>
+            <ThemedText type="small" style={styles.fill}>
+              {warning}
+            </ThemedText>
+            <IconButton label="Close this message" icon={X} fill="transparent" onPress={() => setWarned(true)} />
+          </Card>
+        )}
+        <View style={styles.picture}>
+          {items.length > 0 ? (
+            <Stage player={player} frame={frameOf(items)} />
+          ) : (
+            <ThemedText style={styles.empty}>No clips in this reel. Tap Add clips to add some.</ThemedText>
           )}
         </View>
-        <View style={styles.row}>
-          <Button
-            small
-            look="second"
-            icon={Play}
-            label={`Preview ${clock(totalMs(items))}`}
-            disabled={!item}
-            onPress={onPreview}
-          />
-          <Button
-            small
-            look="second"
-            icon={RectangleVertical}
-            label="Rotate reel"
-            disabled={!item}
-            onPress={() => edit(turnAll)}
+        <View style={styles.controls}>
+          <PlayButton player={player} disabled={items.length === 0} />
+          <Time player={player} />
+          <IconButton label="Undo" icon={Undo2} disabled={!reel.canUndo} onPress={() => step(reel.undo)} />
+          <IconButton label="Redo" icon={Redo2} disabled={!reel.canRedo} onPress={() => step(reel.redo)} />
+        </View>
+        <View style={[styles.timeline, { borderColor: theme.backgroundSelected }]}>
+          <Timeline
+            items={items}
+            player={player}
+            onChoose={(key) => (key === null ? player.playAll() : player.playAlone(key))}
+            onMove={(key, to) => {
+              const item = items.find((one) => one.key === key);
+              edit((all) => move(all, key, to), item && { key, clipMs: item.fromMs });
+            }}
+            onTrim={(key, end, ms) => edit((all) => trim(all, key, end, ms), { key, clipMs: ms })}
           />
         </View>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.note}>
-          {note}
-        </ThemedText>
-        {leftOut > 0 && (
-          <View style={styles.row}>
-            <Button small look="second" label={`See ${count(leftOut, 'clip')} left out`} onPress={onLeftOut} />
-          </View>
-        )}
-        <Strip
-          items={items}
-          chosen={item?.key}
-          onChoose={onChoose}
-          onMove={(key, to) => {
-            onChoose(key);
-            edit((all) => move(all, key, to));
-          }}
-          onAdd={onAdd}
-        />
-        {item ? (
-          <Card style={styles.controls}>
-            <Trimmer
-              key={item.key}
-              item={item}
-              onTry={(tried, showMs) => player.current?.changed([tried], showMs)}
-              onTrim={(end, to) => edit((all) => trim(all, item.key, end, to))}
-            />
-            <View style={styles.row}>
-              <Button
-                small
-                look="second"
-                icon={ArrowLeft}
-                label="Earlier"
-                disabled={at === 0}
-                onPress={() => edit((all) => move(all, item.key, at - 1))}
+        <View style={styles.tools}>
+          {chosen === null ? (
+            <>
+              <Tool icon={Images} label="Add clips" onPress={onAdd} />
+              {leftOut > 0 && (
+                <Tool icon={EyeOff} label="Left out" number={leftOut} words={`Left out, ${count(leftOut, 'clip')}`} onPress={onLeftOut} />
+              )}
+              <Tool
+                icon={RectangleVertical}
+                label="Rotate reel"
+                disabled={items.length === 0}
+                onPress={() => edit(turnAll)}
               />
-              <Button
-                small
-                look="second"
-                icon={ArrowRight}
-                label="Later"
-                disabled={at === items.length - 1}
-                onPress={() => edit((all) => move(all, item.key, at + 1))}
-              />
-              <Button
-                small
-                look="second"
-                icon={RotateCw}
-                label="Rotate"
-                onPress={() => edit((all) => turnOne(all, item.key))}
-              />
-              <Button small look="second" icon={Trash2} label="Remove" onPress={() => takeOut(item)} />
-            </View>
-          </Card>
-        ) : (
-          <ThemedText style={styles.note}>No clips in this reel. Tap the plus to add some.</ThemedText>
-        )}
+            </>
+          ) : (
+            <>
+              <SplitTool player={player} items={items} onPress={splitHere} />
+              <Tool icon={RotateCw} label="Rotate" onPress={() => edit((all) => turnOne(all, chosen))} />
+              <Tool icon={Trash2} label="Remove" onPress={() => edit((all) => remove(all, chosen))} />
+            </>
+          )}
+        </View>
       </ScrollView>
-      <View style={styles.bottom}>
-        <Button label="Make reel" disabled={!item} onPress={onMake} />
-      </View>
     </Screen>
   );
 }
 
-type PieceProps = {
-  item: ReelItem;
-  frame: { width: number; height: number };
-  playerRef: RefObject<ReelPlayer<VideoPlayer> | null>;
-};
+type PlayerProps = { player: ReelPlayer<VideoPlayer> };
 
-function PieceStage({ item, frame, playerRef }: PieceProps) {
-  const player = useReelPlayer([item]);
-  // After a cut, a turn or Undo.
-  useEffect(() => player.changed([item], item.fromMs), [player, item]);
+function PlayButton({ player, disabled }: PlayerProps & { disabled: boolean }) {
+  const playing = useSyncExternalStore(player.subscribe, () => player.get().playing);
+  return (
+    <IconButton label={playing ? 'Pause' : 'Play'} icon={playing ? Pause : Play} disabled={disabled} onPress={player.toggle} />
+  );
+}
+
+/** One step of a screen reader through the reel. */
+const STEP_MS = 1000;
+const mark = (ms: number) => clock(Math.round(ms / 1000) * 1000);
+
+/** The time of what plays: the whole reel, or the chosen clip. */
+function Time({ player }: PlayerProps) {
+  const { atMs, startMs, endMs } = useSyncExternalStore(player.subscribe, player.get);
+  const [now, all] = [mark(atMs - startMs), mark(endMs - startMs)];
   return (
     <View
-      style={styles.fill}
-      ref={() => {
-        playerRef.current = player;
-        return () => {
-          if (playerRef.current === player) playerRef.current = null;
-        };
-      }}>
-      <Stage player={player} frame={frame} />
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel="Place in the reel"
+      accessibilityValue={{ text: `${now} of ${all}` }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={({ nativeEvent: { actionName } }) =>
+        player.seek(atMs + (actionName === 'increment' ? STEP_MS : -STEP_MS))
+      }
+      style={styles.time}>
+      <ThemedText themeColor="textSecondary" numberOfLines={1}>
+        <ThemedText type="strong">{now}</ThemedText> / {all}
+      </ThemedText>
     </View>
+  );
+}
+
+function SplitTool({ player, items, onPress }: PlayerProps & { items: Items; onPress: () => void }) {
+  const possible = useSyncExternalStore(player.subscribe, () => {
+    const point = player.point();
+    const item = items.find(({ key }) => key === point?.key);
+    return item !== undefined && point !== null && canSplit(item, point.clipMs);
+  });
+  return <Tool icon={Scissors} label="Split" disabled={!possible} onPress={onPress} />;
+}
+
+type ToolProps = {
+  icon: LucideIcon;
+  label: string;
+  /** Spoken by screen readers instead of the label. */
+  words?: string;
+  /** In a badge on the icon. */
+  number?: number;
+  disabled?: boolean;
+  onPress: () => void;
+};
+
+function Tool({ icon: Icon, label, words, number, disabled = false, onPress }: ToolProps) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={words ?? label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [styles.tool, (pressed || disabled) && styles.faded]}>
+      <View style={[styles.icon, { backgroundColor: theme.backgroundElement }]}>
+        <Icon size={22} color={theme.text} />
+        {number !== undefined && (
+          <View style={[styles.badge, { backgroundColor: theme.accent }]}>
+            <ThemedText type="small" maxFontSizeMultiplier={1.3} style={[styles.number, { color: theme.onAccent }]}>
+              {number}
+            </ThemedText>
+          </View>
+        )}
+      </View>
+      <ThemedText type="small" style={styles.label}>
+        {label}
+      </ThemedText>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { gap: Spacing.three, paddingBottom: Spacing.three },
-  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Spacing.two },
-  note: { textAlign: 'center', paddingHorizontal: Spacing.four },
-  controls: { marginHorizontal: Spacing.three, paddingHorizontal: Spacing.two, gap: Spacing.three },
-  bottom: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
+  content: { flexGrow: 1 },
+  warning: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginHorizontal: Spacing.three, marginBottom: Spacing.two },
+  picture: { flex: 1, minHeight: 240, justifyContent: 'center' },
+  empty: { textAlign: 'center', paddingHorizontal: Spacing.four },
+  controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  time: { flex: 1, minHeight: TouchTarget.normal, justifyContent: 'center', paddingLeft: Spacing.one },
+  timeline: { borderTopWidth: StyleSheet.hairlineWidth },
+  tools: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingHorizontal: Spacing.two,
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.three,
+  },
+  tool: { flex: 1, maxWidth: 120, alignItems: 'center', gap: 6 },
+  icon: { width: 76, height: TouchTarget.normal, borderRadius: Radius.small, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -6, right: -6, minWidth: 20, paddingHorizontal: 5, borderRadius: Radius.full, alignItems: 'center' },
+  number: { fontSize: 12, lineHeight: 20 },
+  label: { textAlign: 'center' },
+  faded: { opacity: 0.5 },
 });

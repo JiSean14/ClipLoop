@@ -12,13 +12,14 @@ type Props = {
   player: ReelPlayer<VideoPlayer>;
   /** Of the finished reel. The rest of the space stays empty. */
   frame: { width: number; height: number };
-  /** When there is a Play button beside it, so screen readers do not find two. */
-  silent?: boolean;
 };
 
 /** The reel's own frame, with the clip whole inside it on black. Tap to play or pause. */
-export function Stage({ player, frame, silent = false }: Props) {
-  const { front, playing, broken } = useSyncExternalStore(player.subscribe, player.get);
+export function Stage({ player, frame }: Props) {
+  // One by one, because the time changes 20 times a second and the picture has nothing to do with it.
+  const front = useSyncExternalStore(player.subscribe, () => player.get().front);
+  const broken = useSyncExternalStore(player.subscribe, () => player.get().broken);
+  const turns = useSyncExternalStore(player.subscribe, () => player.get().turns);
   const [space, setSpace] = useState({ width: 0, height: 0 });
   const scale = Math.min(space.width / frame.width, space.height / frame.height);
   return (
@@ -26,15 +27,13 @@ export function Stage({ player, frame, silent = false }: Props) {
       style={styles.space}
       onLayout={({ nativeEvent: { layout } }) => setSpace({ width: layout.width, height: layout.height })}>
       <Pressable
-        accessible={!silent}
-        accessibilityRole="button"
-        accessibilityLabel={playing ? 'Pause' : 'Play'}
+        accessible={false} // There is a Play button beside it.
         onPress={player.toggle}
         style={[styles.frame, { width: frame.width * scale, height: frame.height * scale }]}>
         {player.players.map((one, index) => (
           // Both stay drawn: a hidden one would lose its picture, and flash black when its turn comes.
           <View key={index} style={[styles.layer, { zIndex: index === front ? 1 : 0 }]} pointerEvents="none">
-            <Upright turn={extraTurn(player.itemIn(index)?.turns ?? 0)}>
+            <Upright turn={extraTurn(turns[index])}>
               <VideoView
                 player={one}
                 nativeControls={false}

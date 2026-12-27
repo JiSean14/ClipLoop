@@ -1,11 +1,12 @@
 import type { Clip } from '@/data/library';
-import { itemOf } from './reel';
+import { itemOf, split, startOf, trim, turnOne } from './reel';
 import { ReelPlayer, type Player } from './reel-player';
 
 jest.mock('@/data/clip-files', () => ({ videoFile: (name: string) => ({ uri: name }) }));
 
 class Fake implements Player {
   currentTime = 0;
+  seekTolerance = {};
   timeUpdateEventInterval = 0;
   source: unknown = null;
   playing = false;
@@ -37,8 +38,12 @@ const items = [itemOf(clip('a'), 'a', 2000, 5000), itemOf(clip('b'), 'b', 1000, 
 const settle = async () => { for (let turn = 0; turn < 10; turn += 1) await Promise.resolve(); };
 const start = async (index = 0) => {
   const fakes: Fake[] = [];
-  const player = new ReelPlayer(items, () => fakes[fakes.push(new Fake()) - 1], index);
+  const player = new ReelPlayer(items, () => fakes[fakes.push(new Fake()) - 1]);
   await settle();
+  if (index > 0) {
+    player.seek(startOf(items, index));
+    await settle();
+  }
   return { player, fakes };
 };
 
@@ -71,7 +76,7 @@ test('jumping to any point', async () => {
   await settle();
   const { index, front, atMs } = player.get();
   expect([index, atMs, fakes[front].source, fakes[front].currentTime]).toEqual([2, 6500, 'c', 1.5]);
-  player.go(0);
+  player.seek(0);
   await settle();
   expect(player.get()).toMatchObject({ index: 0, atMs: 0, playing: false });
 });
@@ -80,7 +85,7 @@ test('an old time that arrives after a jump changes nothing', async () => {
   const { player, fakes: [one, two] } = await start(2);
   player.play();
   one.at(3.5);
-  player.go(0);
+  player.seek(0);
   const front = player.get().front === 0 ? one : two;
   front.tell(8);
   front.listeners.playToEnd({} as never);
@@ -115,7 +120,7 @@ test('a clip that cannot be played says so, and the next one can still be seen',
   const { player, fakes: [one] } = await start();
   one.listeners.statusChange({ status: 'error' } as never);
   expect(player.get()).toMatchObject({ broken: true, playing: false });
-  player.go(1);
+  player.seek(3000);
   await settle();
   expect(player.get()).toMatchObject({ index: 1, broken: false });
 });
@@ -128,4 +133,67 @@ test('closing releases both, and late news changes nothing', async () => {
   fakes[0].at(4);
   expect(player.get()).toBe(before);
   expect(fakes.every(({ released }) => released)).toBe(true);
+});
+
+test('one piece plays alone, stops at its end, and starts again there', async () => {
+  const { player, fakes: [, two] } = await start();
+  player.playAlone('b');
+  await settle();
+  expect(player.get()).toMatchObject({ solo: 'b', index: 1, atMs: 3000, startMs: 3000, endMs: 5000, playing: true });
+  two.at(2.99);
+  expect(player.get()).toMatchObject({ index: 1, atMs: 5000, playing: false });
+  player.play();
+  await settle();
+  expect(player.get()).toMatchObject({ index: 1, atMs: 3000, playing: true });
+  // Sliding stays inside it.
+  player.seek(9000);
+  expect(player.get()).toMatchObject({ index: 1, atMs: 5000 });
+  player.playAll();
+  player.seek(9000);
+  await settle();
+  expect(player.get()).toMatchObject({ solo: null, index: 2, atMs: 9000, endMs: 9000, playing: false });
+});
+
+test('changed pieces keep the picture where it is, or show the point that was asked for', async () => {
+  const { player, fakes: [one] } = await start();
+  player.playAlone('a');
+  one.at(3.5);
+  player.setItems(turnOne(items, 'a'));
+  expect(player.get()).toMatchObject({ atMs: 1500, playing: false, solo: 'a' });
+  expect(player.get().turns[player.get().front]).toBe(1);
+  player.setItems(trim(items, 'a', 'toMs', 4000), { key: 'a', clipMs: 4000 });
+  await settle();
+  expect(player.get()).toMatchObject({ atMs: 2000, endMs: 2000 });
+  expect(one.currentTime).toBe(4);
+});
+
+test('the second part of a split clip needs no loading', async () => {
+  const { player, fakes: [one] } = await start();
+  player.playAlone('a');
+  await settle();
+  const load = jest.spyOn(one, 'replaceAsync');
+  player.setItems(split(items, 'a', 3500, 'new'), { key: 'new', clipMs: 3500 });
+  await settle();
+  expect(player.get()).toMatchObject({ index: 1, atMs: 1500, front: 0, solo: 'new', startMs: 1500, endMs: 3000 });
+  expect(load).not.toHaveBeenCalled();
+});
+
+test('taking out the clip in the picture shows the next one, and an empty reel shows none', async () => {
+  const { player } = await start();
+  player.playAlone('b');
+  player.setItems(items.filter(({ key }) => key !== 'b'));
+  await settle();
+  expect(player.get()).toMatchObject({ solo: null, index: 1, atMs: 3000, startMs: 0, endMs: 7000 });
+  player.setItems([]);
+  expect(player.get()).toMatchObject({ index: 0, atMs: 0, endMs: 0, playing: false });
+  player.play();
+  expect(player.get().playing).toBe(false);
+});
+
+test('while a finger slides a close picture is enough, and at rest it is exact', async () => {
+  const { player, fakes: [one] } = await start();
+  player.seek(1000, true);
+  expect(one.seekTolerance).toEqual({ toleranceBefore: 0.5, toleranceAfter: 0.5 });
+  player.seek(1000);
+  expect(one.seekTolerance).toEqual({ toleranceBefore: 0, toleranceAfter: 0 });
 });

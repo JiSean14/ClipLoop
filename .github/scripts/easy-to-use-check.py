@@ -140,6 +140,10 @@ def main():
     look('Editor')
     swipe(0.7, 0.3)
     look('Editor, further down')
+    swipe(0.3, 0.7)
+    tap('^Clip 1 of')
+    time.sleep(7) # Until the clip has played to its end: the screen cannot be read while it moves.
+    look('Editor, one clip chosen')
     back()
     if any(re.search('(?i)^discard$', words) for words, *_ in app.nodes()):
         look('Asked to discard')

@@ -9,20 +9,28 @@ import { AddClips } from './add-clips';
 import { Editor } from './editor';
 import { Finished } from './finished';
 import { Making } from './making';
-import { Preview } from './preview';
 import type { LeftOut } from './choose';
 import { LeftOutClips } from './left-out';
 import { insert, itemOf, type Items } from './reel';
 import { useReel } from './use-reel';
 
-type Step = { at: 'edit' | 'add' | 'left' | 'preview' | 'make' } | { at: 'done'; uri: string; saved: boolean; shared: boolean };
+type Step = { at: 'edit' | 'add' | 'left' | 'make' } | { at: 'done'; uri: string; saved: boolean; shared: boolean };
 
-type Props = { title: string; note: string; first: Items; leftOut?: readonly LeftOut[] };
+type Props = {
+  title: string;
+  /** How Suggested edit chose, shown with what it left out. */
+  note?: string;
+  /** Shown at once, when the clips were too poor to choose from. */
+  warning?: string;
+  first: Items;
+  leftOut?: readonly LeftOut[];
+};
 
 /** From the first cut to the finished reel. Leaving by accident never loses the edit. */
-export function ReelScreen({ title, note, first, leftOut = [] }: Props) {
+export function ReelScreen({ title, note, warning, first, leftOut = [] }: Props) {
   const reel = useReel(first);
-  const [chosen, setChosen] = useState(first[0]?.key);
+  /** What the editor starts with when it comes back. */
+  const [chosen, setChosen] = useState<string>();
   const [step, setStep] = useState<Step>({ at: 'edit' });
   const [leaving, setLeaving] = useState(false);
   /** The file to remove on leaving. */
@@ -67,13 +75,9 @@ export function ReelScreen({ title, note, first, leftOut = [] }: Props) {
 
   switch (step.at) {
     case 'left':
-      return <LeftOutClips clips={leftOut} items={reel.items} onAdd={addLeftOut} />;
+      return <LeftOutClips note={note} clips={leftOut} items={reel.items} onAdd={addLeftOut} />;
     case 'add':
       return <AddClips onAdd={add} />;
-    case 'preview':
-      return (
-        <Preview items={reel.items} onSeen={setChosen} onClose={toEdit} onMake={() => setStep({ at: 'make' })} />
-      );
     case 'make':
       return (
         <Making
@@ -101,15 +105,22 @@ export function ReelScreen({ title, note, first, leftOut = [] }: Props) {
       return (
         <Editor
           title={title}
-          note={note}
+          warning={warning}
           reel={reel}
           chosen={chosen}
-          onChoose={setChosen}
           leftOut={leftOut.length}
-          onLeftOut={() => setStep({ at: 'left' })}
-          onAdd={() => setStep({ at: 'add' })}
-          onPreview={() => setStep({ at: 'preview' })}
-          onMake={() => setStep({ at: 'make' })}
+          onLeftOut={() => {
+            setChosen(undefined);
+            setStep({ at: 'left' });
+          }}
+          onAdd={() => {
+            setChosen(undefined);
+            setStep({ at: 'add' });
+          }}
+          onMake={() => {
+            setChosen(undefined);
+            setStep({ at: 'make' });
+          }}
         />
       );
   }

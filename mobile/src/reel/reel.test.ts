@@ -1,5 +1,5 @@
 import type { Clip } from '@/data/library';
-import { bytesFor, frameOf, itemOf, move, remove, shapeOf, startOf, totalMs, trim, turnAll, turnOne, turnsForCopy } from './reel';
+import { bytesFor, canSplit, frameOf, itemOf, move, remove, shapeOf, split, startOf, totalMs, trim, turnAll, turnOne, turnsForCopy } from './reel';
 
 const clip = (id: string, wide = false, more: Partial<Clip> = {}): Clip => ({
   id, sessionId: 's', fileName: `${id}.mp4`, startedAt: 0, lengthMs: 15_000,
@@ -76,4 +76,19 @@ test('only whole clips of one shape and turn are copied without encoding', () =>
 test('the room needed follows the clip with the most data', () => {
   expect(bytesFor(reel(clip('a'), clip('b', false, { bytes: 30e6 })))).toBeCloseTo(63e6, -5);
   expect(bytesFor(reel(clip('a'), clip('b', true)))).toBeCloseTo(63e6, -5);
+});
+
+test('a split makes two pieces that together are the first one', () => {
+  const [a, b] = reel(clip('a'), clip('b'));
+  const parts = split([a, b], 'a', 6000.4, 'n');
+  expect(parts.map(({ key, clip: { id }, fromMs, toMs }) => [key, id, fromMs, toMs])).toEqual([
+    ['a', 'a', 0, 6000], ['n', 'a', 6000, 15_000], ['b', 'b', 0, 15_000],
+  ]);
+  expect(totalMs(parts)).toBe(totalMs([a, b]));
+});
+
+test('neither part of a split is shorter than a second', () => {
+  const [a] = trim(reel(clip('a')), 'a', 'fromMs', 5000);
+  expect([5999, 6000, 14_000, 14_001].map((at) => canSplit(a, at))).toEqual([false, true, true, false]);
+  expect(split([a], 'a', 5500, 'n')).toEqual([a]);
 });

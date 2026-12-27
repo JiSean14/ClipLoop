@@ -95,6 +95,80 @@ def leave_reel():
     time.sleep(1)
 
 
+def pause():
+    """Stops the video, because the screen cannot be read while it moves. Pause is where Play was."""
+    for _ in range(3):
+        adb('shell', 'input', 'tap', *PLAY)
+        time.sleep(1.5)
+        # It may have come to its end just before, and then this started it again.
+        if any(words == 'Play' for words, *_ in nodes()):
+            return
+    fail('the video did not pause')
+
+
+PLAY = []
+
+
+def drag(x, y, to_x, milliseconds, hold=0):
+    if not hold:
+        adb('shell', 'input', 'swipe', *map(str, (x, y, to_x, y, milliseconds)))
+    else:
+        # Down, wait, move in steps, up.
+        steps = [('DOWN', x)] + [('MOVE', x + (to_x - x) * step // 12) for step in range(1, 13)] + [('UP', to_x)]
+        lines = [f'input motionevent {kind} {at} {y}' + (f'; sleep {hold}' if kind == 'DOWN' else '') for kind, at in steps]
+        adb('shell', '; '.join(lines))
+    time.sleep(2)
+
+
+def order():
+    return [words for words, *_ in nodes() if re.search(r'^Clip \d+ of', words)]
+
+
+def edit_reel():
+    """Every part of the timeline, with real touches."""
+    _, x, y, _ = wait('^Play$')
+    PLAY[:] = [str(x), str(y)]
+    tap('^Play$')
+    time.sleep(3)
+    pause()
+    show('Editor after playing')
+
+    _, _, y, _ = wait('^Clip 1 of')
+    drag(900, y, 300, 400)
+    show('Timeline slid')
+    tap('^Clip . of', at=0.5)
+    time.sleep(1)
+    pause()
+    show('One clip chosen')
+    before = order()
+    _, _, y, _ = wait('^(Start|End) of the clip')
+    ends = {words: at for words, at, *_ in nodes() if 'of the clip' in words}
+    start = any(words.startswith('Start') for words in ends)
+    x = next(at for words, at in ends.items() if words.startswith('Start') == start)
+    drag(x, y, x + (150 if start else -150), 500)
+    show('One end trimmed')
+    if order() == before:
+        fail('dragging an end trimmed nothing')
+    tap('^Undo$')
+    if order() != before:
+        fail('Undo did not bring the clip back')
+    tap('^Redo$')
+    tap('^Undo$')
+
+    _, _, y, _ = wait('^Clip 1 of|^Clip 2 of')
+    drag(700, y, 300, 300, hold=0.6)
+    show('A clip held and moved')
+    if any(words == 'Undo' for words, *_ in nodes()):
+        tap('^Undo$')
+    tap('^Play$')
+    time.sleep(2)
+    pause()
+    tap('^Split$')
+    show('Split')
+    tap('^Undo$')
+    show('Editor at the end')
+
+
 def main():
     # Like the person's phone: a newer version that Expo has comes while the app is open, and shows the next time.
     time.sleep(30)
@@ -164,16 +238,14 @@ def main():
     tap('^Compile')
     time.sleep(3)
     show('Editor')
-    tap('^Preview')
-    time.sleep(6)
-    show('Preview')
-    # The moving picture can keep its buttons from being read.
-    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+    edit_reel()
     tap('^Make reel$')
     wait('^Your reel$', 120)
     time.sleep(2)
     show('Reel of whole clips')
     tap('^Edit$')
+    tap('^Clip 1 of')
+    pause()
     tap('^Rotate$')
     tap('^Make reel$')
     wait('^Your reel$', 600)

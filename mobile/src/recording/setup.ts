@@ -20,7 +20,9 @@ export const USUAL = {
   clipSeconds: new Map([[5, '5s'], [10, '10s'], [15, '15s'], [30, '30s'], [45, '45s'], [60, '60s']]),
   gapSeconds: new Map([[30, '30s'], [60, '1m'], [120, '2m'], [300, '5m'], [600, '10m'], [900, '15m']]),
   sessionMinutes: new Map<number | null, string>([
-    [15, '15m'], [30, '30m'], [60, '1h'], [90, '1.5h'], [120, '2h'], [180, '3h'], [null, '∞'],
+    [15, '15m'], [30, '30m'], [60, '1h'], [90, '1.5h'], [120, '2h'], [150, '2.5h'],
+    [180, ''], // Its label would touch the next one.
+    [null, '∞'],
   ]),
 };
 

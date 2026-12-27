@@ -28,7 +28,7 @@ const LABEL_WIDTH = 48;
 type Props<T> = {
   label: string;
   choices: readonly T[];
-  /** The most used choices have a dot, and off the picture these words below it. */
+  /** The most used choices have a dot, and off the picture these words below it. A screen reader goes from one to the next. */
   usual: ReadonlyMap<T, string>;
   value: T;
   words: (choice: T) => string;
@@ -66,8 +66,10 @@ export function Ruler<T>({ label, choices, usual, value, words, onChange, line, 
         accessibilityValue={{ text: words(value) }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={({ nativeEvent: { actionName } }) => {
-          const next = Math.min(last, Math.max(0, at + (actionName === 'increment' ? 1 : -1)));
-          if (next !== at) onChange(choices[next]);
+          // From one usual choice to the next, as single ticks would take a screen reader forever.
+          const usually = choices.map((choice, index) => (usual.has(choice) ? index : -1)).filter((index) => index >= 0);
+          const next = actionName === 'increment' ? usually.find((index) => index > at) : usually.findLast((index) => index < at);
+          if (next !== undefined) onChange(choices[next]);
         }}
         onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
         style={[styles.ruler, !onPicture && styles.withLabels]}>
@@ -119,63 +121,79 @@ type Sliding = {
   onSlide: (index: number) => void;
 };
 
+/** Along the ruler, from the phone's own sides, for each way the phone can be held. */
+const ALONG_RULER: Record<Turn, { x: number; y: number }> = {
+  0: { x: 1, y: 0 },
+  90: { x: 0, y: 1 },
+  180: { x: -1, y: 0 },
+  270: { x: 0, y: -1 },
+};
+
 /** Where the ruler is, in choices. A finger leads it, and otherwise it follows `at`. */
 function useSliding({ at, last, width, turn, onSlide }: Sliding) {
   const place = useSharedValue(at);
-  /** A finger moved it, so what passes the marker is chosen. Not so when another setting moves it. */
-  const byHand = useSharedValue(false);
-  const grabbed = useSharedValue<{ x: number; place: number } | null>(null);
-  const forward = useSharedValue(1);
+  /** Where a drag began. Null while no finger drags. */
+  const grabbed = useSharedValue<{ moved: number; place: number } | null>(null);
+  /** It slides on after a flick or a tap, and a touch stops it. Not so when another setting moves it. */
+  const free = useSharedValue(false);
 
-  // One choice for each picture on the screen at most, always the newest. A flick passes many.
-  const told = useRef({ index: at, waiting: 0, onSlide });
+  // One choice for each picture on the screen at most, always the newest. `sent` is what the app was told last, and
+  // `index` can be ahead of it.
+  const told = useRef({ index: at, sent: at, waiting: 0, onSlide });
   useEffect(() => {
     told.current.onSlide = onSlide;
   });
-  const tell = useCallback((index: number) => {
-    const now = told.current;
-    now.index = index;
-    now.waiting ||= requestAnimationFrame(() => {
-      now.waiting = 0;
-      now.onSlide(now.index);
-    });
-  }, []);
-  useEffect(() => {
-    const now = told.current;
-    return () => {
-      // The last choice counts, also when the panel closes in that moment.
+  const [{ tell, tellNow }] = useState(() => ({
+    tell: (index: number) => {
+      const now = told.current;
+      now.index = index;
+      now.waiting ||= requestAnimationFrame(() => {
+        now.waiting = 0;
+        if (now.index === now.sent) return;
+        now.sent = now.index;
+        now.onSlide(now.index);
+      });
+    },
+    /** The last choice counts, also when the panel closes in that moment. */
+    tellNow: () => {
+      const now = told.current;
       if (!now.waiting) return;
       cancelAnimationFrame(now.waiting);
       now.waiting = 0;
-      now.onSlide(now.index);
-    };
-  }, []);
+      if (now.index !== now.sent) now.onSlide(now.index);
+    },
+  }));
+  useEffect(() => tellNow, [tellNow]);
 
   useAnimatedReaction(
     () => Math.min(last, Math.max(0, Math.round(place.get()))),
     (now, before) => {
-      if (before !== null && now !== before && byHand.get()) scheduleOnRN(tell, now);
+      if (before !== null && now !== before && grabbed.get()) scheduleOnRN(tell, now);
     },
   );
   useLayoutEffect(() => {
-    if (at === told.current.index) return;
-    told.current.index = at;
-    byHand.set(false);
+    const now = told.current;
+    if (at === now.index || at === now.sent) return;
+    now.index = at;
+    now.sent = at;
+    free.set(false);
     place.set(withTiming(at, { duration: 220, easing: Easing.out(Easing.cubic) }));
-  }, [at, byHand, place]);
+  }, [at, free, place]);
 
+  /** The app hears at once where it will come to rest, so a session that starts meanwhile gets that. */
   const slideTo = useCallback(
     (to: number, duration: number) => {
       'worklet';
-      byHand.set(true);
-      place.set(
-        withTiming(Math.min(last, Math.max(0, Math.round(to))), { duration, easing: Easing.out(Easing.cubic) }),
-      );
+      const rest = Math.min(last, Math.max(0, Math.round(to)));
+      free.set(true);
+      place.set(withTiming(rest, { duration, easing: Easing.out(Easing.cubic) }));
+      scheduleOnRN(tell, rest);
     },
-    [byHand, last, place],
+    [free, last, place, tell],
   );
 
   const upright = turn % 180 === 0;
+  const along = ALONG_RULER[turn];
   // Only a drag along the ruler moves it, so scrolling past does not change a setting.
   const drag = usePanGesture({
     activeOffsetX: upright ? ALONG : undefined,
@@ -184,31 +202,29 @@ function useSliding({ at, last, width, turn, onSlide }: Sliding) {
     failOffsetX: upright ? undefined : ACROSS,
     onBegin: () => {
       'worklet';
-      if (byHand.get()) cancelAnimation(place); // Touching it stops a flick.
+      if (free.get()) cancelAnimation(place);
     },
-    onActivate: ({ x }) => {
+    onActivate: ({ translationX, translationY }) => {
       'worklet';
       cancelAnimation(place);
-      byHand.set(true);
-      grabbed.set({ x, place: place.get() });
+      grabbed.set({ moved: translationX * along.x + translationY * along.y, place: place.get() });
     },
-    onUpdate: ({ x }) => {
+    onUpdate: ({ translationX, translationY }) => {
       'worklet';
       const from = grabbed.get();
       if (!from) return;
-      const next = Math.min(last + GIVE, Math.max(-GIVE, from.place - (x - from.x) / STEP));
-      if (next !== place.get()) forward.set(next > place.get() ? 1 : -1);
-      place.set(next);
+      const moved = translationX * along.x + translationY * along.y - from.moved;
+      place.set(Math.min(last + GIVE, Math.max(-GIVE, from.place - moved / STEP)));
     },
     onDeactivate: ({ velocityX, velocityY }) => {
       'worklet';
       grabbed.set(null);
-      // The speed is along the phone's sides, so only its size is used. The ruler knows which way it went.
-      const speed = Math.abs(upright ? velocityX : velocityY) / STEP;
-      slideTo(place.get() + forward.get() * speed * REACH, speed < 4 ? 120 : 480);
+      const speed = -(velocityX * along.x + velocityY * along.y) / STEP;
+      slideTo(place.get() + speed * REACH, Math.abs(speed) < 4 ? 120 : 480);
     },
   });
   const tap = useTapGesture({
+    maxDistance: 10,
     onActivate: ({ x }) => {
       'worklet';
       slideTo(place.get() + (x - width / 2) / STEP, 260);
@@ -216,14 +232,15 @@ function useSliding({ at, last, width, turn, onSlide }: Sliding) {
     onFinalize: ({ canceled }) => {
       'worklet';
       // Stopped by a touch that became neither a tap nor a drag.
-      if (canceled && !grabbed.get() && byHand.get()) slideTo(place.get(), 120);
+      if (canceled && !grabbed.get() && free.get()) slideTo(place.get(), 120);
     },
   });
   return { place, gesture: useCompetingGestures(drag, tap) };
 }
 
 const styles = StyleSheet.create({
-  ruler: { height: TouchTarget.normal, overflow: 'hidden' },
+  // Times run from left to right in every language.
+  ruler: { height: TouchTarget.normal, overflow: 'hidden', direction: 'ltr' },
   withLabels: { height: 60 },
   strip: { position: 'absolute', left: '50%', top: 0, bottom: 0 },
   fromMarker: { left: '100%' },

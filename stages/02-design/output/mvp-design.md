@@ -242,10 +242,10 @@ Chosen by the user on 27 December 2026 from four working concepts.
 - The tall yellow marker stays in the middle, and a thin ruler slides under it.
 - Every small tick is a [choice](#timing). The most used ones have a dot, and in the settings panel also a short label, such as "15s", "5m" or "1.5h".
 - A slow drag is exact, one choice at a time. A flick goes far. A tap brings that spot to the marker. It always comes to rest on a choice.
-- The large value above it changes while the ruler moves. It reads "2 min 20 sec" or "1 h 25 min".
+- The large value above it changes while dragging. After a flick or a tap it shows at once where the ruler will come to rest. It reads "2 min 20 sec" or "1 h 25 min".
 - When one setting moves another, that ruler slides to its new value by itself.
 - The one on the picture works the same, but has no labels, to keep the picture free.
-- It is custom, and must still work with a screen reader, which can adjust it.
+- It is custom, and must still work with a screen reader, which goes from one dot to the next.
 
 ##### Settings panel
 

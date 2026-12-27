@@ -76,6 +76,8 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const newest = useLibrary('newest', async (database) => (await recentClips(database))[0] ?? null);
 
   const [setup, setSetup] = useState(saved);
+  /** Two rulers can change it before the screen is drawn again. */
+  const latest = useRef(saved);
   const [side, setSide] = useState<'back' | 'front'>('back');
   const [asked, setAsked] = useState(false);
   /** Null until it is used. The camera refuses even "off" until it runs. */
@@ -131,7 +133,8 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const canStart = notice?.stopsStart !== true && access !== 'refused';
 
   const choose = (choice: Partial<Setup>) => {
-    const next = change(setup, choice);
+    const next = change(latest.current, choice);
+    latest.current = next;
     setSetup(next);
     setMessage(null);
     void rememberSetup(db, next);

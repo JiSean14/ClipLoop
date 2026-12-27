@@ -4,6 +4,18 @@ Plan: [mvp-architecture.md](../../03-architecture/output/mvp-architecture.md), "
 
 The user approved the updated [design](../../02-design/output/mvp-design.md) on 26 December 2026. Notes below from before then that say something is not in the design yet, or replaces it, are settled by it: the design wins. Still without a design are the app icon, and a way to change the size of the recent clips without pinching.
 
+## Before the public launch
+
+Agreed with the user on 27 December 2026. 05-verify picks up what is still open here.
+
+- [ ] **Load test the server once.** About 1,000 pretend people open the app, sign in, send finished sessions and ask for their minutes at the same time. Needs the Supabase account.
+  - Only on a separate test project with made-up people, never on the real one.
+  - It sends no real emails, as those use up the 100 a day.
+  - Ask the user first if the test project or its traffic would cost money.
+  - Passes if no session is lost or counted twice, and the app still records and shows the last known balance while the server is slow or refuses.
+
+**Decided:** sign-in emails stay on Resend's free plan, 100 a day. Above that, email codes stop until the next day. Google sign-in and guest use carry on. The owner is warned at 50.
+
 ## Piece 1: recording trial
 
 Status: 3-minute check passed on an Honor X9d. Rotation works with rotation lock on. 4K is smooth without stabilisation in two 10-second clips, still to be confirmed by a quick check. Shake test complete, its look still for the user to judge. One-hour trial and calls still to do.

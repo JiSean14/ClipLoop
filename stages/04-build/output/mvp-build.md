@@ -401,7 +401,7 @@ Written and tested without any account. Nothing is online. Code: [`supabase/`](.
 
 **Privacy policy, terms and support page: drafted 27 December 2026, not online and not linked in the app.** They are in `supabase/web/`, written from the architecture's tables and the code, purchases and ads included. Before they go online:
 
-- The user fills in the highlighted gaps: support email, name, address, country, server region, answer times and date.
+- The user fills in the highlighted gaps: support email, name, address, server region, answer times and date.
 - The user chose the minimum age on 27 December 2026: 18, or younger with a parent's permission.
 - Someone who knows the law where the user lives reads them.
 - Check again how long copies last. Search results on 27 December 2026 said [7 days of backups and logs](https://supabase.com/docs/guides/platform/backups) on Supabase's Pro plan and [30 days of emails](https://resend.com/docs) at Resend. Their own pages could not be opened from here.

@@ -153,7 +153,7 @@ def seconds_of(words):
 def use_rulers():
     """A slow drag is exact, a flick goes far, and one setting moves the other. Also with the phone on its side."""
     before, after = map(seconds_of, slide('Each clip lasts', 0.3, 1500))
-    if not before + 3 <= after <= before + 10:
+    if not before + 6 <= after <= before + 10: # The finger goes a little more than 8 ticks.
         fail('a slow drag was not exact')
     show('Ruler dragged')
     before, flicked = map(seconds_of, slide('Each clip lasts', 0.5, 120))

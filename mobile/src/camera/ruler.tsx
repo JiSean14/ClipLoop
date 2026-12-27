@@ -134,12 +134,15 @@ function useSliding({ at, last, width, turn, onSlide }: Sliding) {
   const place = useSharedValue(at);
   /** Where a drag began. Null while no finger drags. */
   const grabbed = useSharedValue<{ moved: number; place: number } | null>(null);
+  const touched = useSharedValue(0);
   /** It slides on after a flick or a tap, and a touch stops it. Not so when another setting moves it. */
   const free = useSharedValue(false);
 
   // One choice for each picture on the screen at most, always the newest. `sent` is what the app was told last, and
   // `index` can be ahead of it.
-  const told = useRef({ index: at, sent: at, waiting: 0, onSlide });
+  // `mark` is a new object for each choice the app is told, so that the answer to it can be recognized.
+  const [mark, setMark] = useState({ index: at });
+  const told = useRef({ index: at, sent: at, waiting: 0, onSlide, answered: mark });
   useEffect(() => {
     told.current.onSlide = onSlide;
   });
@@ -151,6 +154,7 @@ function useSliding({ at, last, width, turn, onSlide }: Sliding) {
         now.waiting = 0;
         if (now.index === now.sent) return;
         now.sent = now.index;
+        setMark({ index: now.index });
         now.onSlide(now.index);
       });
     },
@@ -173,12 +177,16 @@ function useSliding({ at, last, width, turn, onSlide }: Sliding) {
   );
   useLayoutEffect(() => {
     const now = told.current;
-    if (at === now.index || at === now.sent) return;
+    const answer = now.answered !== mark;
+    now.answered = mark;
+    // The app took the choice. The finger can be further by now.
+    if (answer && at === mark.index) return;
+    if (at === now.index && at === now.sent) return;
     now.index = at;
     now.sent = at;
     free.set(false);
     place.set(withTiming(at, { duration: 220, easing: Easing.out(Easing.cubic) }));
-  }, [at, free, place]);
+  }, [at, mark, free, place]);
 
   /** The app hears at once where it will come to rest, so a session that starts meanwhile gets that. */
   const slideTo = useCallback(
@@ -200,14 +208,17 @@ function useSliding({ at, last, width, turn, onSlide }: Sliding) {
     failOffsetY: upright ? ACROSS : undefined,
     activeOffsetY: upright ? undefined : ALONG,
     failOffsetX: upright ? undefined : ACROSS,
-    onBegin: () => {
+    onBegin: ({ x }) => {
       'worklet';
+      touched.set(x);
       if (free.get()) cancelAnimation(place);
     },
-    onActivate: ({ translationX, translationY }) => {
+    onActivate: ({ x, translationX, translationY }) => {
       'worklet';
       cancelAnimation(place);
-      grabbed.set({ moved: translationX * along.x + translationY * along.y, place: place.get() });
+      // Android starts counting only now. On a busy phone the finger is far by then, so that part is added.
+      const from = place.get() - (x - touched.get()) / STEP;
+      grabbed.set({ moved: translationX * along.x + translationY * along.y, place: from });
     },
     onUpdate: ({ translationX, translationY }) => {
       'worklet';

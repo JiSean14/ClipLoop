@@ -490,6 +490,8 @@ The user wanted finer settings and chose this from four working concepts. The de
 - After a flick the app gets the value where the ruler will come to rest at once, not the ones it passes. So a session that starts meanwhile records what the person sees.
 - A screen reader goes from dot to dot. Single ticks would take 25 swipes from 1 hour to "Until I stop".
 
-**Review, 27 December 2026.** `code-reviewer` found 9 points, 3 of them serious: a busy phone could stop a flick, two rulers moving at once could undo each other, and the ruler could rest beside the value the app had. All 9 are fixed, the serious ones with tests. The reviewer has not looked at the fixes.
+**Review, 27 December 2026.** `code-reviewer` found 9 points, 3 of them serious: a busy phone could stop a flick, two rulers moving at once could undo each other, and the ruler could rest beside the value the app had. All 9 are fixed, the serious ones with tests. The reviewer looked again and agreed, and found one rare case more, also fixed.
+
+**Found on the virtual phone:** Android forgets how far the finger went before it counts as a drag. On a slow phone that was half the drag. The ruler now adds it.
 
 Status: built and tested on this computer and in a browser.

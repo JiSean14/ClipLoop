@@ -10,7 +10,7 @@ No account is needed for these.
 
 - [ ] **Find testers.** 15 to 20 people with Android phones and a Google account. Google asks for 12 who stay 14 days in a row, so have spares. *You*
 - [ ] **Decide what the public may see about you.** Google Play can show a seller's address and phone number, also for a personal account (check). Look into a business address or mailbox, and a separate phone number, if you do not want your home ones shown. *You*
-- [ ] **Give the details for the legal pages:** name to show, postal address, support email, how fast support answers. *You*
+- [ ] **Give the details for the legal pages:** name to show, postal address, support email. *You*
 - [ ] **Check the name.** Search "Clipterval" in both stores, on the web and in trademark registers. *Claude searches, you decide*
 - [ ] **Choose the final app ID.** It cannot change once the app is in a store. *You, from Claude's suggestion*
 - [ ] **Set prices** for minutes and the subscription. *You, from Claude's suggestion*

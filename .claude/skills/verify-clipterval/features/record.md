@@ -19,6 +19,7 @@ The app records a short clip every so often, by itself, until the session is ove
 
 Preconditions: the app was just opened, with permission for the camera and the microphone.
 
+- **Rulers.** `phone` drags a ruler slowly, flicks it, checks that a short gap shortens the clip, and does the same with the phone on its side. Read the lines that start with `SLID` and `FLICKED`. A flick with a longest wait of 35 ms or more is not counted. `TWO FINGERS` must show the same value twice.
 - **Settings.** `phone` taps `Session settings`, waits for `Close settings` and chooses 30 seconds. The picture `Settings changed` must show it.
 - **Settings, every time.** `settings` opens the panel 150 times on each of three phones. It must say `The panel did not come 0 of 150 times.`
 - **Recording.** `phone` taps `Start session` and waits until three clips are saved.
@@ -29,4 +30,4 @@ Preconditions: the app was just opened, with permission for the camera and the m
 - The panel once stayed below the screen in about 1 of 20 openings, because an animation was lost. One good opening proves nothing.
 - The clock on the screen keeps moving, so reading the screen while recording takes long. Wait by the clock.
 - The virtual phone has little space. Use 1080p and a short session.
-- Not covered: heat, a call that is answered, 4K, the zoom, holding the phone sideways, pulling up the bar.
+- Not covered: heat, a call that is answered, 4K, the zoom, recording with the phone sideways, pulling up the bar. `NOT COVERED` in the log means the virtual phone did not turn.

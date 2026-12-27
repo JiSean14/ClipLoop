@@ -16,7 +16,7 @@ import { useReadFirst } from '@/hooks/use-read-first';
 import { useTheme } from '@/hooks/use-theme';
 import type { Turn } from '@/modules/video-tools';
 import type { Quality } from '@/recording/quality';
-import { CLIP_SECONDS, expected, GAP_SECONDS, SESSION_MINUTES, type Setup } from '@/recording/setup';
+import { CLIP_SECONDS, expected, GAP_SECONDS, SESSION_MINUTES, USUAL, type Setup } from '@/recording/setup';
 import { Ruler } from './ruler';
 import { summary } from './setup-notice';
 
@@ -85,6 +85,7 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
                     turn={turn}
                     label="One clip every"
                     choices={GAP_SECONDS}
+                    usual={USUAL.gapSeconds}
                     value={setup.gapSeconds}
                     words={shortTime}
                     onChange={(gapSeconds) => onChange({ gapSeconds })}
@@ -93,6 +94,7 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
                     turn={turn}
                     label="Each clip lasts"
                     choices={CLIP_SECONDS}
+                    usual={USUAL.clipSeconds}
                     value={setup.clipSeconds}
                     words={shortTime}
                     onChange={(clipSeconds) => onChange({ clipSeconds })}
@@ -101,6 +103,7 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
                     turn={turn}
                     label="Session"
                     choices={SESSION_MINUTES}
+                    usual={USUAL.sessionMinutes}
                     value={setup.sessionMinutes}
                     words={sessionWords}
                     onChange={(sessionMinutes) => onChange({ sessionMinutes })}
@@ -133,6 +136,7 @@ export function SetupPanel({ setup, quality, qualities, turn, onChange, onClose 
 type SettingProps<T> = {
   label: string;
   choices: readonly T[];
+  usual: ReadonlyMap<T, string>;
   value: T;
   words: (choice: T) => string;
   onChange: (choice: T) => void;
@@ -151,7 +155,7 @@ function Setting<T>(props: SettingProps<T>) {
           {props.words(props.value)}
         </ThemedText>
       </View>
-      <Ruler {...props} line={theme.border} marker={theme.marker} />
+      <Ruler {...props} line={theme.border} marker={theme.marker} behind={theme.background} />
     </View>
   );
 }

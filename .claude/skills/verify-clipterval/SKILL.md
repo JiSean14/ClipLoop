@@ -47,6 +47,7 @@ Before you believe a result:
 
 - `wait('^Make reel$')`, `tap('^Split$')`: find something by the words a screen reader would say. Never by place.
 - `drag(x1, y1, x2, ms, hold=0.6)`: slide a finger, or hold first and then move.
+- `touch(…, quick=True)`: a flick. `adb shell input swipe` stops its finger before lifting it, and Android takes a finger that waits 40 ms for a resting one, so with those nothing ever glides.
 - `show('Split')`: prints all words on the screen, and a picture.
 - `fail('…')`: stops with the reason and the phone's log.
 

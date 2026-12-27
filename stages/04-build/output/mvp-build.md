@@ -476,3 +476,24 @@ Still open: how much memory the smallest size takes with thousands of clips, to 
 - **Results of the check.** 37 of 39 pinches failed at first. All 39 were smooth on 26 December (run 51984466520), though in two of them the slow virtual phone saw too little of the fingers to change the size. The check itself waits for the end of each pinch since then, so a second pinch right after the first is not covered: it can be ignored for a moment.
 - **Second review.** `code-reviewer` found nothing that must be fixed. Fixed: the heading staying covered, a long wait with no pictures at all, and an old pinch counting for the next. Left: pinching hard beyond the smallest size may show old rows at the edges, and no test in the repository runs the whole pinch.
 - **In the full build of 26 December** (run 51984466586, fingerprint `7529a606f4f22f80348aba3d4eba1feb2c279690`), with the new icon, the green buttons, light as the default and the large-text fixes. The walk through the whole app passed on a virtual phone. Not yet tried on the user's phone.
+
+## Moving ruler, 27 December 2026
+
+The user wanted finer settings and chose this from four working concepts. The design is in [Slider](../../02-design/output/mvp-design.md#slider) and [Timing](../../02-design/output/mvp-design.md#timing).
+
+- `mobile/src/camera/ruler.tsx`: the ruler follows the finger without waiting for the rest of the app. The app hears of at most one new choice for each picture on the screen, always the newest.
+- `mobile/src/recording/setup.ts`: all choices, and the ones with a dot.
+- `rememberSetup` in `mobile/src/data/setup.ts` saves one choice at a time and leaves out old ones, as a flick makes many.
+- The ruler on the camera's picture is the same one, so that both always show the same value. It has no labels.
+- An older version of the app that finds a value it does not know, such as 17 seconds, goes back to the defaults.
+
+- After a flick the app gets the value where the ruler will come to rest at once, not the ones it passes. So a session that starts meanwhile records what the person sees.
+- A screen reader goes from dot to dot. Single ticks would take 25 swipes from 1 hour to "Until I stop".
+
+**Review, 27 December 2026.** `code-reviewer` found 9 points, 3 of them serious: a busy phone could stop a flick, two rulers moving at once could undo each other, and the ruler could rest beside the value the app had. All 9 are fixed, the serious ones with tests. The reviewer looked again and agreed, and found one rare case more, also fixed.
+
+**Found on the virtual phone:** Android forgets how far the finger went before it counts as a drag. On a slow phone that was half the drag. The ruler now adds it. A quick flick lost its last part in the same way. The small labels were cut off at the largest text. In 2 of 432 openings the first tap after the app started did nothing, so all ticks are now one shape instead of 57 views with a shadow each. That was not the cause: it came back. About 600 cold starts, half with the old settings, showed one miss and where it went: to the phone's own status bar. As the app opens, its top buttons stand too high for a moment and then move down, and the check had tapped the first place. The check now waits until the button rests. The buttons moving as the app opens is older than the ruler, and still has to be fixed.
+
+The reviewer read those changes too, and found that a second finger made the ruler jump. It now takes one finger only. The virtual phone then showed that Android also takes a quick pinch for a tap by the last finger, so a tap now has to end where it began.
+
+Status: built and tested on this computer, in a browser and on the virtual phone. Not tried on an iPhone.

@@ -22,11 +22,24 @@ def comes(words, seconds):
     return None
 
 
+def rests(words, seconds):
+    """The same, once it has stopped moving. As the app opens, its buttons are above their place for a moment, below the
+    phone's own bar, and a tap there goes to that bar."""
+    before = None
+    until = time.time() + seconds
+    while time.time() < until:
+        now = comes(words, seconds)
+        if now and before and now[1:3] == before[1:3]:
+            return now
+        before = now
+    return None
+
+
 missing = tried = 0
 for number in range(ROUNDS):
     app.adb('shell', 'am', 'force-stop', app.APP)
     app.adb('shell', 'monkey', '-p', app.APP, '-c', 'android.intent.category.LAUNCHER', '1')
-    button = comes('Session settings', 60)
+    button = rests('Session settings', 60)
     if not button:
         app.fail('the camera never came')
     for opening in range(OPENINGS):

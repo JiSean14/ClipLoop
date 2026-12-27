@@ -7,10 +7,10 @@ import { Upright } from '@/components/upright';
 import { OnVideo, OUTLINE, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { shortTime } from '@/format';
 import type { Turn } from '@/modules/video-tools';
-import { GAP_SECONDS, type Setup } from '@/recording/setup';
+import { GAP_SECONDS, USUAL, type Setup } from '@/recording/setup';
 import { SIDE } from './layout';
 import { PullBar } from './pull-bar';
-import { Ruler, RULER_EDGE } from './ruler';
+import { Ruler } from './ruler';
 import type { summary } from './setup-notice';
 import { zoomWords } from './use-zoom';
 
@@ -68,19 +68,17 @@ export function SetupView(props: Props) {
             </ThemedText>
           </View>
         </View>
-        <View style={styles.ruler}>
-          <Ruler
-            label="One clip every"
-            choices={GAP_SECONDS}
-            value={setup.gapSeconds}
-            words={shortTime}
-            onChange={(gapSeconds) => onChange({ gapSeconds })}
-            turn={turn}
-            line={OnVideo.mark}
-            marker={OnVideo.marker}
-            onPicture
-          />
-        </View>
+        <Ruler
+          label="One clip every"
+          choices={GAP_SECONDS}
+          usual={USUAL.gapSeconds}
+          value={setup.gapSeconds}
+          words={shortTime}
+          onChange={(gapSeconds) => onChange({ gapSeconds })}
+          turn={turn}
+          line={OnVideo.mark}
+          marker={OnVideo.marker}
+        />
         {turn !== 0 && <PullBar key={turn} turn={turn} look={styles.bar} onOpen={onOpenSettingsPanel} />}
       </View>
     </Upright>
@@ -145,8 +143,6 @@ const styles = StyleSheet.create({
   zoom: { minWidth: TouchTarget.normal, height: TouchTarget.normal, alignItems: 'center', justifyContent: 'center' },
   into: { marginTop: Spacing.two, marginHorizontal: Spacing.three },
   lower: { paddingHorizontal: SIDE },
-  // Its line starts where the words do.
-  ruler: { marginHorizontal: -RULER_EDGE },
   bar: { ...OUTLINE.shape, backgroundColor: OnVideo.mark },
   onVideo: { ...OUTLINE.words, color: OnVideo.text, textAlign: 'center' },
   left: { ...OUTLINE.words, color: OnVideo.text },

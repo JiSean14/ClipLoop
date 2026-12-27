@@ -173,10 +173,23 @@ test('the sliders push each other, change the summary, and are remembered', asyn
   await slide('One clip every', 'increment');
   await wait(50);
   expect(screen.getAllByText('6 clips').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('10 min', { includeHiddenElements: true }).length).toBeGreaterThan(0);
   await press('1080p');
   await wait(50);
   expect(await loadSetup(mockDb)).toMatchObject({ gapSeconds: 600, quality: '1080p30' });
   expect(mockOutput).toHaveBeenLastCalledWith(expect.objectContaining({ targetResolution: { width: 1080, height: 1920 } }));
+});
+
+test('two sliders that move before the screen is drawn again both count', async () => {
+  await open();
+  await press('Session settings');
+  await act(async () => {
+    for (const label of ['Each clip lasts', 'Session']) {
+      screen.getAllByLabelText(label).at(-1)!.props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } });
+    }
+  });
+  await wait(50);
+  expect(await loadSetup(mockDb)).toMatchObject({ clipSeconds: 30, sessionMinutes: 90 });
 });
 
 test('60 frames is offered only at the sizes that can do it', async () => {

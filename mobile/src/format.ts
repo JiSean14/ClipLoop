@@ -1,10 +1,10 @@
 /** Words for lengths, sizes and times. */
 
 export function shortTime(seconds: number) {
-  if (seconds < 60) return `${seconds} sec`;
-  if (seconds === 3600) return '1 hour';
-  if (seconds > 3600) return `${seconds / 3600} hours`;
-  return `${seconds / 60} min`;
+  const [hours, minutes, rest] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+  if (hours > 0) return minutes > 0 ? `${hours} h ${minutes} min` : count(hours, 'hour');
+  if (minutes > 0) return rest > 0 ? `${minutes} min ${rest} sec` : `${minutes} min`;
+  return `${rest} sec`;
 }
 
 export function videoLength(ms: number) {

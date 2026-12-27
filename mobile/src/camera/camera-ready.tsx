@@ -37,7 +37,7 @@ import { Still } from '@/components/still';
 import { ThemedText } from '@/components/themed-text';
 import { DIMMED, OnVideo, OUTLINE, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { recentClips, type SessionSummary } from '@/data/library';
-import { saveSetup } from '@/data/setup';
+import { rememberSetup } from '@/data/setup';
 import { useLibrary } from '@/data/use-library';
 import { useAroundPicture } from '@/hooks/use-theme';
 import { bestMatch } from '@/recording/quality';
@@ -76,6 +76,8 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const newest = useLibrary('newest', async (database) => (await recentClips(database))[0] ?? null);
 
   const [setup, setSetup] = useState(saved);
+  /** Two rulers can change it before the screen is drawn again. */
+  const latest = useRef(saved);
   const [side, setSide] = useState<'back' | 'front'>('back');
   const [asked, setAsked] = useState(false);
   /** Null until it is used. The camera refuses even "off" until it runs. */
@@ -131,10 +133,11 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   const canStart = notice?.stopsStart !== true && access !== 'refused';
 
   const choose = (choice: Partial<Setup>) => {
-    const next = change(setup, choice);
+    const next = change(latest.current, choice);
+    latest.current = next;
     setSetup(next);
     setMessage(null);
-    saveSetup(db, next).catch(() => {}); // Only the memory of the choice is lost.
+    void rememberSetup(db, next);
   };
 
   const turnOn = async () => {

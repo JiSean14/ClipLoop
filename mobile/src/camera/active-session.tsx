@@ -2,10 +2,10 @@ import * as Brightness from 'expo-brightness';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, AppState, BackHandler, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Question } from '@/components/question';
+import { SafeArea } from '@/components/safe-area';
 import { Spacing } from '@/constants/theme';
 import { count } from '@/format';
 import type { Turn } from '@/modules/video-tools';
@@ -127,7 +127,7 @@ export function ActiveSession({ runner, turn, zoom, places, onScreen, onFinished
           style={StyleSheet.absoluteFill}
         />
       )}
-      <SafeAreaView
+      <SafeArea
         style={styles.fill}
         pointerEvents="box-none"
         importantForAccessibility={questionOpen ? 'no-hide-descendants' : 'auto'}>
@@ -151,7 +151,7 @@ export function ActiveSession({ runner, turn, zoom, places, onScreen, onFinished
             )}
           </View>
         </View>
-      </SafeAreaView>
+      </SafeArea>
       {locked && (
         <LockCover onUnlock={unlock} turn={turn} place={LOCK_PLACE[turn]} />
       )}

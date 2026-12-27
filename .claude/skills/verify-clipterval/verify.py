@@ -20,7 +20,7 @@ CHECKS = {
     'settings': 'Android settings check',
 }
 REPO = 'repos/JiSean14/ClipLoop/actions'
-TELLS = re.compile(r'^== |FAILED|did not come|smooth|NO NAME|Pinching worked|The whole way|^OK \(|stayed online|online again')
+TELLS = re.compile(r'^== |FAILED|did not come|the switches were|buttons moved|smooth|NO NAME|Pinching worked|The whole way|^OK \(|stayed online|online again')
 
 
 def out(*command):

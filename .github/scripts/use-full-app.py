@@ -47,16 +47,22 @@ def nodes():
     return found
 
 
+def keep(name, picture):
+    """Pictures travel in the log, where `verify.py result` finds them."""
+    from io import BytesIO
+    picture.thumbnail((360, 800))
+    small = BytesIO()
+    picture.save(small, 'JPEG', quality=55)
+    print(f'PICTURE {name}: {base64.b64encode(small.getvalue()).decode()}', flush=True)
+
+
 def show(step):
     print(f'\n== {step} ({time.strftime("%H:%M:%S")})\n   ' + ' | '.join(words for words, *_ in nodes()), flush=True)
     if PICTURES:
         from io import BytesIO
         from PIL import Image
         picture = Image.open(BytesIO(adb('exec-out', 'screencap', '-p', binary=True))).convert('RGB')
-        picture.thumbnail((360, 800))
-        small = BytesIO()
-        picture.save(small, 'JPEG', quality=55)
-        print(f'PICTURE {step}: {base64.b64encode(small.getvalue()).decode()}', flush=True)
+        keep(step, picture)
 
 
 def fail(message):

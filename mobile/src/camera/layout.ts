@@ -35,8 +35,11 @@ export function placesIn(room: Room) {
 
 export type Places = ReturnType<typeof placesIn>;
 
-/** Before the screen is measured, and close to right for most phones. */
-export const FIRST_PLACES = placesIn({ width: 360, height: 712 });
+/** What the phone's own bars leave of the screen. */
+export const roomIn = (screen: Room, bars: { top: number; right: number; bottom: number; left: number }): Room => ({
+  width: screen.width - bars.left - bars.right,
+  height: screen.height - bars.top - bars.bottom,
+});
 
 /** Off the picture, the controls take the colors of what is around it. */
 export const trayIsOnPicture = ({ tray }: Places) => tray.marginBottom > 0;

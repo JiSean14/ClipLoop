@@ -20,7 +20,7 @@ import {
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Camera,
   useCameraDevice,
@@ -33,6 +33,7 @@ import {
 import { useAccount } from '@/account/use-account';
 import { minutesOf, noneLeft, secondsLeft } from '@/account/words';
 import { IconButton } from '@/components/icon-button';
+import { SafeArea } from '@/components/safe-area';
 import { Still } from '@/components/still';
 import { ThemedText } from '@/components/themed-text';
 import { DIMMED, OnVideo, OUTLINE, Radius, Spacing, TouchTarget } from '@/constants/theme';
@@ -44,7 +45,7 @@ import { bestMatch } from '@/recording/quality';
 import { bytesNeeded, SPARE_BYTES, type Snapshot } from '@/recording/runner';
 import { change, expected, planOf, type Setup } from '@/recording/setup';
 import { ActiveSession, type ScreenWish } from './active-session';
-import { FIRST_PLACES, placesIn, SIDE, topIsOnPicture, trayIsOnPicture } from './layout';
+import { placesIn, roomIn, SIDE, topIsOnPicture, trayIsOnPicture } from './layout';
 import { BAR_HEIGHT, PullBar } from './pull-bar';
 import { beginRun, camera as cameraState, finishRun, type Run } from './run';
 import { setupNotice, summary } from './setup-notice';
@@ -90,7 +91,10 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
   /** What the running session wants. */
   const [{ cameraOn, dimmed, locked }, setScreen] = useState(LIVE);
   const [cameraStuck, setCameraStuck] = useState(cameraState.stuck);
-  const [places, setPlaces] = useState(FIRST_PLACES);
+  const screenFrame = useSafeAreaFrame();
+  const bars = useSafeAreaInsets();
+  // Known before the first drawing, so nothing jumps as the app opens. What is measured later wins.
+  const [places, setPlaces] = useState(() => placesIn(roomIn(screenFrame, bars)));
   const starting = useRef(false);
   const inFront = useInFront();
 
@@ -212,7 +216,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
         {focused && <StatusBar style={dimmed ? 'light' : 'auto'} hidden={dimmed} />}
         {focused && <NavigationBar style={dimmed ? 'light' : 'auto'} />}
         {/* A screen reader must not reach what lies behind the open settings. */}
-        <SafeAreaView style={styles.fill} importantForAccessibility={panel && !active ? 'no-hide-descendants' : 'auto'}>
+        <SafeArea style={styles.fill} importantForAccessibility={panel && !active ? 'no-hide-descendants' : 'auto'}>
           {/* Its own view: the safe area counts the phone's bars as part of itself. */}
           <View
             style={styles.fill}
@@ -288,6 +292,8 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
                         onPress={() => setLight(!light)}
                       />
                     )}
+                    {/* The camera is not known at once. Its room is kept, or the next button would move under a finger. */}
+                    {camera.hasPermission && !device && <View style={styles.light} />}
                     <Top
                       covers={covers}
                       label="Session settings"
@@ -392,7 +398,7 @@ export function CameraReady({ saved, into, focused, onDone }: Props) {
               )}
             </View>
           </View>
-        </SafeAreaView>
+        </SafeArea>
 
         {active && (
           <ActiveSession runner={active.runner} turn={turn} zoom={zoom} places={places} onScreen={setScreen} onFinished={(...end) => void finish(...end)} />
@@ -459,6 +465,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
   },
   switches: { flexDirection: 'row' },
+  light: { width: TouchTarget.normal },
   // Black behind the camera, also before it is on.
   picture: { overflow: 'hidden', backgroundColor: DIMMED },
   across: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: OnVideo.line },

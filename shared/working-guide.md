@@ -1,6 +1,16 @@
 # Working guide
 
-What we learned building Clipterval. Read it before any new work on the app, in a new chat above all. It holds only what is not obvious from the code, and links to the rest.
+What we learned building Clipterval, and how work goes with this user. The base for any new work: read it at the start of a chat.
+
+**What goes in here?**
+
+| If it is | It goes in |
+|---|---|
+| A rule that must always hold | The other pages of `shared/` |
+| Something we learned, or how the user likes to work | This page |
+| About one feature | Its design or build note |
+
+Written somewhere else already? Link to it, do not repeat it.
 
 Building for iPhone? Read this first, then [the iPhone start](../stages/04-build/output/mvp-iphone-start.md).
 
@@ -20,21 +30,17 @@ Building for iPhone? Read this first, then [the iPhone start](../stages/04-build
 - **Find it before they do.** The same fault coming back after "fixed" costs the most trust. See "Proof" below.
 - Say it when a step was skipped or something was not seen. Do not say "fixed" for a cause that was only guessed.
 - Their pictures and recordings are private. The repository can be public, so never put one, or a part of one, in it.
-- They decide on anything that costs money, the app IDs, and the stores. Every time.
 
 ## One feature, from start to end
 
-1. A branch from the newest `main`, and one pull request into `main`.
+1. A branch and one pull request, as [AGENTS.md](../AGENTS.md) says. A small fix to something the user is still trying goes in the same one.
 2. Design document first, then the code.
 3. With pinching, dragging or several fingers: look for skills for iPhone and Android before building, as [the guide](../.claude/skills/verify-clipterval/SKILL.md#before-building-look-for-skills) says.
 4. `npm run check` in `mobile/`, and a look in the [browser copy](../.claude/skills/verify-clipterval/SKILL.md#a-quick-look-in-a-browser).
 5. `code-reviewer` for new features and anything that touches recording, touch, minutes, purchases or sign-in. **Before** the user gets it, never after.
 6. The virtual phone, and look at its pictures.
 7. A quick update to the user's phone, or a new build when something native changed.
-8. Merge when they say so and the checks have passed.
-9. The build note says what was built, why, what is open and what was tried.
-
-A small fix to something the user is still trying goes in the same pull request.
+8. The build note says what was built, why, what is open and what was tried.
 
 ## Proof
 
@@ -46,60 +52,33 @@ A small fix to something the user is still trying goes in the same pull request.
 
 ## Learned the hard way
 
-### Touch and movement
+**Any app with touch and movement.** The checklist is in [verify-clipterval](../.claude/skills/verify-clipterval/SKILL.md#before-testing-the-checklist). In the code:
 
-The checklist is in [verify-clipterval](../.claude/skills/verify-clipterval/SKILL.md#before-testing-the-checklist). In the code:
-
-- Code that runs with the finger (a worklet) must not call a plain function. The app then closes. `src/worklets.test.ts` looks for it.
+- Code that runs with the finger (a worklet) must not call a plain function. The app then closes. `mobile/src/worklets.test.ts` looks for it.
 - An animation that starts together with a view that was just added can get lost in Reanimated. The settings panel uses React Native's own `Animated` for that reason.
-- `FORCE_REACT_RENDER_FOR_SETTLED_ANIMATIONS` stays off in `mobile/package.json`. Changing it needs a new build, and nothing warns about that.
-- Many small views with a shadow each are heavy. The ruler's ticks are one drawn line.
+- One line in `mobile/package.json` keeps finished animations in place. Changing it needs a new build, and nothing warns about that. See the build note, "Blink and leap after a pinch".
+- Many small views with a shadow each are heavy. Draw them as one.
 
-### Camera and recording
+**This app's camera and video**
 
-- Quality is the user's first demand: as smooth and sharp as the phone's own camera, and an export never poorer than its clip.
-- On the Honor X9d, 4K with stabilisation drops pictures. 4K records without it.
+- Smooth and sharp comes first for the user: a clip as good as the phone's own camera, and an export never poorer than its clip. When a phone cannot do that, fail and say so.
 - `mobile/patches/` changes the camera library so that the picture on the screen has the shape of the clip. Check it when that library is updated.
-- The camera refuses even "light off" before it runs, and goes back to 1x whenever it rests. Zoom and light are set again each time.
-- Quality and sound must not change during a session.
-- Only an answered call pauses. Heat pauses at "serious".
-- Phones hide cameras from other apps. The Honor has no 0.6x for us, and no app can change that.
-
-### Screens
-
-- Words on the picture have a tight dark edge and never a box or a gradient: `components/text-on-picture.tsx`. A text can have only one shadow, and Android measures its size differently.
-- The app stays upright. Only words and buttons turn, so that it works with rotation lock on.
-- Check every new screen in light and dark, sideways, and with the largest text.
-- Colors, sizes and fonts come only from `constants/theme.ts`.
-
-### Reels
-
-- Whole clips are copied and lose nothing. A cut or turned one is encoded once. If the phone cannot reach the quality, it must fail and say so, never make a poorer reel quietly.
-- Where a video was filmed is left out of every reel.
-
-### Server
-
-- It is written and tested, but not connected to a real project. What is not proven is listed in the build note under "Piece 6".
-- Counting minutes is one step in the database, so a repeat or a lost answer never counts twice.
+- Phones hide cameras from other apps. The user's has no 0.6x for us, and no app can change that.
 
 ## Tools
 
-**Quick updates.** The command is in the build note under "Two test apps". They carry screens and TypeScript only.
-- The files must be committed first, so that the update names the right commit.
+**Quick updates.** The command is in the build note under "Two test apps". They carry screens and TypeScript only: after a native change the user needs a new file to install.
+- Commit first, so that the update names the right commit.
 - `EXPO_PUBLIC_FILM` must not be set. It is only for filming pinches.
 - To go back to an earlier one: `eas update:republish --group <id>`.
-- An installed app takes an update only when its fingerprint matches. After a native change the user needs a new file to install.
 
-**GitHub, from a cloud chat.**
+**GitHub, from a cloud chat**
 - Only `gh api` works, not `gh pr` or `gh run`.
 - Deleting a branch is refused. The user does it at github.com/JiSean14/ClipLoop/branches.
-- Watch out for the push that starts a full build of an hour. Cancel it when only screens changed: [Launch](../.claude/skills/verify-clipterval/SKILL.md#launch).
 - Virtual phones are free while the repository is public. In a private one they use up the free minutes. Tell the user when it can go back to private.
 
-**Keys** go in through the secure form and never through the chat or the repository. The word `proxy-injected` in a command stands in for the real key.
-
-**Code from elsewhere** is read, never run. Check its license, and ask the user before adding it.
+**Keys** go in through the secure form, never through the chat. The word `proxy-injected` in a command stands in for the real key.
 
 ## Keep this true
 
-Add a line when something cost more than one try, and take out what no longer holds. What belongs to one feature goes in the build note.
+Add a line when something cost more than one try, and take out what no longer holds.

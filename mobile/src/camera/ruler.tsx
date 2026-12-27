@@ -229,6 +229,7 @@ function useSliding({ at, last, width, turn, onSlide }: Sliding) {
   const along = ALONG_RULER[turn];
   // Only a drag along the ruler moves it, so scrolling past does not change a setting.
   const drag = usePanGesture({
+    maxPointers: 1, // Two fingers are a pinch, and the place of the touch would be between them.
     activeOffsetX: upright ? ALONG : undefined,
     failOffsetY: upright ? ACROSS : undefined,
     activeOffsetY: upright ? undefined : ALONG,

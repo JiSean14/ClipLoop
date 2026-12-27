@@ -19,7 +19,7 @@ The app records a short clip every so often, by itself, until the session is ove
 
 Preconditions: the app was just opened, with permission for the camera and the microphone.
 
-- **Rulers.** `phone` drags a ruler slowly, flicks it, checks that a short gap shortens the clip, and does the same with the phone on its side. Read the lines that start with `SLID`.
+- **Rulers.** `phone` drags a ruler slowly, flicks it, checks that a short gap shortens the clip, and does the same with the phone on its side. Read the lines that start with `SLID` and `FLICKED`. A flick with a longest wait of 35 ms or more is not counted.
 - **Settings.** `phone` taps `Session settings`, waits for `Close settings` and chooses 30 seconds. The picture `Settings changed` must show it.
 - **Settings, every time.** `settings` opens the panel 150 times on each of three phones. It must say `The panel did not come 0 of 150 times.`
 - **Recording.** `phone` taps `Start session` and waits until three clips are saved.

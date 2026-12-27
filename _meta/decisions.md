@@ -31,6 +31,16 @@ Each role is one file in `.claude/agents/`. The old spec stage was split into 02
 
 Skill packs looked at and rejected: `deanpeters/Product-Manager-Skills` (its license forbids commercial use) and `gdroz3r/mobile-security-review` (no license). Packs to add later are listed in `shared/team.md`.
 
+## Touch and movement: two parts of Software Mansion's skill
+
+Added on 27 December 2026, after the moving ruler needed many rounds. They make the touch and animation libraries this app uses. Only `gestures` and `animations` were copied, unedited. The parts for sound, AI, rich text, drawing and C++ are for things the app does not have. It would not have prevented every fault, so what we learned ourselves is a checklist in `verify-clipterval`.
+
+Looked at the same day:
+
+- `argent` (github.com/software-mansion/argent): taps, swipes and pinches a simulated iPhone. To be tried on GitHub's Macs with the iPhone version, not installed here. It reports use to its maker unless `argent telemetry disable` is run first, and some of its programs are closed.
+- `dpearson2699/swift-ios-skills`: not taken. Nothing in it about joining and cutting video, which is what the iPhone version needs, and its license is not an open one.
+- `expo-module` for the Swift code and `eas-app-stores` for the stores: already here, in the Expo plugin.
+
 ## Copied files
 
 | What | From | Commit |
@@ -38,5 +48,6 @@ Skill packs looked at and rejected: `deanpeters/Product-Manager-Skills` (its lic
 | `_core/` | github.com/RinDig/Interpretable-Context-Methodology | `02ba5d8` |
 | `.claude/skills/icm-architect` | github.com/RinDig/icm-architect | `8bc2f56` |
 | `tdd`, `typescript-best-practices`, `create-verification-skill`, `maintain-verification-skill`, five `principle-*` | github.com/backnotprop/pstack, a mirror of cursor/plugins | `8b6f0a1` |
+| `gestures`, `animations` | github.com/software-mansion-labs/skills, `skills/react-native-best-practices/references` | `c957b4e` |
 
-All are MIT licensed, with the license kept beside the files. The ICM example workspaces (animation, course decks) were not copied.
+All are MIT licensed, with the license kept beside the files. Software Mansion's repository names the license but has no file with its text, so `LICENSE.md` beside those two says that. The ICM example workspaces (animation, course decks) were not copied.

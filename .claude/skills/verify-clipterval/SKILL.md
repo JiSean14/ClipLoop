@@ -56,6 +56,23 @@ The screen cannot be read while it moves. Pause a video first.
 
 For something that fails now and then, repeat it instead of guessing, first with the old code and then with the new: see `open-settings.py`. One pass proves nothing if it failed 1 time in 74.
 
+## Anything that moves under a finger
+
+Write all of these for the first check, not one at a time after each failure. Most of them have found a real fault in this app, or a check that proved nothing.
+
+- [ ] **Slow drag:** the thing moves exactly as far as the finger. Android starts counting only once it is sure of a drag, so the first part can get lost, on a slow phone as much as half.
+- [ ] **Flick:** it glides on after the finger leaves. Send real touches less than 35 ms apart, and measure that. `adb shell input swipe` stops its finger before lifting it, so with it nothing ever glides.
+- [ ] **Two fingers:** a quick, even pinch across it changes nothing, whichever finger leaves last. Android takes such a pinch for a tap, as the middle of the two stays still.
+- [ ] **Tap and wrong way:** a tap does what it should, and a drag across it scrolls without changing anything.
+- [ ] **Sideways:** all of it again with the phone turned.
+- [ ] **Busy phone:** touches while the app is still drawing. The virtual phone is slow enough to show this.
+- [ ] **Just opened:** the very first tap after the app starts.
+- [ ] **Two at once:** moving one thing while another still glides must not undo either.
+- [ ] **Largest text:** nothing is cut off.
+- [ ] **Screen reader:** the same can be done without dragging.
+
+Undo each fix once and see that a test fails. An iPhone decides differently about second fingers and about when a drag begins, so none of this carries over from Android. How it feels only the user's thumb can say.
+
 ## Evidence
 
 ```sh

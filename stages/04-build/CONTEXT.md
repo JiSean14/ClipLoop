@@ -13,6 +13,7 @@ Write the code for an approved architecture, one small working piece at a time. 
 | Skill | [typescript-best-practices](../../.claude/skills/typescript-best-practices/SKILL.md) | Full file | Every `.ts` and `.tsx` edit |
 | Skill | [subtract before you add](../../.claude/skills/principle-subtract-before-you-add/SKILL.md) | Full file | Keep the code small |
 | Skill, bugs only | [tdd](../../.claude/skills/tdd/SKILL.md), [fix root causes](../../.claude/skills/principle-fix-root-causes/SKILL.md) | Full files | Failing test first, real cause |
+| Skill, touch and movement only | [gestures](../../.claude/skills/gestures/SKILL.md), [animations](../../.claude/skills/animations/SKILL.md), and the checklist "Anything that moves under a finger" in [verify-clipterval](../../.claude/skills/verify-clipterval/SKILL.md) | `SKILL.md`, then one reference for the question | Before building anything a finger moves |
 | Skill, Expo | `expo-overview` from the Expo plugin | Start there, load what it names | Current Expo knowledge |
 
 Do not load the brief, other slugs, or Expo skills the task does not need.

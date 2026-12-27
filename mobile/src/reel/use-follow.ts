@@ -10,7 +10,7 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import type { ReelPlayer } from './reel-player';
 import { PX_PER_MS } from './scale';
@@ -43,7 +43,11 @@ export function useFollow(player: ReelPlayer<VideoPlayer>) {
   /** The player leads again. A slide that began since then stays, and says so itself in a moment. */
   const letFollow = () => {
     clearTimeout(rest.current);
-    if (slide.get() === hand.current.slide) slide.set(0);
+    const ended = hand.current.slide;
+    scheduleOnUI(() => {
+      'worklet';
+      if (slide.get() === ended) slide.set(0);
+    });
     hand.current = { slide: 0, down: false, atMs: 0 };
   };
 

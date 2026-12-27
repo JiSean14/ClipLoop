@@ -188,6 +188,18 @@ test('Undo of a split shows the same point of the whole clip, still chosen', asy
   expect(player.get()).toMatchObject({ solo: 'a', index: 0, atMs: 1500, endMs: 3000 });
 });
 
+test('taking out one of two copies of a clip does not go to the other copy', async () => {
+  const twice = [...items, itemOf(clip('a'), 'again', 2000, 5000)];
+  const { player } = await start();
+  player.setItems(twice);
+  player.playAlone('a');
+  await settle();
+  player.seek(1000);
+  player.setItems(twice.slice(1));
+  await settle();
+  expect(player.get()).toMatchObject({ solo: null, index: 0, atMs: 0 });
+});
+
 test('after a look at a point that is cut off, the picture can go back', async () => {
   const { player, fakes: [one] } = await start();
   player.peek(9000);

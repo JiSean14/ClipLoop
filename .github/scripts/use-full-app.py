@@ -147,7 +147,7 @@ def edit_reel():
     before = order()[0]
     # Its start is under the line when it is tapped, and it has played a little since. Bring that end into the middle.
     _, _, y, _ = wait('^Clip . of')
-    drag(300, y, 1000, 600)
+    drag(300, y - 130, 1000, 600) # On the ruler, where no handle is in the way.
     show('Back at its start')
     _, x, y, _ = wait('^Start of the clip')
     drag(x, y, x + 200, 700)

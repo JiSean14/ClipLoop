@@ -173,7 +173,7 @@ export function Frame({ hold, onGrab, onTry, onTrim, ...place }: FrameProps) {
 
 const HANDLE = 20;
 const EDGE = 3;
-/** How far a handle can be touched outside its clip. The other half is inside, so a short clip beside it stays free. */
+/** How far a handle can be touched outside its clip, and at most inside. So a short clip beside it stays free. */
 const REACH = TouchTarget.normal / 2;
 /** Less than this is a tap that was not quite still. */
 const LEAST_MS = 100;
@@ -227,7 +227,7 @@ function Handle({ item, end, trim: { held, settling }, hold, onGrab, onTry, onTr
           const ms = wasMs + (actionName === 'increment' ? STEP_MS : -STEP_MS);
           onTrim(end, Math.round(Math.min(highest, Math.max(lowest, ms))));
         }}
-        style={[styles.touch, first ? styles.touchLeft : styles.touchRight]}>
+        style={[styles.touch, { width: REACH + Math.min(REACH, ((item.toMs - item.fromMs) * PX_PER_MS) / 4) }, first ? styles.touchLeft : styles.touchRight]}>
         <View style={[styles.handle, { backgroundColor: theme.accent }, first ? styles.leftEnd : styles.rightEnd]}>
           <View style={[styles.grip, { backgroundColor: theme.onAccent }]} />
         </View>
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     borderWidth: EDGE,
   },
-  touch: { position: 'absolute', top: 0, bottom: 0, width: TouchTarget.normal },
+  touch: { position: 'absolute', top: 0, bottom: 0 },
   touchLeft: { left: 0, paddingLeft: REACH - HANDLE },
   touchRight: { right: 0, paddingRight: REACH - HANDLE, alignItems: 'flex-end' },
   handle: { flex: 1, width: HANDLE, alignItems: 'center', justifyContent: 'center' },

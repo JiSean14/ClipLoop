@@ -86,7 +86,7 @@ Asked for by the user on 25 December 2026, for yoga and pilates: keep each trans
 - **Where:** `mobile/src/recording/movement.ts` (the rules), `mobile/src/trial/tracker-*.ts*`, and `BodyFinder.kt` and `ClipCutter.kt` in `video-tools`.
 - **Known limits:** a clip may start up to a second early. Nothing is recorded for a moment between recordings, and the report shows how long. One person at a time. Android only.
 - **The report shows** how often the body was seen, how long each look took, movements, lost pictures, heat, and speeds while holding, to set the rules from.
-- **Reviewed the same day,** before any phone test: 3 high, 7 medium and 3 low findings, all fixed, with tests where logic changed. The main ones: the picture given to the tracker was probably squashed; very slow transitions were dropped; and hiding for 2 to 3 seconds, as in a fold, lost the clip. The fixes were not reviewed again.
+- **Reviewed the same day,** before any phone test: 3 high, 7 medium and 3 low findings, all fixed, with tests where logic changed. The main ones: the picture given to the tracker was probably squashed; very slow transitions were dropped; and hiding for 2 to 3 seconds, as in a fold, lost the clip. The fixes were checked again by the same reviewer. For iPhone, still to try: a film strip may keep its still picture when the phone is busy.
 - **A hold must last about 3 seconds** to count as settled. Shorter would mistake a slow move for a hold. Flowing without holds is saved in pieces of 20 seconds.
 - **New dependency:** `com.google.mlkit:pose-detection` (Google ML Kit, beta), for finding joints. It runs on the phone and sends no pictures, but Google says ML Kit [collects device, app and performance information](https://developers.google.com/ml-kit/android-data-disclosure). Before it becomes a feature, `security-reviewer` decides whether to accept that or use a tracker without it.
 
@@ -118,7 +118,7 @@ Status: built on 25 December 2026, while the phone tests for piece 1 were still 
 
 **Review, 25 December 2026**
 
-`code-reviewer` found nothing that stops the app from opening: 2 medium and 5 low findings. All are fixed, except the digits above. The important one: a later database update that remakes the sessions table would have deleted every clip row. Updates now run with links between tables off and check them afterwards, with a test. The fixes were not reviewed again.
+`code-reviewer` found nothing that stops the app from opening: 2 medium and 5 low findings. All are fixed, except the digits above. The important one: a later database update that remakes the sessions table would have deleted every clip row. Updates now run with links between tables off and check them afterwards, with a test. The fixes were checked again by the same reviewer. For iPhone, still to try: a film strip may keep its still picture when the phone is busy.
 
 For piece 3: round lengths before saving, because the tables refuse fractions. For piece 7: `expo-secure-store` may set its own copying rules, so check that ours are still used.
 
@@ -194,7 +194,7 @@ Status: built on 25 December 2026. Not run on a phone yet. The screens were look
 
 **Review, 25 December 2026**
 
-`code-reviewer` found 3 high, 8 medium and 4 low findings. `security-reviewer` found that the copying rule from piece 2 passes for Android backup and Android-to-Android copying, from reading only, with 1 medium and 4 low findings. All are fixed except the two gaps below. The fixes were not reviewed again.
+`code-reviewer` found 3 high, 8 medium and 4 low findings. `security-reviewer` found that the copying rule from piece 2 passes for Android backup and Android-to-Android copying, from reading only, with 1 medium and 4 low findings. All are fixed except the two gaps below. The fixes were checked again by the same reviewer. For iPhone, still to try: a film strip may keep its still picture when the phone is busy.
 
 | Found | Now |
 |---|---|
@@ -311,7 +311,7 @@ Status: built. Used in a browser with sample videos, in light, dark and at the l
 - **Pictures for the strips** come from `expo-video`, so there is no new native code. This can be a quick update.
 - **After a split** the second part is chosen.
 
-**Review, 27 December 2026,** before any phone test. `code-reviewer` found 3 high, 6 medium and 8 low findings. All are fixed, with tests where logic changed, except one: after a cut near the end of the reel, the timeline can jump a little instead of gliding. The main ones: on Android the timeline could stop following the video after a slide that the phone broke off; each film strip opened a player that read up to 140 MB; and dragging an end that could go no further left the wrong picture. The fixes were not reviewed again.
+**Review, 27 December 2026,** before any phone test. `code-reviewer` found 3 high, 6 medium and 8 low findings. All are fixed, with tests where logic changed, except one: after a cut near the end of the reel, the timeline can jump a little instead of gliding. The main ones: on Android the timeline could stop following the video after a slide that the phone broke off; each film strip opened a player that read up to 140 MB; and dragging an end that could go no further left the wrong picture. The fixes were checked again by the same reviewer. For iPhone, still to try: a film strip may keep its still picture when the phone is busy.
 
 **To watch on a real phone**
 

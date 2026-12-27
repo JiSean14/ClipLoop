@@ -506,4 +506,4 @@ On a bright picture the white words were hard to read, seen on the virtual phone
 - Android counts a shadow's size in the screen's own dots, not in the app's. `OUTLINE` in `mobile/src/constants/theme.ts` corrects that.
 - The ruler's lines, the pull bar and the record button got a thinner, darker edge.
 
-Status: built and tested on this computer and in a browser. Not looked at by the reviewer, as only the look changes.
+Status: works on the virtual phone, [run 52094523566](https://github.com/JiSean14/ClipLoop/actions/runs/52094523566), also with the largest text, sideways and while recording. Not looked at by the reviewer, as only the look changes. The check's picture called "Dimmed" is taken while a clip records, when the screen is bright, so the dimmed screen itself was not seen.

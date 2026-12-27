@@ -518,4 +518,4 @@ As the app opened, the top buttons stood under the phone's own bar for a moment,
 - The settings check films ten openings on each of three phones, and follows the two yellow switches and the record button. Before all this the top buttons jumped in 15 of 15 openings.
 - That film first caught the closed app as it slid away, and called it moving buttons. It now waits until the app is gone.
 
-Status: with both changes nothing moved in 30 of 30 filmed openings, the settings came 450 of 450 times (run 52106824889), and the whole walk-through passed (run 52106824820), all on virtual phones. Not yet tried on the user's phone. No separate review, as it is a small fix.
+Status: with both changes nothing moved in 30 of 30 filmed openings, the settings came 450 of 450 times (run 52106824889), and the whole walk-through passed (run 52106824820), all on virtual phones. The user tried it on their phone the same day and approved it. No separate review, as it is a small fix.

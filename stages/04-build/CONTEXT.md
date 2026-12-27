@@ -13,6 +13,7 @@ Write the code for an approved architecture, one small working piece at a time. 
 | Skill | [typescript-best-practices](../../.claude/skills/typescript-best-practices/SKILL.md) | Full file | Every `.ts` and `.tsx` edit |
 | Skill | [subtract before you add](../../.claude/skills/principle-subtract-before-you-add/SKILL.md) | Full file | Keep the code small |
 | Skill, bugs only | [tdd](../../.claude/skills/tdd/SKILL.md), [fix root causes](../../.claude/skills/principle-fix-root-causes/SKILL.md) | Full files | Failing test first, real cause |
+| Skill, touch and movement only | [gestures](../../.claude/skills/gestures/SKILL.md), [animations](../../.claude/skills/animations/SKILL.md), and the checklist "Anything that moves under a finger" in [verify-clipterval](../../.claude/skills/verify-clipterval/SKILL.md) | `SKILL.md`, then one reference for the question | Before building anything a finger moves |
 | Skill, Expo | `expo-overview` from the Expo plugin | Start there, load what it names | Current Expo knowledge |
 
 Do not load the brief, other slugs, or Expo skills the task does not need.
@@ -22,15 +23,17 @@ Do not load the brief, other slugs, or Expo skills the task does not need.
 1. If `mobile/node_modules` is missing, run `npm ci` in `mobile/`.
 2. Take the next piece from the build order.
 3. Look up any Expo API in the docs for the installed SDK before using it.
-4. Build the piece, with tests for logic that can break.
-5. Run `npm run check` in `mobile/`, look at the piece running, then commit. Have `code-reviewer` review it, and fix or answer its findings.
-6. Repeat until the build order is finished. If the design or architecture proves wrong, stop and send it back to its owner.
+4. If the piece has intricate touch behaviour, such as pinching, dragging or several fingers, first look for skills about it for iOS and Android, as [the guide](../../.claude/skills/verify-clipterval/SKILL.md#before-building-look-for-skills) says.
+5. Build the piece, with tests for logic that can break.
+6. Run `npm run check` in `mobile/`, look at the piece running, then commit. Have `code-reviewer` review it, and fix or answer its findings.
+7. Repeat until the build order is finished. If the design or architecture proves wrong, stop and send it back to its owner.
 
 ## Audit
 
 | Check | Pass Condition |
 |---|---|
 | Clean | `npm run check` passes |
+| Touch skills looked for | For intricate touch behaviour, the build note says what the search for iOS and Android found before the code was written |
 | Reviewed | `code-reviewer` ran `/code-review` on each piece as a separate agent, and its findings are fixed or answered in the build note |
 
 ## Outputs

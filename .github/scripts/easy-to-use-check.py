@@ -138,6 +138,7 @@ def main():
     wait('^Make reel$', 240)
     time.sleep(2)
     look('Editor')
+    app.wait('^Place in the reel')  # Only the editor of this commit has it, not one that was published before.
     swipe(0.7, 0.3)
     look('Editor, further down')
     swipe(0.3, 0.7)

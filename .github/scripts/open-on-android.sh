@@ -34,7 +34,15 @@ done
 echo "The phone settled at load $load"
 
 # Offline it cannot replace its screens with ones that were published before.
-[ -n "${OFFLINE:-}" ] && adb shell svc wifi disable && adb shell svc data disable
+if [ -n "${OFFLINE:-}" ]; then
+  # Turning off only Wi-Fi and data did not last: a phone that found its SIM card later went online again.
+  adb shell cmd connectivity airplane-mode enable
+  for _ in $(seq 1 20); do
+    adb shell dumpsys connectivity | grep -q 'Active default network: none' && offline=yes && break
+    sleep 2
+  done
+  [ "${offline:-}" = yes ] || { echo 'The virtual phone stayed online'; exit 1; }
+fi
 adb install -g "$apk" || exit 1
 # React Native looks inside the APK for the parts of the phone's own chip, and these apps have only the ARM ones.
 # Unpacked, it finds them. On an ARM phone this is not needed.
@@ -56,6 +64,10 @@ done
 echo "On the screen: $(grep -oE '(text|content-desc)="[^"]+"' <<<"$screen" | tr '\n' ' ')"
 adb shell pidof "$id" >/dev/null && alive=yes || alive=no
 if [ $alive = yes ] && grep -q "$words" <<<"$screen"; then
+  if [ -n "${OFFLINE:-}" ] && ! adb shell dumpsys connectivity | grep -q 'Active default network: none'; then
+    echo 'The virtual phone went online again'
+    exit 1
+  fi
   echo 'The app opened.'
   exit 0
 fi
